@@ -84,13 +84,13 @@ def test_ranking_and_missing(api: TestClient, db: Session) -> None:
     add_item(api, headers, "계란", 3)
     add_item(api, headers, "대파", 30)
     result = suggest(api, headers)
-    # 두부계란찜: 임박 2개 → 1위.
-    # 두부조림·계란말이: 임박 1개 + 대파 = 냉장고 재료 2개로 동률 → 더 필요한 재료 0개(두부조림) < 1개(당근)
-    assert [s["name"] for s in result] == ["두부계란찜", "두부조림", "계란말이"]
-    first = result[0]
-    assert {u["name"] for u in first["uses"]} == {"두부", "계란"}
-    assert first["missing"] == ["시금치"]  # 소금은 기본 양념이라 제외
-    assert result[1]["missing"] == []
+    # 1순위 = 더 사야 할 재료 수: 두부조림 0개 → 1위.
+    # 두부계란찜(시금치)·계란말이(당근) 모두 1개로 동률 → 임박 재료 2개(두부·계란) > 1개(계란)
+    assert [s["name"] for s in result] == ["두부조림", "두부계란찜", "계란말이"]
+    assert result[0]["missing"] == []
+    second = result[1]
+    assert {u["name"] for u in second["uses"]} == {"두부", "계란"}
+    assert second["missing"] == ["시금치"]  # 소금은 기본 양념이라 제외
     assert result[2]["missing"] == ["당근"]
 
 

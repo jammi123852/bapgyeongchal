@@ -4,8 +4,10 @@
 기한이 이미 지난 음식은 요리 재료로 추천하지 않는다 (안전 표현 원칙: 먹어도 된다는 신호를 주지 않는다).
 
 순위 (근거 없는 가중치 합산 대신 사전식 비교):
-    1) 들어가는 임박 재료 수 많은 것  2) 냉장고 재료 수 많은 것
-    3) 더 사야 하는 재료(기본 양념 제외) 적은 것  4) 가장 급한 재료의 남은 일수 적은 것
+    1) 더 사야 하는 재료(기본 양념 제외) 적은 것  2) 들어가는 임박 재료 수 많은 것
+    3) 냉장고 재료 수 많은 것  4) 가장 급한 재료의 남은 일수 적은 것
+    (2026-09-30 전체 1,152개로 확인: 임박 재료 수를 1순위로 두면 냉장고 재료 4개를 쓰는 대신
+     7~16개를 더 사야 하는 요리가 1위가 됐다 → 1인 가구 '냉장고 파먹기' 목적에 맞지 않아 순서를 바꿈)
 """
 
 from __future__ import annotations
@@ -95,9 +97,9 @@ def rank(recipes: Sequence[Recipe], items: Sequence[InventoryItem], today: date,
         return []
     candidates = [s for s in (match_recipe(r, fridge) for r in recipes) if s.urgent_count > 0]
     candidates.sort(key=lambda s: (
+        len(s.missing),
         -s.urgent_count,
         -len(s.uses),
-        len(s.missing),
         min(u.days_left for u in s.uses if u.urgent),
         s.recipe.name,
     ))

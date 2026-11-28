@@ -66,3 +66,20 @@ def test_pantry() -> None:
     assert is_pantry(normalize("다진 마늘"))
     assert is_pantry(normalize("저염간장"))
     assert not is_pantry(normalize("두부"))
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    # 콜론 없는 소제목 (COOKRCP01 실제 표기)
+    ("재료 콩고기(30g), 아보카도(10g)\n저염간장양념 저염간장(2.5g), 물(25g)", ["콩고기", "아보카도", "간장", "물"]),
+    ("양념 다진 마늘 5g, 참기름 3g", ["마늘", "참기름"]),
+    ("닭고기삶는재료된장 10g, 양파 20g", ["된장", "양파"]),
+    ("저나트륨조림소스:간장 5g, 설탕 2g", ["간장", "설탕"]),
+    ("초코크림>아몬드가루 20g, 우유 50g", ["아몬드가루", "우유"]),
+    ("기준<br>두부 100g, 양파 30g", ["두부", "양파"]),
+    ("당근 20g(1cm 정사각형), 다시마 5g(사방 5x5cm)", ["당근", "다시마"]),
+    ("후춧가루 적당량 간장 5g, 소금 약간", ["후추", "간장", "소금"]),
+    ("물 35g, 식초 2g. 소금 1g", ["물", "식초", "소금"]),
+    ("달걀물(50g), 밀가루(20g)", ["계란", "밀가루"]),
+])
+def test_foodsafety_edge_cases(text: str, expected: list[str]) -> None:
+    assert [normalize(n) for n in parse_ingredients(text)] == expected
