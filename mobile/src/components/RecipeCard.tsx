@@ -1,9 +1,15 @@
-// 임박 재료 요리 카드: 냉장고에서 쓰는 재료(임박 표시) + 더 필요한 재료. 누르면 조리 순서 또는 유튜브 영상.
+// 임박 재료 요리 카드: 냉장고에서 쓰는 재료(임박 표시) + 더 필요한 재료. 누르면 조리 순서 + 유튜브 영상 링크(조회수 순 검색).
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RecipeSuggestion } from '../api';
 import { colors, radius, space } from '../theme';
+
+// 유튜브 검색 결과를 '조회수 순 + 동영상만'(sp=CAMSAhAB)으로 연다. API 를 쓰지 않고 아무것도 저장하지 않는다.
+// (2026-09-30 확인: 이 정렬로 '두부조림 레시피' 결과가 조회수 1621만 → 1279만 → 814만 … 내림차순)
+export function youtubeSearchUrl(recipeName: string): string {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${recipeName} 레시피`)}&sp=CAMSAhAB`;
+}
 
 function dayText(days: number | null): string {
   if (days === null) return '';
@@ -49,13 +55,13 @@ export function RecipeCard({ recipe }: { recipe: RecipeSuggestion }) {
           ))}
         </View>
       )}
-      {open && recipe.url && (
+      {open && (
         <Pressable
           accessibilityRole="link"
-          onPress={() => Linking.openURL(recipe.url!)}
+          onPress={() => Linking.openURL(recipe.url ?? youtubeSearchUrl(recipe.name))}
           style={({ pressed }) => [styles.video, pressed && { opacity: 0.85 }]}
         >
-          <Text style={styles.videoText}>유튜브에서 보기</Text>
+          <Text style={styles.videoText}>{recipe.url ? '유튜브에서 보기' : '유튜브 영상 보기 (조회수 순)'}</Text>
         </Pressable>
       )}
       <Text style={styles.source}>
