@@ -10,11 +10,12 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import sqlalchemy as sa
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.enums import RecipeSource
-from app.models import Recipe
+from app.core.enums import RecipeSource, UserActionType
+from app.models import Recipe, UserAction
 from app.services.recipes import build_ingredients
 from tests.conftest import signup_headers
 
@@ -112,3 +113,50 @@ def test_youtube_recipe_has_url_and_attribution(api: TestClient, db: Session) ->
     assert s["video_id"] == "abcDEF12345"
     assert s["steps"] is None
     assert s["attribution"] == "YouTube"
+
+
+# --- '이 요리 했어요' (POST /recipes/{id}/cooked) ---
+
+def item_ids(api: TestClient, headers: dict[str, str]) -> dict[str, str]:
+    return {i["custom_name"]: i["id"] for i in api.get("/inventory", headers=headers).json()}
+
+
+def test_cooked_consumes_all_items_with_recipe_link(api: TestClient, db: Session) -> None:
+    recipe = add_recipe(db, "두부계란찜", ["두부", "계란"])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    add_item(api, headers, "계란", 3)
+    add_item(api, headers, "우유", 2)
+    ids = item_ids(api, headers)
+    response = api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": [ids["두부"], ids["계란"]]}, headers=headers)
+    assert response.status_code == 201, response.text
+    assert set(response.json()["consumed_item_ids"]) == {ids["두부"], ids["계란"]}
+
+    remaining = item_ids(api, headers)  # 목록은 활성 재고만
+    assert set(remaining) == {"우유"}
+    actions = db.scalars(sa.select(UserAction).where(UserAction.recipe_id == recipe.id)).all()
+    assert {str(a.inventory_item_id) for a in actions} == {ids["두부"], ids["계란"]}
+    assert all(a.action_type == UserActionType.CONSUMED for a in actions)
+
+
+def test_cooked_is_all_or_nothing(api: TestClient, db: Session) -> None:
+    recipe = add_recipe(db, "두부조림", ["두부"])
+    owner = signup_headers(api)
+    add_item(api, owner, "두부", 1)
+    other = signup_headers(api)
+    add_item(api, other, "계란", 1)
+    mine, theirs = item_ids(api, owner)["두부"], item_ids(api, other)["계란"]
+    response = api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": [mine, theirs]}, headers=owner)
+    assert response.status_code == 404
+    assert "두부" in item_ids(api, owner)  # 내 두부도 그대로 (전부 취소)
+
+
+def test_cooked_rejects_already_consumed_and_unknown_recipe(api: TestClient, db: Session) -> None:
+    recipe = add_recipe(db, "두부조림", ["두부"])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    tofu = item_ids(api, headers)["두부"]
+    assert api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": [tofu]}, headers=headers).status_code == 201
+    assert api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": [tofu]}, headers=headers).status_code == 409
+    assert api.post(f"/recipes/{uuid.uuid4()}/cooked", json={"item_ids": [tofu]}, headers=headers).status_code == 404
+    assert api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": []}, headers=headers).status_code == 422

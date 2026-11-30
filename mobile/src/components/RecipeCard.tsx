@@ -1,4 +1,5 @@
-// 임박 재료 요리 카드: 냉장고에서 쓰는 재료(임박 표시) + 더 필요한 재료. 누르면 조리 순서 + 유튜브 영상 링크(조회수 순 검색).
+// 임박 재료 요리 카드: 냉장고에서 쓰는 재료(임박 표시) + 더 필요한 재료. 누르면 조리 순서 + 유튜브 영상 링크(조회수 순 검색)
+// + '이 요리 했어요' (쓴 재료를 골라 한 번에 '다 먹음' 기록).
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -16,8 +17,17 @@ function dayText(days: number | null): string {
   return days === 0 ? '오늘까지' : `D-${days}`;
 }
 
-export function RecipeCard({ recipe }: { recipe: RecipeSuggestion }) {
+interface Props {
+  recipe: RecipeSuggestion;
+  busy?: boolean;
+  onCooked: (recipe: RecipeSuggestion, itemIds: string[]) => void;
+}
+
+export function RecipeCard({ recipe, busy, onCooked }: Props) {
   const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  // 기본은 카드의 냉장고 재료 전부. 조금만 쓴 재료는 빼고 기록할 수 있다.
+  const [picked, setPicked] = useState<string[]>(recipe.uses.map((u) => u.item_id));
   const thumb =
     recipe.image_url ?? (recipe.video_id ? `https://i.ytimg.com/vi/${recipe.video_id}/hqdefault.jpg` : null);
   const uses = recipe.uses
@@ -64,6 +74,51 @@ export function RecipeCard({ recipe }: { recipe: RecipeSuggestion }) {
           <Text style={styles.videoText}>{recipe.url ? '유튜브에서 보기' : '유튜브 영상 보기 (조회수 순)'}</Text>
         </Pressable>
       )}
+      {open && !confirming && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setConfirming(true)}
+          style={({ pressed }) => [styles.cooked, pressed && { opacity: 0.85 }]}
+        >
+          <Text style={styles.cookedText}>이 요리 했어요</Text>
+        </Pressable>
+      )}
+      {open && confirming && (
+        <View style={styles.confirm}>
+          <Text style={styles.confirmTitle}>다 쓴 재료를 골라 주세요</Text>
+          <View style={styles.chips}>
+            {recipe.uses.map((u) => {
+              const on = picked.includes(u.item_id);
+              return (
+                <Pressable
+                  key={u.item_id}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  onPress={() =>
+                    setPicked(on ? picked.filter((id) => id !== u.item_id) : [...picked, u.item_id])
+                  }
+                  style={[styles.chip, on && styles.chipOn]}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{u.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.chips}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy || picked.length === 0}
+              onPress={() => onCooked(recipe, picked)}
+              style={[styles.video, (busy || picked.length === 0) && { opacity: 0.5 }]}
+            >
+              <Text style={styles.videoText}>다 먹음으로 기록</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setConfirming(false)} style={styles.cancel}>
+              <Text style={styles.cancelText}>취소</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
       <Text style={styles.source}>
         출처: {recipe.attribution}
         {recipe.channel_title ? ` · ${recipe.channel_title}` : ''}
@@ -98,4 +153,29 @@ const styles = StyleSheet.create({
   },
   videoText: { color: colors.primaryText, fontSize: 14, fontWeight: '700' },
   source: { fontSize: 12, color: colors.sub },
+  cooked: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  cookedText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  confirm: { gap: space.sm, backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.md },
+  confirmTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.card },
+  chipText: { fontSize: 14, color: colors.sub },
+  chipTextOn: { color: colors.primary, fontWeight: '700' },
+  cancel: { paddingHorizontal: space.md, paddingVertical: space.sm, justifyContent: 'center' },
+  cancelText: { fontSize: 14, color: colors.sub },
 });

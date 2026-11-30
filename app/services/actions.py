@@ -44,6 +44,7 @@ def record_action(
     action_type: UserActionType,
     remaining_ratio: Decimal | None = None,
     recommendation_id: uuid.UUID | None = None,
+    recipe_id: uuid.UUID | None = None,
 ) -> UserAction:
     if item.status != InventoryStatus.ACTIVE:
         raise ActionError(409, "이미 처리된 재고입니다.")
@@ -77,6 +78,7 @@ def record_action(
         user_id=item.user_id,
         inventory_item_id=item.id,
         recommendation_id=recommendation_id,
+        recipe_id=recipe_id,
         action_type=action_type,
         actor=Actor.USER,
         previous_remaining_ratio=previous_ratio,

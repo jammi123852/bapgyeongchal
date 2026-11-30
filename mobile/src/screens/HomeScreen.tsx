@@ -82,6 +82,20 @@ export function HomeScreen({ token, onAdd, onUnauthorized }: Props) {
     }
   }, [batch, token]);
 
+  async function cook(recipe: RecipeSuggestion, itemIds: string[]) {
+    setBusyId(recipe.recipe_id);
+    setMessage(null);
+    try {
+      await api.cooked(token, recipe.recipe_id, itemIds);
+      setMessage(`${recipe.name}: 재료 ${itemIds.length}개를 다 먹음으로 기록했어요`);
+      await load();
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function act(
     item: InventoryItem,
     action: ActionType,
@@ -161,7 +175,7 @@ export function HomeScreen({ token, onAdd, onUnauthorized }: Props) {
           <>
             <Text style={styles.sectionTitle}>임박 재료로 만들 요리</Text>
             {recipes.map((r) => (
-              <RecipeCard key={r.recipe_id} recipe={r} />
+              <RecipeCard key={r.recipe_id} recipe={r} busy={busyId === r.recipe_id} onCooked={cook} />
             ))}
           </>
         )}

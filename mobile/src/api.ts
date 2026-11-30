@@ -183,6 +183,13 @@ export const api = {
     }
     return request<OcrResult>('/ocr/expiry', { method: 'POST', body: form, token });
   },
+  // '이 요리 했어요': 고른 냉장고 음식을 한 번에 '다 먹음' 으로 기록 (하나라도 실패하면 전부 취소)
+  cooked: (token: string, recipeId: string, itemIds: string[]) =>
+    request<{ recipe_id: string; consumed_item_ids: string[] }>(`/recipes/${recipeId}/cooked`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ item_ids: itemIds }),
+    }),
   suggestRecipes: (token: string, limit = 5) =>
     request<RecipeSuggestion[]>(`/recipes/suggest?limit=${limit}`, { token }),
   markShown: (token: string, batchId: string) =>
