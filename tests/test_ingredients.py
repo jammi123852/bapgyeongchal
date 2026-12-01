@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.ingredients import is_pantry, looks_like_title, normalize, parse_ingredients, same_ingredient
+from app.services.ingredients import (
+    is_pantry,
+    looks_like_title,
+    normalize,
+    parse_ingredient_amounts,
+    parse_ingredients,
+    same_ingredient,
+)
 
 # 식약처 COOKRCP01 실제 RCP_PARTS_DTLS (sample 키 응답, 2026-09-30)
 SAMPLES = [
@@ -83,3 +90,16 @@ def test_pantry() -> None:
 ])
 def test_foodsafety_edge_cases(text: str, expected: list[str]) -> None:
     assert [normalize(n) for n in parse_ingredients(text)] == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("연두부 75g(3/4모), 칵테일새우 20g(5마리), 참깨 약간",
+     [("연두부", "75g (3/4모)"), ("칵테일새우", "20g (5마리)"), ("참깨", "약간")]),
+    ("- 두부 1모\n- 대파 1/2대\n- 간장 2T", [("두부", "1모"), ("대파", "1/2대"), ("간장", "2T")]),
+    ("재료 콩고기(30g), 아보카도(10g)", [("콩고기", "30g"), ("아보카도", "10g")]),
+    ("다시마(10g) 대파(5g)", [("다시마", "10g"), ("대파", "5g")]),  # 쉼표 없이 괄호 뒤로 이어짐
+    ("감태 (2g(2장)), 라이스페이퍼(60g)", [("감태", "2g 2장"), ("라이스페이퍼", "60g")]),  # 겹친 괄호
+    ("소금 1/2작은술, 사과 1.5개", [("소금", "1/2작은술"), ("사과", "1.5개")]),
+])
+def test_amounts(text: str, expected: list[tuple[str, str]]) -> None:
+    assert parse_ingredient_amounts(text) == expected

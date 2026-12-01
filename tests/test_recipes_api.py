@@ -24,11 +24,12 @@ def local_today() -> date:
     return datetime.now(ZoneInfo("Asia/Seoul")).date()
 
 
-def add_recipe(db: Session, name: str, ingredients: list[str], source: RecipeSource = RecipeSource.FOODSAFETY,
-               external_id: str | None = None) -> Recipe:
+def add_recipe(db: Session, name: str, ingredients: list[str | tuple[str, str]],
+               source: RecipeSource = RecipeSource.FOODSAFETY, external_id: str | None = None,
+               tags: list[str] | None = None) -> Recipe:
     recipe = Recipe(source=source, external_id=external_id or uuid.uuid4().hex, name=name,
                     ingredients=build_ingredients(ingredients), steps=["1. 만든다."] if source == RecipeSource.FOODSAFETY else None,
-                    fetched_at=datetime.now(UTC))
+                    tags=tags or [], fetched_at=datetime.now(UTC))
     db.add(recipe)
     db.flush()
     return recipe
@@ -91,8 +92,8 @@ def test_ranking_and_missing(api: TestClient, db: Session) -> None:
     assert result[0]["missing"] == []
     second = result[1]
     assert {u["name"] for u in second["uses"]} == {"두부", "계란"}
-    assert second["missing"] == ["시금치"]  # 소금은 기본 양념이라 제외
-    assert result[2]["missing"] == ["당근"]
+    assert [m["name"] for m in second["missing"]] == ["시금치"]  # 소금은 기본 양념이라 제외
+    assert [m["name"] for m in result[2]["missing"]] == ["당근"]
 
 
 def test_other_users_fridge_ignored(api: TestClient, db: Session) -> None:
@@ -160,3 +161,33 @@ def test_cooked_rejects_already_consumed_and_unknown_recipe(api: TestClient, db:
     assert api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": [tofu]}, headers=headers).status_code == 409
     assert api.post(f"/recipes/{uuid.uuid4()}/cooked", json={"item_ids": [tofu]}, headers=headers).status_code == 404
     assert api.post(f"/recipes/{recipe.id}/cooked", json={"item_ids": []}, headers=headers).status_code == 422
+
+
+# --- 분류 칩·재료 양 ---
+
+def test_style_filter_and_counts(api: TestClient, db: Session) -> None:
+    add_recipe(db, "두부조림", ["두부", "간장"], tags=["조림"])
+    add_recipe(db, "두부된장찌개", ["두부", "된장", "애호박"], tags=["국·탕·찌개"])
+    add_recipe(db, "두부김치", ["두부", "김치"], tags=[])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+
+    assert [s["name"] for s in api.get("/recipes/suggest?style=조림", headers=headers).json()] == ["두부조림"]
+    stew = api.get("/recipes/suggest", params={"style": "국·탕·찌개"}, headers=headers).json()
+    assert [s["name"] for s in stew] == ["두부된장찌개"]
+    assert stew[0]["tags"] == ["국·탕·찌개"]
+    assert len(suggest(api, headers)) == 3  # 전체
+    assert api.get("/recipes/suggest?style=없는분류", headers=headers).status_code == 422
+
+    counts = {c["style"]: c["count"] for c in api.get("/recipes/styles", headers=headers).json()}
+    assert counts["조림"] == 1 and counts["국·탕·찌개"] == 1 and counts["볶음"] == 0
+    assert list(counts)[:2] == ["국·탕·찌개", "조림"]  # 앱에 보이는 순서
+
+
+def test_amounts_in_uses_and_missing(api: TestClient, db: Session) -> None:
+    add_recipe(db, "두부된장찌개", [("두부", "100g (1/3모)"), ("애호박", "50g"), ("된장", "1큰술")])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    [s] = suggest(api, headers)
+    assert s["uses"][0]["amount"] == "100g (1/3모)"
+    assert s["missing"] == [{"name": "애호박", "amount": "50g"}]  # 된장은 기본 양념

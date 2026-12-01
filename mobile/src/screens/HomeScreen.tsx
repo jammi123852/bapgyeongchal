@@ -1,5 +1,5 @@
 // 홈: 오늘 먼저 먹을 것(상위 3개 + 이유) → 임박 재료로 만들 요리 → 나머지 냉장고 목록. 모든 항목에서 원탭 기록.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,7 +12,8 @@ import {
 
 import { ActionButtons } from '../components/ActionButtons';
 import { RecipeCard } from '../components/RecipeCard';
-import { ActionType, ApiError, EatFirstBatch, InventoryItem, RecipeSuggestion, api } from '../api';
+import { StyleChips } from '../components/StyleChips';
+import { ActionType, ApiError, EatFirstBatch, InventoryItem, RecipeSuggestion, StyleCount, api } from '../api';
 import { dDayLabel } from '../dates';
 
 const REMAINING_LABEL: Record<string, string> = { '0.75': '3/4 남음', '0.50': '절반 남음', '0.25': '1/4 남음' };
@@ -26,6 +27,7 @@ import { colors, radius, space } from '../theme';
 interface Props {
   token: string;
   onAdd: () => void;
+  onInfo: () => void;
   onUnauthorized: () => void;
 }
 
@@ -36,10 +38,13 @@ const ACTION_DONE_TEXT: Record<ActionType, string> = {
   MARKED_EXPIRED: '기한 지남으로 기록했어요',
 };
 
-export function HomeScreen({ token, onAdd, onUnauthorized }: Props) {
+export function HomeScreen({ token, onAdd, onInfo, onUnauthorized }: Props) {
   const [batch, setBatch] = useState<EatFirstBatch | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [recipes, setRecipes] = useState<RecipeSuggestion[]>([]);
+  const [recipeStyles, setRecipeStyles] = useState<StyleCount[]>([]);
+  const [style, setStyle] = useState<string | null>(null); // null = 전체
+  const styleRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -56,20 +61,42 @@ export function HomeScreen({ token, onAdd, onUnauthorized }: Props) {
     [onUnauthorized],
   );
 
+  // 요리 추천은 부가 기능: 실패해도 홈은 그대로 보여준다.
+  // 분류만 바꿀 때는 이것만 다시 부른다 (Eat-First 를 다시 계산하면 추천 기록이 쌓인다).
+  const loadRecipes = useCallback(
+    (nextStyle: string | null) => {
+      api
+        .recipeStyles(token)
+        .then((counts) => {
+          setRecipeStyles(counts);
+          // 고른 분류가 비면 전체로 돌아간다 (예: 그 재료를 다 먹음)
+          const keep = nextStyle && counts.some((c) => c.style === nextStyle && c.count > 0) ? nextStyle : null;
+          styleRef.current = keep;
+          setStyle(keep);
+          return api.suggestRecipes(token, keep);
+        })
+        .then(setRecipes)
+        .catch(() => {
+          setRecipeStyles([]);
+          setRecipes([]);
+        });
+    },
+    [token],
+  );
+
   const load = useCallback(async () => {
     setError(null);
     try {
       const [nextBatch, nextItems] = await Promise.all([api.eatFirst(token), api.listItems(token)]);
       setBatch(nextBatch);
       setItems(nextItems);
-      // 요리 추천은 부가 기능: 실패해도 홈은 그대로 보여준다
-      api.suggestRecipes(token).then(setRecipes).catch(() => setRecipes([]));
+      loadRecipes(styleRef.current);
     } catch (e) {
       handleError(e);
     } finally {
       setLoading(false);
     }
-  }, [token, handleError]);
+  }, [token, handleError, loadRecipes]);
 
   useEffect(() => {
     load();
@@ -122,6 +149,9 @@ export function HomeScreen({ token, onAdd, onUnauthorized }: Props) {
     <View style={styles.screen}>
       <View style={styles.topBar}>
         <Text style={styles.brand}>SoloSafe</Text>
+        <Pressable accessibilityRole="button" onPress={onInfo} hitSlop={12}>
+          <Text style={styles.info}>정보</Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -174,6 +204,7 @@ export function HomeScreen({ token, onAdd, onUnauthorized }: Props) {
         {recipes.length > 0 && (
           <>
             <Text style={styles.sectionTitle}>임박 재료로 만들 요리</Text>
+            <StyleChips styles={recipeStyles} selected={style} onSelect={loadRecipes} />
             {recipes.map((r) => (
               <RecipeCard key={r.recipe_id} recipe={r} busy={busyId === r.recipe_id} onCooked={cook} />
             ))}
@@ -224,6 +255,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.md,
   },
   brand: { fontSize: 20, fontWeight: '800', color: colors.primary },
+  info: { fontSize: 14, color: colors.sub },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: space.md },
   recCard: {

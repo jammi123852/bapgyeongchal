@@ -28,7 +28,8 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.enums import RecipeSource  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.models import Recipe  # noqa: E402
-from app.services.ingredients import looks_like_title, parse_ingredients  # noqa: E402
+from app.services.ingredients import looks_like_title, parse_ingredient_amounts  # noqa: E402
+from app.services.recipe_tags import recipe_tags  # noqa: E402
 from app.services.recipes import build_ingredients  # noqa: E402
 
 OUT_DIR = ROOT / "data/recipes"
@@ -58,8 +59,8 @@ def to_https(url: str | None) -> str | None:
 
 def to_row(r: dict, fetched_at: datetime) -> dict | None:
     name = r["RCP_NM"].strip()
-    names = [n for n in parse_ingredients(r.get("RCP_PARTS_DTLS") or "") if not looks_like_title(n, name)]
-    ingredients = build_ingredients(names)
+    pairs = [(n, a) for n, a in parse_ingredient_amounts(r.get("RCP_PARTS_DTLS") or "") if not looks_like_title(n, name)]
+    ingredients = build_ingredients(pairs)
     if not ingredients:
         return None
     # 원문 끝의 사진 표시 글자('...찐다.c') 한 개만 지운다. '5g' 같은 단위는 건드리지 않는다.
@@ -70,6 +71,7 @@ def to_row(r: dict, fetched_at: datetime) -> dict | None:
         # 폰은 기본 설정에서 http 이미지를 막는다 → https 로 (2026-09-30 https 200 확인)
         "category": r.get("RCP_PAT2") or None, "image_url": to_https(r.get("ATT_FILE_NO_MAIN")),
         "ingredients": ingredients, "steps": steps or None, "fetched_at": fetched_at,
+        "tags": recipe_tags(name, r.get("RCP_PAT2") or None, r.get("RCP_WAY2") or None),
     }
 
 
@@ -100,7 +102,7 @@ def main() -> None:
             stmt = insert(Recipe).values(**v)
             db.execute(stmt.on_conflict_do_update(
                 constraint="uq_recipes_source_external_id",
-                set_={k: stmt.excluded[k] for k in ("name", "category", "image_url", "ingredients", "steps", "fetched_at")},
+                set_={k: stmt.excluded[k] for k in ("name", "category", "image_url", "ingredients", "steps", "tags", "fetched_at")},
             ))
         db.commit()
     per = [len(v["ingredients"]) for v in values]

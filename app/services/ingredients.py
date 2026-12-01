@@ -62,31 +62,77 @@ def _strip_section_word(name: str) -> str:
     return re.sub(r"^\S*재료(?=\S)", "", name)
 
 
-def parse_ingredients(text: str) -> list[str]:
-    """재료 문자열에서 재료 이름만 순서대로 뽑는다 (중복 제거, 원래 표기)."""
+_ROUND = re.compile(r"[\(（]([^\)）]*)[\)）]")
+_SQUARE = re.compile(r"[\[［][^\]］]*[\]］]")
+_AMOUNT_WORD = re.compile(r"약간|적당량|조금|취향껏")
+# 괄호 안 구분자를 잠시 바꿔 둔다: '(3/4모)' 의 '/' 나 '(1개, 200g)' 의 ',' 로 재료가 쪼개지지 않게
+_PROTECT = {"/": "\u2044", ",": "\u201a", ".": "\u2024"}
+
+
+def _protect(match: re.Match[str]) -> str:
+    inner = match.group(1)
+    for a, b in _PROTECT.items():
+        inner = inner.replace(a, b)
+    return f"({inner})"
+
+
+def _restore(text: str) -> str:
+    for a, b in _PROTECT.items():
+        text = text.replace(b, a)
+    return text
+
+
+def _amount(piece: str) -> str:
+    """조각에서 양 표기만: '연두부 75g(3/4모)' → '75g (3/4모)', '참깨 약간' → '약간'."""
+    brackets = [_restore(b).strip() for b in _ROUND.findall(piece) if b.strip()]
+    outside = _ROUND.sub(" ", piece)
+    parts = [m.group(0).strip() for m in _QUANTITY.finditer(outside) if m.group(0).strip()]
+    parts += [m.group(0) for m in _AMOUNT_WORD.finditer(outside)]
+    text = "".join(parts) if parts and all(re.fullmatch(r"[\d./x×½⅓⅔¼¾⅛]+", p) for p in parts[:-1]) else " ".join(parts)
+    if brackets:
+        text = f"{text} ({', '.join(brackets)})" if text else ", ".join(brackets)
+    return text.strip()
+
+
+def parse_ingredient_amounts(text: str) -> list[tuple[str, str]]:
+    """재료 문자열 → [(재료 이름, 양 표기)] (이름 중복 제거, 원래 표기). 양이 없으면 ''."""
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"<[^>]+>", " ", text)
     lines = [ln.strip() for ln in text.replace("\r", "\n").split("\n") if ln.strip()]
     # 대부분의 줄에 수량이 있는 '정리된 목록'이면, 수량 없는 한 단어 줄은 제목·소제목이다 ('고명', '북엇국')
     structured = sum(bool(_QUANTITY.search(ln)) for ln in lines) * 2 >= len(lines)
-    names: list[str] = []
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
     for line in lines:
-        line = _BRACKET.sub(" ", line)  # 괄호 먼저: '(3/4모)' 의 '/' 로 쪼개지지 않게
-        line = _SECTION.sub("", line) if re.search(r"[:：]", line) else line
+        line = _SQUARE.sub(" ", line)  # [1인분]
+        # 겹친 괄호 '감태 (2g(2장))' → '감태 (2g 2장)'
+        while re.search(r"\([^()]*\([^()]*\)[^()]*\)", line):
+            line = re.sub(r"\(([^()]*)\(([^()]*)\)([^()]*)\)", r"(\1 \2\3)", line)
+        line = _ROUND.sub(_protect, line)
+        line = re.sub(r"(?<=\d)/(?=\d)", _PROTECT["/"], line)  # 분수 '1/2대' 는 구분자가 아니다
+        line = _SECTION.sub("", line) if re.search(r"[:：]", _ROUND.sub(" ", line)) else line
         # '소금 적당량 멸치액젓' 처럼 쉼표 없이 이어진 경우도 수량어에서 끊는다
-        pieces = [p for p in re.split(r"[,，、/]|\s{2,}|(?<=약간)\s+|(?<=적당량)\s+|\.(?=\s*[가-힣])", line) if p.strip()]
-        if structured and len(pieces) == 1 and not _QUANTITY.search(line):
+        pieces = [p for p in re.split(r"[,，、/]|\s{2,}|(?<=약간)\s+|(?<=적당량)\s+|(?<=\))\s+(?=[^\s(])|\.(?=\s*[가-힣])", line) if p.strip()]
+        if structured and len(pieces) == 1 and not _QUANTITY.search(_ROUND.sub(" ", line)):
             continue
         for piece in pieces:
-            name = _QUANTITY.sub(" ", piece)
+            piece = _restore(piece)
+            name = _ROUND.sub(" ", piece)
+            name = _QUANTITY.sub(" ", name)
             name = _AMOUNT_WORDS.sub("", name)
             name = _BULLET.sub("", name)
             name = re.sub(r"\s+", " ", name).strip(" .·:-~")
             name = re.split(r"[:：>]", name)[-1].strip()  # '조림소스:간장'·'초코크림>아몬드가루' → 뒤쪽
             name = _strip_section_word(name)
-            if 1 <= len(name) <= 15 and re.search(r"[가-힣A-Za-z]", name) and name not in names:
-                names.append(name)
-    return names
+            if 1 <= len(name) <= 15 and re.search(r"[가-힣A-Za-z]", name) and name not in seen:
+                seen.add(name)
+                out.append((name, _amount(piece)))
+    return out
+
+
+def parse_ingredients(text: str) -> list[str]:
+    """재료 문자열에서 재료 이름만 순서대로 뽑는다 (중복 제거, 원래 표기)."""
+    return [name for name, _ in parse_ingredient_amounts(text)]
 
 
 def normalize(name: str) -> str:

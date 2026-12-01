@@ -1,6 +1,7 @@
 """Recipe — 임박 재료 요리 추천용 레시피.
 
-ingredients 는 [{"name": 원래 표기, "key": 정규화 키, "pantry": 기본 양념 여부}] (app/services/ingredients.py).
+ingredients 는 [{"name": 원래 표기, "key": 정규화 키, "pantry": 기본 양념 여부, "amount": 양 표기}]
+(app/services/ingredients.py). tags 는 분류 칩 (app/services/recipe_tags.py).
 식약처 레시피만 steps(조리 순서)를 저장한다. 유튜브는 영상 링크로 대신한다.
 """
 
@@ -31,6 +32,7 @@ class Recipe(TimestampMixin, Base):
     image_url: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     ingredients: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
     steps: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    tags: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=sa.text("'[]'::jsonb"))
     channel_title: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     # 외부 데이터를 마지막으로 받은 시각 (유튜브 API 정책상 주기적 갱신 필요 여부 판단용)
     fetched_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), nullable=False)

@@ -1,4 +1,4 @@
-// SoloSafe 앱 진입점. 화면은 홈 ↔ 음식 추가 두 개뿐이라 상태로 전환한다.
+// SoloSafe 앱 진입점. 화면은 홈 ↔ 음식 추가 / 정보뿐이라 상태로 전환한다.
 // 로그인 화면 없음 (2026-09-30): 기기 키로 계정을 자동으로 받는다.
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -7,10 +7,11 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { ApiError, api } from './src/api';
 import { AddItemScreen } from './src/screens/AddItemScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { InfoScreen } from './src/screens/InfoScreen';
 import { colors, radius, space } from './src/theme';
 import { clearToken, getOrCreateDeviceKey, loadToken, saveToken } from './src/tokenStore';
 
-type Screen = 'home' | 'add';
+type Screen = 'home' | 'add' | 'info';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -65,6 +66,8 @@ export default function App() {
         </Pressable>
       </View>
     );
+  } else if (screen === 'info') {
+    content = <InfoScreen onClose={() => setScreen('home')} />;
   } else if (screen === 'add') {
     content = (
       <AddItemScreen
@@ -82,6 +85,7 @@ export default function App() {
         key={homeKey}
         token={token}
         onAdd={() => setScreen('add')}
+        onInfo={() => setScreen('info')}
         onUnauthorized={reconnect}
       />
     );

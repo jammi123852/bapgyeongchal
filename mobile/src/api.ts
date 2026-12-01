@@ -58,6 +58,17 @@ export interface RecipeUse {
   name: string;
   days_left: number | null;
   urgent: boolean;
+  amount: string; // 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
+}
+
+export interface MissingIngredient {
+  name: string;
+  amount: string;
+}
+
+export interface StyleCount {
+  style: string; // 국·탕·찌개, 조림, 볶음 …
+  count: number; // 지금 냉장고로 만들 수 있는 요리 수
 }
 
 export interface RecipeSuggestion {
@@ -71,7 +82,8 @@ export interface RecipeSuggestion {
   channel_title: string | null;
   steps: string[] | null; // 식약처 레시피만
   uses: RecipeUse[];
-  missing: string[]; // 더 필요한 재료 (기본 양념 제외)
+  missing: MissingIngredient[]; // 더 필요한 재료 (기본 양념 제외)
+  tags: string[];
   attribution: string;
 }
 
@@ -190,8 +202,12 @@ export const api = {
       token,
       body: JSON.stringify({ item_ids: itemIds }),
     }),
-  suggestRecipes: (token: string, limit = 5) =>
-    request<RecipeSuggestion[]>(`/recipes/suggest?limit=${limit}`, { token }),
+  suggestRecipes: (token: string, style: string | null = null, limit = 5) =>
+    request<RecipeSuggestion[]>(
+      `/recipes/suggest?limit=${limit}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
+      { token },
+    ),
+  recipeStyles: (token: string) => request<StyleCount[]>('/recipes/styles', { token }),
   markShown: (token: string, batchId: string) =>
     request<void>(`/eat-first/${batchId}/shown`, { method: 'POST', token }),
 };

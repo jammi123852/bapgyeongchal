@@ -14,6 +14,17 @@ class RecipeUse(BaseModel):
     name: str
     days_left: int | None
     urgent: bool
+    amount: str  # 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
+
+
+class MissingIngredient(BaseModel):
+    name: str
+    amount: str
+
+
+class StyleCount(BaseModel):
+    style: str
+    count: int
 
 
 class RecipeSuggestion(BaseModel):
@@ -27,7 +38,8 @@ class RecipeSuggestion(BaseModel):
     channel_title: str | None
     steps: list[str] | None
     uses: list[RecipeUse]
-    missing: list[str]
+    missing: list[MissingIngredient]
+    tags: list[str]
     attribution: str
 
 

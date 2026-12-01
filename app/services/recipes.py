@@ -26,20 +26,22 @@ from app.db.base import not_deleted
 from app.models import InventoryItem, Recipe, User
 from app.services.eat_first import effective_date_baseline1
 from app.services.ingredients import is_pantry, normalize, same_ingredient
+from app.services.recipe_tags import STYLES
 
 URGENT_DAYS = 3
 
 
-def build_ingredients(names: Sequence[str]) -> list[dict[str, Any]]:
-    """레시피 저장용 재료 목록 (정규화 키가 같은 재료는 한 번만)."""
+def build_ingredients(entries: Sequence[str | tuple[str, str]]) -> list[dict[str, Any]]:
+    """레시피 저장용 재료 목록 (정규화 키가 같은 재료는 한 번만). 항목은 이름 또는 (이름, 양 표기)."""
     seen: set[str] = set()
     out: list[dict[str, Any]] = []
-    for name in names:
+    for entry in entries:
+        name, amount = (entry, "") if isinstance(entry, str) else entry
         key = normalize(name)
         if not key or key in seen:
             continue
         seen.add(key)
-        out.append({"name": name, "key": key, "pantry": is_pantry(key)})
+        out.append({"name": name, "key": key, "pantry": is_pantry(key), "amount": amount})
     return out
 
 
@@ -48,13 +50,20 @@ class FridgeUse:
     item: InventoryItem
     days_left: int | None  # None = 기한 정보 없음
     urgent: bool
+    amount: str = ""  # 이 요리에 쓰는 양 (레시피 표기)
+
+
+@dataclass(frozen=True)
+class Missing:
+    name: str
+    amount: str
 
 
 @dataclass(frozen=True)
 class Suggestion:
     recipe: Recipe
     uses: list[FridgeUse]
-    missing: list[str]  # 더 필요한 재료 (기본 양념 제외, 원래 표기)
+    missing: list[Missing]  # 더 필요한 재료 (기본 양념 제외, 원래 표기 + 양)
 
     @property
     def urgent_count(self) -> int:
@@ -75,7 +84,7 @@ def _fridge(items: Sequence[InventoryItem], today: date) -> list[tuple[Inventory
 def match_recipe(recipe: Recipe, fridge: list[tuple[InventoryItem, str, int | None]]) -> Suggestion:
     uses: list[FridgeUse] = []
     used_items: set[Any] = set()
-    missing: list[str] = []
+    missing: list[Missing] = []
     for ingredient in recipe.ingredients:
         hit = next(
             ((item, days) for item, key, days in fridge
@@ -85,33 +94,57 @@ def match_recipe(recipe: Recipe, fridge: list[tuple[InventoryItem, str, int | No
         if hit is not None:
             item, days = hit
             used_items.add(item.id)
-            uses.append(FridgeUse(item, days, days is not None and days <= URGENT_DAYS))
+            uses.append(FridgeUse(item, days, days is not None and days <= URGENT_DAYS, ingredient.get("amount", "")))
         elif not ingredient.get("pantry"):
-            missing.append(ingredient["name"])
+            missing.append(Missing(ingredient["name"], ingredient.get("amount", "")))
     return Suggestion(recipe, uses, missing)
 
 
-def rank(recipes: Sequence[Recipe], items: Sequence[InventoryItem], today: date, limit: int) -> list[Suggestion]:
+def candidates(recipes: Sequence[Recipe], items: Sequence[InventoryItem], today: date) -> list[Suggestion]:
+    """임박 재료가 하나라도 들어가는 요리 전부 (분류 필터 전)."""
     fridge = _fridge(items, today)
     if not any(days is not None and days <= URGENT_DAYS for _, _, days in fridge):
         return []
-    candidates = [s for s in (match_recipe(r, fridge) for r in recipes) if s.urgent_count > 0]
-    candidates.sort(key=lambda s: (
+    return [s for s in (match_recipe(r, fridge) for r in recipes) if s.urgent_count > 0]
+
+
+def rank(
+    recipes: Sequence[Recipe], items: Sequence[InventoryItem], today: date, limit: int, style: str | None = None
+) -> list[Suggestion]:
+    found = [s for s in candidates(recipes, items, today) if style is None or style in (s.recipe.tags or [])]
+    found.sort(key=lambda s: (
         len(s.missing),
         -s.urgent_count,
         -len(s.uses),
         min(u.days_left for u in s.uses if u.urgent),
         s.recipe.name,
     ))
-    return candidates[:limit]
+    return found[:limit]
 
 
-def suggest(db: Session, user: User, limit: int, now: datetime | None = None) -> list[Suggestion]:
+def _load(db: Session, user: User, now: datetime | None) -> tuple[list[Recipe], list[InventoryItem], date]:
     today = (now or datetime.now(UTC)).astimezone(ZoneInfo(user.timezone)).date()
     items = list(db.scalars(sa.select(InventoryItem).where(
         InventoryItem.user_id == user.id,
         InventoryItem.status == InventoryStatus.ACTIVE,
         not_deleted(InventoryItem),
     )))
-    recipes = list(db.scalars(sa.select(Recipe)))
-    return rank(recipes, items, today, limit)
+    return list(db.scalars(sa.select(Recipe))), items, today
+
+
+def suggest(
+    db: Session, user: User, limit: int, style: str | None = None, now: datetime | None = None
+) -> list[Suggestion]:
+    recipes, items, today = _load(db, user, now)
+    return rank(recipes, items, today, limit, style)
+
+
+def style_counts(db: Session, user: User, now: datetime | None = None) -> dict[str, int]:
+    """분류 칩마다 지금 냉장고로 만들 수 있는 요리 수 (0 인 칩은 앱에서 흐리게)."""
+    recipes, items, today = _load(db, user, now)
+    counts = {style: 0 for style in STYLES}
+    for s in candidates(recipes, items, today):
+        for tag in s.recipe.tags or []:
+            if tag in counts:
+                counts[tag] += 1
+    return counts

@@ -11,10 +11,18 @@ from app.api.deps import get_current_user
 from app.core.enums import RecipeSource, UserActionType
 from app.db.session import get_db
 from app.models import Recipe, User
-from app.schemas.recipes import CookedRequest, CookedResponse, RecipeSuggestion, RecipeUse
+from app.schemas.recipes import (
+    CookedRequest,
+    CookedResponse,
+    MissingIngredient,
+    RecipeSuggestion,
+    RecipeUse,
+    StyleCount,
+)
 from app.services.actions import ActionError, record_action
 from app.services.inventory import get_item
-from app.services.recipes import suggest
+from app.services.recipe_tags import STYLES
+from app.services.recipes import style_counts, suggest
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -27,12 +35,15 @@ ATTRIBUTION = {
 @router.get("/suggest", response_model=list[RecipeSuggestion])
 def suggest_recipes(
     limit: int = Query(default=5, ge=1, le=20),
+    style: str | None = Query(default=None, description="분류 칩 (예: 조림). 없으면 전체"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[RecipeSuggestion]:
     """곧 기한이 끝나는 냉장고 음식이 들어가는 요리. 임박 음식이 없으면 빈 목록."""
+    if style is not None and style not in STYLES:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 분류입니다.")
     out = []
-    for s in suggest(db, user, limit):
+    for s in suggest(db, user, limit, style):
         recipe = s.recipe
         is_youtube = recipe.source == RecipeSource.YOUTUBE
         out.append(RecipeSuggestion(
@@ -45,12 +56,20 @@ def suggest_recipes(
             video_id=recipe.external_id if is_youtube else None,
             channel_title=recipe.channel_title,
             steps=recipe.steps,
-            uses=[RecipeUse(item_id=u.item.id, name=u.item.custom_name, days_left=u.days_left, urgent=u.urgent)
+            uses=[RecipeUse(item_id=u.item.id, name=u.item.custom_name, days_left=u.days_left, urgent=u.urgent,
+                            amount=u.amount)
                   for u in s.uses],
-            missing=s.missing,
+            missing=[MissingIngredient(name=m.name, amount=m.amount) for m in s.missing],
+            tags=recipe.tags or [],
             attribution=ATTRIBUTION[recipe.source],
         ))
     return out
+
+
+@router.get("/styles", response_model=list[StyleCount])
+def styles(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[StyleCount]:
+    """분류 칩 목록과 칩마다 지금 만들 수 있는 요리 수 (앱에 보이는 순서)."""
+    return [StyleCount(style=style, count=count) for style, count in style_counts(db, user).items()]
 
 
 @router.post("/{recipe_id}/cooked", response_model=CookedResponse, status_code=status.HTTP_201_CREATED)

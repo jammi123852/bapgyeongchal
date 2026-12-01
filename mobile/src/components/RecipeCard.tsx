@@ -31,8 +31,9 @@ export function RecipeCard({ recipe, busy, onCooked }: Props) {
   const thumb =
     recipe.image_url ?? (recipe.video_id ? `https://i.ytimg.com/vi/${recipe.video_id}/hqdefault.jpg` : null);
   const uses = recipe.uses
-    .map((u) => (u.urgent ? `${u.name}(${dayText(u.days_left)})` : u.name))
+    .map((u) => [u.name, u.amount, u.urgent ? `(${dayText(u.days_left)})` : ''].filter(Boolean).join(' '))
     .join(', ');
+  const missing = recipe.missing.map((m) => (m.amount ? `${m.name} ${m.amount}` : m.name)).join(', ');
 
   return (
     <View style={styles.card}>
@@ -51,7 +52,7 @@ export function RecipeCard({ recipe, busy, onCooked }: Props) {
           </Text>
           <Text style={styles.line}>
             <Text style={styles.label}>더 필요 </Text>
-            {recipe.missing.length > 0 ? recipe.missing.join(', ') : '없어요 (기본 양념 제외)'}
+            {recipe.missing.length > 0 ? missing : '없어요 (기본 양념 제외)'}
           </Text>
         </View>
       </Pressable>
