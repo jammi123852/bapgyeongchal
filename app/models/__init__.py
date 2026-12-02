@@ -3,6 +3,7 @@
 alembic autogenerate 와 metadata 등록을 위해 모든 모델을 여기서 import 한다.
 """
 
+from app.models.ingredient_price import IngredientPrice
 from app.models.inventory_item import InventoryItem
 from app.models.inventory_item_event import InventoryItemEvent
 from app.models.product import Product
@@ -12,6 +13,7 @@ from app.models.user import User
 from app.models.user_action import UserAction
 
 __all__ = [
+    "IngredientPrice",
     "InventoryItem",
     "InventoryItemEvent",
     "Product",

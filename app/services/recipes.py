@@ -57,6 +57,7 @@ class FridgeUse:
 class Missing:
     name: str
     amount: str
+    key: str = ""  # 정규화 키 (가격표 조회용)
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,7 @@ def match_recipe(recipe: Recipe, fridge: list[tuple[InventoryItem, str, int | No
             used_items.add(item.id)
             uses.append(FridgeUse(item, days, days is not None and days <= URGENT_DAYS, ingredient.get("amount", "")))
         elif not ingredient.get("pantry"):
-            missing.append(Missing(ingredient["name"], ingredient.get("amount", "")))
+            missing.append(Missing(ingredient["name"], ingredient.get("amount", ""), ingredient["key"]))
     return Suggestion(recipe, uses, missing)
 
 

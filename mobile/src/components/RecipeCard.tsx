@@ -12,6 +12,14 @@ export function youtubeSearchUrl(recipeName: string): string {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${recipeName} 레시피`)}&sp=CAMSAhAB`;
 }
 
+function won(n: number): string {
+  return n.toLocaleString('ko-KR');
+}
+
+function priceRange(low: number, high: number): string {
+  return low === high ? `${won(low)}원` : `${won(low)}~${won(high)}원`;
+}
+
 function dayText(days: number | null): string {
   if (days === null) return '';
   return days === 0 ? '오늘까지' : `D-${days}`;
@@ -34,6 +42,8 @@ export function RecipeCard({ recipe, busy, onCooked }: Props) {
     .map((u) => [u.name, u.amount, u.urgent ? `(${dayText(u.days_left)})` : ''].filter(Boolean).join(' '))
     .join(', ');
   const missing = recipe.missing.map((m) => (m.amount ? `${m.name} ${m.amount}` : m.name)).join(', ');
+  const priced = recipe.missing.filter((m) => m.price);
+  const month = priced[0]?.price?.survey_month;
 
   return (
     <View style={styles.card}>
@@ -56,6 +66,34 @@ export function RecipeCard({ recipe, busy, onCooked }: Props) {
           </Text>
         </View>
       </Pressable>
+
+      {open && recipe.missing.length > 0 && (
+        <View style={styles.shop}>
+          <Text style={styles.shopTitle}>장보기</Text>
+          {recipe.missing.map((m) => (
+            <View key={m.name} style={styles.shopRow}>
+              <Text style={styles.shopName}>
+                {m.name}
+                {m.amount ? <Text style={styles.shopAmount}> {m.amount} 필요</Text> : null}
+              </Text>
+              <Text style={styles.shopPrice}>
+                {m.price ? `${m.price.unit} ${priceRange(m.price.low, m.price.high)}` : '가격 정보 없음'}
+              </Text>
+            </View>
+          ))}
+          {recipe.missing_price_low !== null && recipe.missing_price_high !== null && (
+            <Text style={styles.shopTotal}>
+              약 {priceRange(recipe.missing_price_low, recipe.missing_price_high)}
+              {recipe.missing_unpriced > 0 ? ` + 가격 모르는 재료 ${recipe.missing_unpriced}개` : ''}
+            </Text>
+          )}
+          {month && (
+            <Text style={styles.shopNote}>
+              구매 단위 가격 · {month.slice(0, 4)}년 {Number(month.slice(5, 7))}월 참가격(한국소비자원) 전국 조사 · 상품에 따라 범위로 표시
+            </Text>
+          )}
+        </View>
+      )}
 
       {open && recipe.steps && (
         <View style={styles.steps}>
@@ -154,6 +192,14 @@ const styles = StyleSheet.create({
   },
   videoText: { color: colors.primaryText, fontSize: 14, fontWeight: '700' },
   source: { fontSize: 12, color: colors.sub },
+  shop: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
+  shopTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  shopRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
+  shopName: { flex: 1, fontSize: 14, color: colors.text },
+  shopAmount: { fontSize: 13, color: colors.sub },
+  shopPrice: { fontSize: 14, color: colors.text, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  shopTotal: { fontSize: 14, fontWeight: '700', color: colors.primary, textAlign: 'right' },
+  shopNote: { fontSize: 12, color: colors.sub },
   cooked: {
     alignSelf: 'flex-start',
     borderWidth: 1,

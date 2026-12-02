@@ -28,6 +28,14 @@ const SOURCES: Source[] = [
     links: [{ label: '식품안전나라 공공데이터', url: 'https://www.foodsafetykorea.go.kr/api/main.do' }],
   },
   {
+    title: '재료 가격 — 참가격 생필품 가격 정보',
+    body:
+      '장보기 가격은 한국소비자원 참가격의 생필품 가격 정보(공공데이터포털, 이용 제한 없음)를 사용해요. ' +
+      '재료마다 해당 상품들의 전국 매장 가격 중간값을 구해, 가장 싼 상품 ~ 비싼 상품 범위로 보여줘요. ' +
+      '실제 가격은 매장과 시기에 따라 달라요.',
+    links: [{ label: '공공데이터포털', url: 'https://www.data.go.kr/data/15083256/fileData.do' }],
+  },
+  {
     title: '유튜브 영상 보기',
     body: '요리 카드의 영상 버튼은 유튜브 검색 결과(조회수 순)를 열어요. 유튜브 데이터를 앱에 저장하지 않아요.',
     links: [],

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.enums import RecipeSource, UserActionType
-from app.models import Recipe, UserAction
+from app.models import IngredientPrice, Recipe, UserAction
 from app.services.recipes import build_ingredients
 from tests.conftest import signup_headers
 
@@ -190,4 +190,23 @@ def test_amounts_in_uses_and_missing(api: TestClient, db: Session) -> None:
     add_item(api, headers, "두부", 1)
     [s] = suggest(api, headers)
     assert s["uses"][0]["amount"] == "100g (1/3모)"
-    assert s["missing"] == [{"name": "애호박", "amount": "50g"}]  # 된장은 기본 양념
+    assert s["missing"] == [{"name": "애호박", "amount": "50g", "price": None}]  # 된장은 기본 양념, 가격표 비어 있음
+    assert s["missing_price_low"] is None and s["missing_unpriced"] == 1
+
+
+def test_missing_prices_range_alias_and_unpriced(api: TestClient, db: Session) -> None:
+    db.add_all([
+        IngredientPrice(key="애호박", unit="1개", price_low=1680, price_high=1680, products=["애호박"],
+                        observations=18, survey_month="2026-08", source="test"),
+        IngredientPrice(key="소고기", unit="100g", price_low=6900, price_high=16800, products=["a", "b"],
+                        observations=22, survey_month="2026-08", source="test"),
+    ])
+    add_recipe(db, "애호박쇠고기볶음", [("두부", "100g"), ("애호박", "1/2개"), ("쇠고기", "50g"), ("파프리카", "1/4개")])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    [s] = suggest(api, headers)
+    by_name = {m["name"]: m["price"] for m in s["missing"]}
+    assert by_name["애호박"] == {"unit": "1개", "low": 1680, "high": 1680, "survey_month": "2026-08"}
+    assert by_name["쇠고기"]["low"] == 6900  # '쇠고기' → 가격표 '소고기' (별칭)
+    assert by_name["파프리카"] is None  # 가격표에 없음
+    assert (s["missing_price_low"], s["missing_price_high"], s["missing_unpriced"]) == (8580, 18480, 1)

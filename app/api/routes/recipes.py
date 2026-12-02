@@ -4,23 +4,26 @@ from __future__ import annotations
 
 import uuid
 
+import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.enums import RecipeSource, UserActionType
 from app.db.session import get_db
-from app.models import Recipe, User
+from app.models import IngredientPrice, Recipe, User
 from app.schemas.recipes import (
     CookedRequest,
     CookedResponse,
     MissingIngredient,
+    PriceInfo,
     RecipeSuggestion,
     RecipeUse,
     StyleCount,
 )
 from app.services.actions import ActionError, record_action
 from app.services.inventory import get_item
+from app.services.price_map import price_key
 from app.services.recipe_tags import STYLES
 from app.services.recipes import style_counts, suggest
 
@@ -42,10 +45,21 @@ def suggest_recipes(
     """곧 기한이 끝나는 냉장고 음식이 들어가는 요리. 임박 음식이 없으면 빈 목록."""
     if style is not None and style not in STYLES:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 분류입니다.")
+    prices = {p.key: p for p in db.scalars(sa.select(IngredientPrice))}
+
+    def price_of(key: str) -> PriceInfo | None:
+        mapped = price_key(key)
+        row = prices.get(mapped) if mapped else None
+        if row is None:
+            return None
+        return PriceInfo(unit=row.unit, low=row.price_low, high=row.price_high, survey_month=row.survey_month)
+
     out = []
     for s in suggest(db, user, limit, style):
         recipe = s.recipe
         is_youtube = recipe.source == RecipeSource.YOUTUBE
+        missing = [MissingIngredient(name=m.name, amount=m.amount, price=price_of(m.key)) for m in s.missing]
+        priced = [m.price for m in missing if m.price is not None]
         out.append(RecipeSuggestion(
             recipe_id=recipe.id,
             source=recipe.source,
@@ -59,7 +73,10 @@ def suggest_recipes(
             uses=[RecipeUse(item_id=u.item.id, name=u.item.custom_name, days_left=u.days_left, urgent=u.urgent,
                             amount=u.amount)
                   for u in s.uses],
-            missing=[MissingIngredient(name=m.name, amount=m.amount) for m in s.missing],
+            missing=missing,
+            missing_price_low=sum(p.low for p in priced) if priced else None,
+            missing_price_high=sum(p.high for p in priced) if priced else None,
+            missing_unpriced=len(missing) - len(priced),
             tags=recipe.tags or [],
             attribution=ATTRIBUTION[recipe.source],
         ))

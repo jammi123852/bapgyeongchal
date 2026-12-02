@@ -61,9 +61,17 @@ export interface RecipeUse {
   amount: string; // 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
 }
 
+export interface PriceInfo {
+  unit: string; // 구매 단위 (예: 1모(300~380g))
+  low: number; // 원
+  high: number;
+  survey_month: string; // YYYY-MM
+}
+
 export interface MissingIngredient {
   name: string;
-  amount: string;
+  amount: string; // 레시피에 쓰는 양
+  price: PriceInfo | null; // 구매 단위 가격 (참가격), 모르면 null
 }
 
 export interface StyleCount {
@@ -83,6 +91,9 @@ export interface RecipeSuggestion {
   steps: string[] | null; // 식약처 레시피만
   uses: RecipeUse[];
   missing: MissingIngredient[]; // 더 필요한 재료 (기본 양념 제외)
+  missing_price_low: number | null; // 가격 아는 재료만 더한 범위 (원)
+  missing_price_high: number | null;
+  missing_unpriced: number; // 가격 모르는 '더 필요' 재료 수
   tags: string[];
   attribution: string;
 }

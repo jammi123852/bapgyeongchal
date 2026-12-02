@@ -17,9 +17,17 @@ class RecipeUse(BaseModel):
     amount: str  # 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
 
 
+class PriceInfo(BaseModel):
+    unit: str  # 구매 단위 (예: 1모(300~380g))
+    low: int  # 원
+    high: int
+    survey_month: str  # YYYY-MM
+
+
 class MissingIngredient(BaseModel):
     name: str
-    amount: str
+    amount: str  # 레시피에 쓰는 양
+    price: PriceInfo | None  # 구매 단위 가격 (참가격). 가격표에 없는 재료는 None
 
 
 class StyleCount(BaseModel):
@@ -39,6 +47,10 @@ class RecipeSuggestion(BaseModel):
     steps: list[str] | None
     uses: list[RecipeUse]
     missing: list[MissingIngredient]
+    # 더 사야 할 재료 중 가격을 아는 것만 더한 범위 (원). 가격 아는 재료가 없으면 None
+    missing_price_low: int | None
+    missing_price_high: int | None
+    missing_unpriced: int  # 가격을 모르는 '더 필요' 재료 수
     tags: list[str]
     attribution: str
 
