@@ -1,6 +1,8 @@
 // 음식 등록. 필수는 이름 하나, 소비기한은 버튼 한 번으로. 나머지는 '더 입력하기' 안에 접는다.
+// 이름을 치면 자동완성(내 기록 → 레시피 재료 이름). 내가 전에 등록한 음식이면 '지난번처럼 N일 뒤' 를 제안한다.
+// 일반적인 '보통 소비기한' 은 채우지 않는다 (라벨보다 길 수 있음 — app/services/food_names.py).
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,7 +15,7 @@ import {
   View,
 } from 'react-native';
 
-import { ApiError, OcrResult, StorageType, api } from '../api';
+import { ApiError, FoodNameSuggestion, OcrResult, StorageType, api } from '../api';
 import { daysFromToday, isValidIsoDate } from '../dates';
 import { colors, radius, space } from '../theme';
 
@@ -50,6 +52,34 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
   const [ocrNote, setOcrNote] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [alternatives, setAlternatives] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<FoodNameSuggestion[]>([]);
+  const [picked, setPicked] = useState<FoodNameSuggestion | null>(null);
+  // 늦게 온 자동완성 응답이 최신 입력의 결과를 덮지 않게 요청 번호로 거른다
+  const suggestSeq = useRef(0);
+
+  useEffect(() => {
+    const q = name.trim();
+    const seq = ++suggestSeq.current;
+    if (!q || picked?.name === name) {
+      setSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api
+        .suggestFoods(token, q)
+        .then((next) => {
+          if (seq === suggestSeq.current) setSuggestions(next);
+        })
+        .catch(() => undefined);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [name, token, picked]);
+
+  function pickName(s: FoodNameSuggestion) {
+    setPicked(s);
+    setName(s.name);
+    setSuggestions([]);
+  }
 
   function pickPreset(offset: number) {
     const value = daysFromToday(offset);
@@ -166,9 +196,28 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
           accessibilityLabel="음식 이름"
           autoFocus
           value={name}
-          onChangeText={setName}
+          onChangeText={(text) => {
+            setName(text);
+            if (picked && text !== picked.name) setPicked(null);
+          }}
           maxLength={100}
         />
+
+        {suggestions.length > 0 && (
+          <View style={styles.row} accessibilityLabel="이름 추천">
+            {suggestions.map((s) => (
+              <Pressable
+                key={`${s.source}-${s.name}`}
+                accessibilityRole="button"
+                onPress={() => pickName(s)}
+                style={[styles.suggest, s.source === 'mine' && styles.suggestMine]}
+              >
+                <Text style={styles.suggestText}>{s.name}</Text>
+                {s.source === 'mine' && <Text style={styles.suggestTag}>내 기록</Text>}
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <Text style={styles.label}>소비기한</Text>
         <View style={styles.row}>
@@ -184,6 +233,13 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
               />
             );
           })}
+          {picked?.last_days != null && (
+            <Option
+              label={`지난번처럼 ${picked.last_days}일 뒤`}
+              selected={expiryText === daysFromToday(picked.last_days)}
+              onPress={() => pickPreset(picked.last_days!)}
+            />
+          )}
           <Option
             label="모름"
             selected={expiryText === '' && expiry === null}
@@ -321,6 +377,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   optionSelected: { backgroundColor: colors.soft, borderColor: colors.primary },
+  suggest: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: 36,
+    paddingHorizontal: space.md,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  suggestMine: { borderColor: colors.primary },
+  suggestText: { fontSize: 14, color: colors.text },
+  suggestTag: { fontSize: 11, color: colors.primary, fontWeight: '700' },
   optionText: { fontSize: 14, color: colors.text },
   optionTextSelected: { color: colors.primary, fontWeight: '700' },
   more: { color: colors.primary, fontSize: 14, fontWeight: '600', paddingVertical: space.md },

@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import auth as auth_routes
 from app.api.routes import eat_first as eat_first_routes
+from app.api.routes import foods as food_routes
 from app.api.routes import health as health_routes
 from app.api.routes import inventory as inventory_routes
 from app.api.routes import ocr as ocr_routes
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(eat_first_routes.router)
     app.include_router(ocr_routes.router)
     app.include_router(recipe_routes.router)
+    app.include_router(food_routes.router)
     return app
 
 

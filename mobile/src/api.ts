@@ -61,6 +61,12 @@ export interface RecipeUse {
   amount: string; // 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
 }
 
+export interface FoodNameSuggestion {
+  name: string;
+  source: 'mine' | 'common'; // mine: 내가 전에 등록 / common: 레시피 재료 이름
+  last_days: number | null; // 지난번 등록 때 등록일 → 소비기한 일수 (mine 만)
+}
+
 export interface PriceInfo {
   unit: string; // 구매 단위 (예: 1모(300~380g))
   low: number; // 원
@@ -218,6 +224,8 @@ export const api = {
       `/recipes/suggest?limit=${limit}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
       { token },
     ),
+  suggestFoods: (token: string, q: string) =>
+    request<FoodNameSuggestion[]>(`/foods/suggest?q=${encodeURIComponent(q)}`, { token }),
   recipeStyles: (token: string) => request<StyleCount[]>('/recipes/styles', { token }),
   markShown: (token: string, batchId: string) =>
     request<void>(`/eat-first/${batchId}/shown`, { method: 'POST', token }),
