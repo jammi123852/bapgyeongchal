@@ -1,0 +1,180 @@
+// 냉장고 성적표: 한 달 동안 다 먹음 / 버림 / 기한 지남, 다 먹은 비율(지난달 대비), 버린 음식 값(추정).
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ApiError, MonthSummary, api } from '../api';
+import { colors, radius, space } from '../theme';
+
+interface Props {
+  token: string;
+  onClose: () => void;
+  onUnauthorized: () => void;
+}
+
+function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function monthLabel(month: string): string {
+  return `${Number(month.slice(5, 7))}월`;
+}
+
+function won(n: number): string {
+  return n.toLocaleString('ko-KR');
+}
+
+export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
+  const [month, setMonth] = useState<string | null>(null); // null = 이번 달 (서버 기준)
+  const [thisMonth, setThisMonth] = useState<string | null>(null);
+  const [current, setCurrent] = useState<MonthSummary | null>(null);
+  const [previous, setPrevious] = useState<MonthSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(
+    (target: string | null) => {
+      setError(null);
+      api
+        .monthStats(token, target)
+        .then((res) => {
+          setCurrent(res.current);
+          setPrevious(res.previous);
+          setThisMonth((m) => m ?? res.current.month);
+        })
+        .catch((e) => {
+          if (e instanceof ApiError && e.status === 401) onUnauthorized();
+          else setError(e instanceof ApiError ? e.message : '불러오지 못했어요.');
+        });
+    },
+    [token, onUnauthorized],
+  );
+
+  useEffect(() => {
+    load(month);
+  }, [load, month]);
+
+  const rate = current?.eat_rate;
+  const prevRate = previous?.eat_rate;
+  const diff = rate != null && prevRate != null ? Math.round((rate - prevRate) * 100) : null;
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.topBar}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+          <Text style={styles.close}>닫기</Text>
+        </Pressable>
+        <Text style={styles.title}>냉장고 성적표</Text>
+        <View style={{ width: 32 }} />
+      </View>
+      {!current ? (
+        error ? <Text style={styles.error}>{error}</Text> : <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />
+      ) : (
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.monthRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel="지난달" onPress={() => setMonth(shiftMonth(current.month, -1))} hitSlop={12}>
+              <Text style={styles.arrow}>‹</Text>
+            </Pressable>
+            <Text style={styles.month}>{current.month.slice(0, 4)}년 {monthLabel(current.month)}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="다음 달"
+              disabled={current.month === thisMonth}
+              onPress={() => setMonth(shiftMonth(current.month, 1))}
+              hitSlop={12}
+            >
+              <Text style={[styles.arrow, current.month === thisMonth && { opacity: 0.25 }]}>›</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>다 먹은 비율</Text>
+            {rate == null ? (
+              <Text style={styles.empty}>아직 기록이 없어요. 다 먹음·버림을 누르면 여기에 쌓여요.</Text>
+            ) : (
+              <>
+                <Text style={styles.big}>{Math.round(rate * 100)}%</Text>
+                {diff !== null && (
+                  <Text style={styles.sub}>
+                    {monthLabel(previous!.month)}보다 {diff === 0 ? '그대로예요' : `${Math.abs(diff)}%p ${diff > 0 ? '올랐어요' : '내려갔어요'}`}
+                  </Text>
+                )}
+              </>
+            )}
+            <View style={styles.counts}>
+              <Count label="다 먹음" n={current.eaten} />
+              <Count label="버림" n={current.discarded} />
+              <Count label="기한 지남" n={current.expired} />
+              <Count label="일부 먹음" n={current.partial} />
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.cardLabel}>앱 덕분에 먹은 음식</Text>
+            <Text style={styles.line}>'오늘 먼저 먹을 것'에서 다 먹음 {current.via_eat_first}개</Text>
+            <Text style={styles.line}>'이 요리 했어요'로 다 먹음 {current.via_recipe}개</Text>
+          </View>
+
+          {current.discarded + current.expired > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.cardLabel}>버린 음식</Text>
+              {current.waste_value_low !== null && current.waste_value_high !== null && (
+                <Text style={styles.line}>
+                  값으로 치면 약 {current.waste_value_low === current.waste_value_high
+                    ? `${won(current.waste_value_low)}원`
+                    : `${won(current.waste_value_low)}~${won(current.waste_value_high)}원`}
+                  {current.waste_unpriced > 0 ? ` + 가격 모르는 음식 ${current.waste_unpriced}개` : ''}
+                </Text>
+              )}
+              <Text style={styles.line}>
+                자주 버린 음식: {current.wasted_top.map((w) => `${w.name} ${w.count}번`).join(', ')}
+              </Text>
+              <Text style={styles.note}>
+                값은 참가격(한국소비자원) 구매 단위 가격으로 추정했어요. 버린 양은 반영하지 않았어요.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function Count({ label, n }: { label: string; n: number }) {
+  return (
+    <View style={styles.count}>
+      <Text style={styles.countN}>{n}</Text>
+      <Text style={styles.countLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: space.lg,
+    paddingTop: space.xl + space.md,
+    paddingBottom: space.md,
+  },
+  close: { fontSize: 15, color: colors.sub },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  content: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg },
+  arrow: { fontSize: 28, color: colors.primary, paddingHorizontal: space.sm },
+  month: { fontSize: 17, fontWeight: '700', color: colors.text },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.sm },
+  cardLabel: { fontSize: 14, fontWeight: '700', color: colors.sub },
+  big: { fontSize: 40, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] },
+  sub: { fontSize: 14, color: colors.text },
+  empty: { fontSize: 14, color: colors.sub, lineHeight: 20 },
+  counts: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
+  count: { alignItems: 'center', flex: 1 },
+  countN: { fontSize: 20, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  countLabel: { fontSize: 12, color: colors.sub },
+  line: { fontSize: 14, color: colors.text, lineHeight: 20 },
+  note: { fontSize: 12, color: colors.sub },
+  error: { color: colors.danger, fontSize: 14, padding: space.lg },
+});

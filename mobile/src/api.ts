@@ -61,6 +61,21 @@ export interface RecipeUse {
   amount: string; // 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
 }
 
+export interface MonthSummary {
+  month: string; // YYYY-MM
+  eaten: number;
+  discarded: number;
+  expired: number;
+  partial: number;
+  eat_rate: number | null; // 다 먹음 / (다 먹음 + 버림 + 기한 지남), 기록 없으면 null
+  via_eat_first: number;
+  via_recipe: number;
+  waste_value_low: number | null; // 버린 음식 구매 단위 가격 합 (추정)
+  waste_value_high: number | null;
+  waste_unpriced: number;
+  wasted_top: { name: string; count: number }[];
+}
+
 export interface FoodNameSuggestion {
   name: string;
   source: 'mine' | 'common'; // mine: 내가 전에 등록 / common: 레시피 재료 이름
@@ -222,6 +237,11 @@ export const api = {
   suggestRecipes: (token: string, style: string | null = null, limit = 5) =>
     request<RecipeSuggestion[]>(
       `/recipes/suggest?limit=${limit}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
+      { token },
+    ),
+  monthStats: (token: string, month: string | null = null) =>
+    request<{ current: MonthSummary; previous: MonthSummary }>(
+      `/stats/month${month ? `?month=${month}` : ''}`,
       { token },
     ),
   suggestFoods: (token: string, q: string) =>

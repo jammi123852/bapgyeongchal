@@ -28,6 +28,7 @@ interface Props {
   token: string;
   onAdd: () => void;
   onInfo: () => void;
+  onStats: () => void;
   onUnauthorized: () => void;
 }
 
@@ -38,7 +39,7 @@ const ACTION_DONE_TEXT: Record<ActionType, string> = {
   MARKED_EXPIRED: '기한 지남으로 기록했어요',
 };
 
-export function HomeScreen({ token, onAdd, onInfo, onUnauthorized }: Props) {
+export function HomeScreen({ token, onAdd, onInfo, onStats, onUnauthorized }: Props) {
   const [batch, setBatch] = useState<EatFirstBatch | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [recipes, setRecipes] = useState<RecipeSuggestion[]>([]);
@@ -149,9 +150,14 @@ export function HomeScreen({ token, onAdd, onInfo, onUnauthorized }: Props) {
     <View style={styles.screen}>
       <View style={styles.topBar}>
         <Text style={styles.brand}>SoloSafe</Text>
-        <Pressable accessibilityRole="button" onPress={onInfo} hitSlop={12}>
-          <Text style={styles.info}>정보</Text>
-        </Pressable>
+        <View style={styles.topLinks}>
+          <Pressable accessibilityRole="button" onPress={onStats} hitSlop={12}>
+            <Text style={styles.info}>성적표</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onInfo} hitSlop={12}>
+            <Text style={styles.info}>정보</Text>
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -256,6 +262,7 @@ const styles = StyleSheet.create({
   },
   brand: { fontSize: 20, fontWeight: '800', color: colors.primary },
   info: { fontSize: 14, color: colors.sub },
+  topLinks: { flexDirection: 'row', gap: space.lg },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text, marginTop: space.md },
   recCard: {
