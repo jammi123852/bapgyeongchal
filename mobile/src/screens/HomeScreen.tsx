@@ -15,6 +15,7 @@ import { RecipeCard } from '../components/RecipeCard';
 import { StyleChips } from '../components/StyleChips';
 import { ActionType, ApiError, EatFirstBatch, InventoryItem, RecipeSuggestion, StyleCount, api } from '../api';
 import { dDayLabel } from '../dates';
+import { rescheduleReminders } from '../reminders';
 
 const REMAINING_LABEL: Record<string, string> = { '0.75': '3/4 남음', '0.50': '절반 남음', '0.25': '1/4 남음' };
 
@@ -92,6 +93,7 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onUnauthorized }: Pr
       setBatch(nextBatch);
       setItems(nextItems);
       loadRecipes(styleRef.current);
+      rescheduleReminders(token).catch(() => undefined); // 켜져 있을 때만, 실패해도 홈은 그대로
     } catch (e) {
       handleError(e);
     } finally {

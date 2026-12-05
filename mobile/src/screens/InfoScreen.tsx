@@ -1,6 +1,14 @@
-// 정보: 데이터 출처·라이선스 표기 (ExpDate CC BY 4.0 표기 의무, 식약처 레시피 출처, 오픈소스).
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+// 정보: 알림 설정 + 데이터 출처·라이선스 표기 (ExpDate CC BY 4.0 표기 의무, 식약처 레시피 출처, 오픈소스).
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import {
+  REMINDER_HOUR,
+  disableReminders,
+  enableReminders,
+  remindersEnabled,
+  remindersSupported,
+} from '../reminders';
 import { colors, radius, space } from '../theme';
 
 interface Source {
@@ -53,7 +61,26 @@ const SOURCES: Source[] = [
   },
 ];
 
-export function InfoScreen({ onClose }: { onClose: () => void }) {
+export function InfoScreen({ token, onClose }: { token: string; onClose: () => void }) {
+  const [reminders, setReminders] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    remindersEnabled().then(setReminders).catch(() => undefined);
+  }, []);
+
+  async function toggle(next: boolean) {
+    setNote(null);
+    if (!next) {
+      await disableReminders();
+      setReminders(false);
+      return;
+    }
+    const on = await enableReminders(token).catch(() => false);
+    setReminders(on);
+    if (!on) setNote('알림 권한이 없어서 켜지 못했어요. 폰 설정에서 알림을 허용해 주세요.');
+  }
+
   return (
     <View style={styles.screen}>
       <View style={styles.topBar}>
@@ -64,6 +91,25 @@ export function InfoScreen({ onClose }: { onClose: () => void }) {
         <View style={{ width: 32 }} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.heading}>알림</Text>
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>매일 아침 {REMINDER_HOUR}시 알림</Text>
+              <Text style={styles.body}>그날·다음 날까지 먹어야 하는 음식이 있을 때만 하루 한 번 알려줘요.</Text>
+            </View>
+            <Switch
+              accessibilityLabel="매일 아침 알림"
+              value={reminders}
+              disabled={!remindersSupported}
+              onValueChange={toggle}
+              trackColor={{ true: colors.primary, false: colors.line }}
+            />
+          </View>
+          {!remindersSupported && <Text style={styles.note}>알림은 폰 앱에서만 쓸 수 있어요.</Text>}
+          {note && <Text style={styles.note}>{note}</Text>}
+        </View>
+
         <Text style={styles.heading}>데이터 출처와 라이선스</Text>
         {SOURCES.map((s) => (
           <View key={s.title} style={styles.card}>
@@ -112,5 +158,7 @@ const styles = StyleSheet.create({
   body: { fontSize: 14, color: colors.text, lineHeight: 21 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   link: { fontSize: 14, color: colors.primary, fontWeight: '600', textDecorationLine: 'underline' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  note: { fontSize: 13, color: colors.sub },
   version: { fontSize: 12, color: colors.sub, textAlign: 'center' },
 });

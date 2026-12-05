@@ -74,3 +74,12 @@ export async function clearToken(): Promise<void> {
   }
   await SecureStore.deleteItemAsync(KEY);
 }
+
+// 앱 설정 (예: 알림 켬/끔). 비밀값이 아니지만 같은 저장소를 쓴다.
+export async function loadSetting(key: string): Promise<string | null> {
+  return readItem(`solosafe.setting.${key}`);
+}
+
+export async function saveSetting(key: string, value: string): Promise<void> {
+  await writeItem(`solosafe.setting.${key}`, value);
+}

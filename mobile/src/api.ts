@@ -61,6 +61,14 @@ export interface RecipeUse {
   amount: string; // 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
 }
 
+export interface Reminder {
+  date: string; // YYYY-MM-DD (현지)
+  title: string;
+  body: string;
+  today_count: number;
+  tomorrow_count: number;
+}
+
 export interface MonthSummary {
   month: string; // YYYY-MM
   eaten: number;
@@ -239,6 +247,8 @@ export const api = {
       `/recipes/suggest?limit=${limit}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
       { token },
     ),
+  upcomingReminders: (token: string, days = 7) =>
+    request<Reminder[]>(`/reminders/upcoming?days=${days}`, { token }),
   monthStats: (token: string, month: string | null = null) =>
     request<{ current: MonthSummary; previous: MonthSummary }>(
       `/stats/month${month ? `?month=${month}` : ''}`,

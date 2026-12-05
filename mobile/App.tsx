@@ -70,7 +70,7 @@ export default function App() {
   } else if (screen === 'stats') {
     content = <StatsScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'info') {
-    content = <InfoScreen onClose={() => setScreen('home')} />;
+    content = <InfoScreen token={token} onClose={() => setScreen('home')} />;
   } else if (screen === 'add') {
     content = (
       <AddItemScreen
