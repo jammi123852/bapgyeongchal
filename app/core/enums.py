@@ -98,3 +98,15 @@ class RecipeSource(str, Enum):
 
     FOODSAFETY = "FOODSAFETY"
     YOUTUBE = "YOUTUBE"
+
+
+class RecipeEventType(str, Enum):
+    """요리 추천 카드에서 사용자가 한 행동 (노출 이후).
+
+    EXPANDED: 카드를 눌러 재료·조리 순서를 펼침
+    YOUTUBE_OPENED: '유튜브 영상 보기' 를 누름 (무엇을 봤는지는 모른다, 누른 사실만)
+    '이 요리 했어요' 는 user_actions.recipe_recommendation_id 로 남긴다.
+    """
+
+    EXPANDED = "EXPANDED"
+    YOUTUBE_OPENED = "YOUTUBE_OPENED"

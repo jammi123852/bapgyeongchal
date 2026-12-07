@@ -13,7 +13,16 @@ import {
 import { ActionButtons } from '../components/ActionButtons';
 import { RecipeCard } from '../components/RecipeCard';
 import { StyleChips } from '../components/StyleChips';
-import { ActionType, ApiError, EatFirstBatch, InventoryItem, RecipeSuggestion, StyleCount, api } from '../api';
+import {
+  ActionType,
+  ApiError,
+  EatFirstBatch,
+  InventoryItem,
+  RecipeEventType,
+  RecipeSuggestion,
+  StyleCount,
+  api,
+} from '../api';
 import { dDayLabel } from '../dates';
 import { rescheduleReminders } from '../reminders';
 
@@ -44,6 +53,7 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onUnauthorized }: Pr
   const [batch, setBatch] = useState<EatFirstBatch | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [recipes, setRecipes] = useState<RecipeSuggestion[]>([]);
+  const [recipeBatchId, setRecipeBatchId] = useState<string | null>(null);
   const [recipeStyles, setRecipeStyles] = useState<StyleCount[]>([]);
   const [style, setStyle] = useState<string | null>(null); // null = 전체
   const styleRef = useRef<string | null>(null);
@@ -77,10 +87,14 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onUnauthorized }: Pr
           setStyle(keep);
           return api.suggestRecipes(token, keep);
         })
-        .then(setRecipes)
+        .then((next) => {
+          setRecipes(next.suggestions);
+          setRecipeBatchId(next.batch_id);
+        })
         .catch(() => {
           setRecipeStyles([]);
           setRecipes([]);
+          setRecipeBatchId(null);
         });
     },
     [token],
@@ -112,11 +126,25 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onUnauthorized }: Pr
     }
   }, [batch, token]);
 
+  // 요리 카드도 화면에 그려진 뒤에만 노출로 기록한다 (분류를 바꾸면 새 batch).
+  useEffect(() => {
+    if (recipeBatchId && recipes.length > 0) {
+      api.markRecipesShown(token, recipeBatchId).catch(() => undefined);
+    }
+  }, [recipeBatchId, recipes.length, token]);
+
+  // 카드 펼침·유튜브 버튼 기록. 실패해도 화면 동작에는 영향 없음.
+  function recipeEvent(recipe: RecipeSuggestion, eventType: RecipeEventType) {
+    if (recipe.recommendation_id) {
+      api.recipeEvent(token, recipe.recommendation_id, eventType).catch(() => undefined);
+    }
+  }
+
   async function cook(recipe: RecipeSuggestion, itemIds: string[]) {
     setBusyId(recipe.recipe_id);
     setMessage(null);
     try {
-      await api.cooked(token, recipe.recipe_id, itemIds);
+      await api.cooked(token, recipe.recipe_id, itemIds, recipe.recommendation_id);
       setMessage(`${recipe.name}: 재료 ${itemIds.length}개를 다 먹음으로 기록했어요`);
       await load();
     } catch (e) {
@@ -214,7 +242,13 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onUnauthorized }: Pr
             <Text style={styles.sectionTitle}>임박 재료로 만들 요리</Text>
             <StyleChips styles={recipeStyles} selected={style} onSelect={loadRecipes} />
             {recipes.map((r) => (
-              <RecipeCard key={r.recipe_id} recipe={r} busy={busyId === r.recipe_id} onCooked={cook} />
+              <RecipeCard
+                key={r.recipe_id}
+                recipe={r}
+                busy={busyId === r.recipe_id}
+                onCooked={cook}
+                onEvent={recipeEvent}
+              />
             ))}
           </>
         )}

@@ -59,6 +59,11 @@ class UserAction(Base):
         sa.ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True, index=True
     )
 
+    # 그 레시피가 요리 추천 카드(노출 기록)를 거쳐 왔을 때의 카드 (migration 0010, 귀속 집계용)
+    recipe_recommendation_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.ForeignKey("recipe_recommendations.id", ondelete="SET NULL", name="fk_user_actions_recipe_rec_id"), nullable=True, index=True
+    )
+
     action_type: Mapped[UserActionType] = mapped_column(
         enum_column(UserActionType, "user_action_type"), nullable=False
     )

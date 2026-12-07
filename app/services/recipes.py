@@ -149,3 +149,18 @@ def style_counts(db: Session, user: User, now: datetime | None = None) -> dict[s
             if tag in counts:
                 counts[tag] += 1
     return counts
+
+
+def suggest_with_context(
+    db: Session, user: User, limit: int, style: str | None = None, now: datetime | None = None
+) -> tuple[list[Suggestion], dict[str, int]]:
+    """suggest() + 추천 기록용 문맥 수치 (추천 당시 냉장고·후보 규모)."""
+    recipes, items, today = _load(db, user, now)
+    fridge = _fridge(items, today)
+    found = [s for s in candidates(recipes, items, today) if style is None or style in (s.recipe.tags or [])]
+    context = {
+        "inventory_active_count": len(items),
+        "inventory_urgent_count": sum(1 for _, _, days in fridge if days is not None and days <= URGENT_DAYS),
+        "candidate_count": len(found),
+    }
+    return rank(recipes, items, today, limit, style), context

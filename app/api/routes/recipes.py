@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -17,6 +17,8 @@ from app.schemas.recipes import (
     CookedResponse,
     MissingIngredient,
     PriceInfo,
+    RecipeBatch,
+    RecipeEventRequest,
     RecipeSuggestion,
     RecipeUse,
     StyleCount,
@@ -25,7 +27,15 @@ from app.services.actions import ActionError, record_action
 from app.services.inventory import get_item
 from app.services.price_map import price_key
 from app.services.recipe_tags import STYLES
-from app.services.recipes import style_counts, suggest
+from app.services.recipe_recommendations import (
+    ALGORITHM_VERSION,
+    PricedCount,
+    create_batch,
+    get_own,
+    mark_shown,
+    record_event,
+)
+from app.services.recipes import Suggestion, style_counts, suggest, suggest_with_context
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -35,16 +45,12 @@ ATTRIBUTION = {
 }
 
 
-@router.get("/suggest", response_model=list[RecipeSuggestion])
-def suggest_recipes(
-    limit: int = Query(default=5, ge=1, le=20),
-    style: str | None = Query(default=None, description="분류 칩 (예: 조림). 없으면 전체"),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> list[RecipeSuggestion]:
-    """곧 기한이 끝나는 냉장고 음식이 들어가는 요리. 임박 음식이 없으면 빈 목록."""
+def _check_style(style: str | None) -> None:
     if style is not None and style not in STYLES:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 분류입니다.")
+
+
+def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSuggestion]:
     prices = {p.key: p for p in db.scalars(sa.select(IngredientPrice))}
 
     def price_of(key: str) -> PriceInfo | None:
@@ -55,7 +61,7 @@ def suggest_recipes(
         return PriceInfo(unit=row.unit, low=row.price_low, high=row.price_high, survey_month=row.survey_month)
 
     out = []
-    for s in suggest(db, user, limit, style):
+    for s in suggestions:
         recipe = s.recipe
         is_youtube = recipe.source == RecipeSource.YOUTUBE
         missing = [MissingIngredient(name=m.name, amount=m.amount, price=price_of(m.key)) for m in s.missing]
@@ -83,6 +89,76 @@ def suggest_recipes(
     return out
 
 
+@router.get("/suggest", response_model=list[RecipeSuggestion])
+def suggest_recipes(
+    limit: int = Query(default=5, ge=1, le=20),
+    style: str | None = Query(default=None, description="분류 칩 (예: 조림). 없으면 전체"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[RecipeSuggestion]:
+    """곧 기한이 끝나는 냉장고 음식이 들어가는 요리. 임박 음식이 없으면 빈 목록.
+
+    기록하지 않는 조회용. 앱 화면에는 기록이 남는 POST /recipes/suggest 를 쓴다.
+    """
+    _check_style(style)
+    return _to_responses(db, suggest(db, user, limit, style))
+
+
+@router.post("/suggest", response_model=RecipeBatch, status_code=status.HTTP_201_CREATED)
+def suggest_recipes_logged(
+    limit: int = Query(default=5, ge=1, le=20),
+    style: str | None = Query(default=None, description="분류 칩 (예: 조림). 없으면 전체"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RecipeBatch:
+    """GET 과 같은 추천 + 카드마다 순위·feature_snapshot 기록. 화면에 그린 뒤 /batches/{id}/shown 을 부른다."""
+    _check_style(style)
+    suggestions, context = suggest_with_context(db, user, limit, style)
+    responses = _to_responses(db, suggestions)
+    priced = [
+        PricedCount(
+            priced=sum(1 for m in r.missing if m.price is not None),
+            low=r.missing_price_low,
+            high=r.missing_price_high,
+        )
+        for r in responses
+    ]
+    batch_id, rows = create_batch(db, user, suggestions, priced, style, context)
+    db.commit()
+    for response, row in zip(responses, rows, strict=True):
+        response.recommendation_id = row.id
+    return RecipeBatch(batch_id=batch_id, algorithm_version=ALGORITHM_VERSION, suggestions=responses)
+
+
+@router.post("/batches/{batch_id}/shown", status_code=status.HTTP_204_NO_CONTENT)
+def recipes_shown(
+    batch_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """요리 추천 카드가 화면에 실제로 그려졌다 (처음 한 번만 기록)."""
+    if mark_shown(db, user, batch_id) == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="추천을 찾을 수 없습니다.")
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/recommendations/{recommendation_id}/events", status_code=status.HTTP_204_NO_CONTENT)
+def recipe_event(
+    recommendation_id: uuid.UUID,
+    body: RecipeEventRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """카드 펼침(EXPANDED) · 유튜브 버튼(YOUTUBE_OPENED) 기록."""
+    row = get_own(db, user, recommendation_id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="추천을 찾을 수 없습니다.")
+    record_event(db, user, row, body.event_type)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/styles", response_model=list[StyleCount])
 def styles(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[StyleCount]:
     """분류 칩 목록과 칩마다 지금 만들 수 있는 요리 수 (앱에 보이는 순서)."""
@@ -102,13 +178,19 @@ def cooked(
     """
     if db.get(Recipe, recipe_id) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="레시피를 찾을 수 없습니다.")
+    if body.recommendation_id is not None:
+        card = get_own(db, user, body.recommendation_id)
+        if card is None or card.recipe_id != recipe_id:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                                detail="이 요리에 대한 추천이 아닙니다.")
     item_ids = list(dict.fromkeys(body.item_ids))  # 중복 제거, 순서 유지
     try:
         for item_id in item_ids:
             item = get_item(db, user, item_id)
             if item is None:
                 raise ActionError(404, "재고를 찾을 수 없습니다.")
-            record_action(db, item, UserActionType.CONSUMED, recipe_id=recipe_id)
+            record_action(db, item, UserActionType.CONSUMED, recipe_id=recipe_id,
+                          recipe_recommendation_id=body.recommendation_id)
     except ActionError as exc:
         db.rollback()
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from None

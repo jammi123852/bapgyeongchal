@@ -125,7 +125,17 @@ export interface RecipeSuggestion {
   missing_unpriced: number; // 가격 모르는 '더 필요' 재료 수
   tags: string[];
   attribution: string;
+  recommendation_id: string | null; // 이 카드의 노출 기록 id (펼침·유튜브·요리했어요에 같이 보낸다)
 }
+
+// POST /recipes/suggest 응답. 화면에 그린 뒤 markRecipesShown 을 불러야 노출로 집계된다.
+export interface RecipeBatch {
+  batch_id: string;
+  algorithm_version: string;
+  suggestions: RecipeSuggestion[];
+}
+
+export type RecipeEventType = 'EXPANDED' | 'YOUTUBE_OPENED';
 
 // 사진 1장. 폰에서는 uri, 웹에서는 File 객체를 쓴다.
 export interface PhotoInput {
@@ -236,17 +246,26 @@ export const api = {
     return request<OcrResult>('/ocr/expiry', { method: 'POST', body: form, token });
   },
   // '이 요리 했어요': 고른 냉장고 음식을 한 번에 '다 먹음' 으로 기록 (하나라도 실패하면 전부 취소)
-  cooked: (token: string, recipeId: string, itemIds: string[]) =>
+  cooked: (token: string, recipeId: string, itemIds: string[], recommendationId: string | null = null) =>
     request<{ recipe_id: string; consumed_item_ids: string[] }>(`/recipes/${recipeId}/cooked`, {
       method: 'POST',
       token,
-      body: JSON.stringify({ item_ids: itemIds }),
+      body: JSON.stringify({ item_ids: itemIds, recommendation_id: recommendationId }),
     }),
+  // 추천과 함께 카드마다 순위·당시 상태를 서버에 기록한다 (로깅 없는 추천은 내보내지 않는다)
   suggestRecipes: (token: string, style: string | null = null, limit = 5) =>
-    request<RecipeSuggestion[]>(
+    request<RecipeBatch>(
       `/recipes/suggest?limit=${limit}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
-      { token },
+      { method: 'POST', token },
     ),
+  markRecipesShown: (token: string, batchId: string) =>
+    request<void>(`/recipes/batches/${batchId}/shown`, { method: 'POST', token }),
+  recipeEvent: (token: string, recommendationId: string, eventType: RecipeEventType) =>
+    request<void>(`/recipes/recommendations/${recommendationId}/events`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ event_type: eventType }),
+    }),
   upcomingReminders: (token: string, days = 7) =>
     request<Reminder[]>(`/reminders/upcoming?days=${days}`, { token }),
   monthStats: (token: string, month: string | null = null) =>

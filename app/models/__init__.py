@@ -8,6 +8,7 @@ from app.models.inventory_item import InventoryItem
 from app.models.inventory_item_event import InventoryItemEvent
 from app.models.product import Product
 from app.models.recipe import Recipe
+from app.models.recipe_recommendation import RecipeRecommendation, RecipeRecommendationEvent
 from app.models.recommendation import Recommendation
 from app.models.user import User
 from app.models.user_action import UserAction
@@ -18,6 +19,8 @@ __all__ = [
     "InventoryItemEvent",
     "Product",
     "Recipe",
+    "RecipeRecommendation",
+    "RecipeRecommendationEvent",
     "Recommendation",
     "User",
     "UserAction",

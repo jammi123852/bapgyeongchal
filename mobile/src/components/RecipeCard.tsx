@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { RecipeSuggestion } from '../api';
+import type { RecipeEventType, RecipeSuggestion } from '../api';
 import { colors, radius, space } from '../theme';
 
 // 유튜브 검색 결과를 '조회수 순 + 동영상만'(sp=CAMSAhAB)으로 연다. API 를 쓰지 않고 아무것도 저장하지 않는다.
@@ -29,9 +29,10 @@ interface Props {
   recipe: RecipeSuggestion;
   busy?: boolean;
   onCooked: (recipe: RecipeSuggestion, itemIds: string[]) => void;
+  onEvent?: (recipe: RecipeSuggestion, eventType: RecipeEventType) => void; // 펼침·유튜브 기록
 }
 
-export function RecipeCard({ recipe, busy, onCooked }: Props) {
+export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   // 기본은 카드의 냉장고 재료 전부. 조금만 쓴 재료는 빼고 기록할 수 있다.
@@ -50,7 +51,10 @@ export function RecipeCard({ recipe, busy, onCooked }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          if (!open) onEvent?.(recipe, 'EXPANDED'); // 펼칠 때만 기록 (접기는 기록 안 함)
+          setOpen(!open);
+        }}
         style={styles.head}
       >
         {thumb && <Image source={{ uri: thumb }} style={styles.thumb} accessibilityIgnoresInvertColors />}
@@ -107,7 +111,10 @@ export function RecipeCard({ recipe, busy, onCooked }: Props) {
       {open && (
         <Pressable
           accessibilityRole="link"
-          onPress={() => Linking.openURL(recipe.url ?? youtubeSearchUrl(recipe.name))}
+          onPress={() => {
+            onEvent?.(recipe, 'YOUTUBE_OPENED');
+            Linking.openURL(recipe.url ?? youtubeSearchUrl(recipe.name));
+          }}
           style={({ pressed }) => [styles.video, pressed && { opacity: 0.85 }]}
         >
           <Text style={styles.videoText}>{recipe.url ? '유튜브에서 보기' : '유튜브 영상 보기 (조회수 순)'}</Text>

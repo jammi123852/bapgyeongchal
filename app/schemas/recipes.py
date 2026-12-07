@@ -6,7 +6,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.core.enums import RecipeSource
+from app.core.enums import RecipeEventType, RecipeSource
 
 
 class RecipeUse(BaseModel):
@@ -53,11 +53,27 @@ class RecipeSuggestion(BaseModel):
     missing_unpriced: int  # 가격을 모르는 '더 필요' 재료 수
     tags: list[str]
     attribution: str
+    # POST /recipes/suggest 로 받았을 때만: 이 카드의 노출 기록 id (펼침·유튜브·요리했어요에 같이 보낸다)
+    recommendation_id: uuid.UUID | None = None
+
+
+class RecipeBatch(BaseModel):
+    """POST /recipes/suggest 응답. 화면에 그린 뒤 /recipes/batches/{batch_id}/shown 을 불러야 노출로 집계."""
+
+    batch_id: uuid.UUID
+    algorithm_version: str
+    suggestions: list[RecipeSuggestion]
+
+
+class RecipeEventRequest(BaseModel):
+    event_type: RecipeEventType
 
 
 class CookedRequest(BaseModel):
     # 이 요리에 쓴 냉장고 음식 (앱은 카드의 '냉장고' 재료를 기본으로 모두 보낸다)
     item_ids: list[uuid.UUID] = Field(min_length=1, max_length=30)
+    # 추천 카드를 거쳐 왔으면 그 카드의 노출 기록 id (귀속 집계용). 없으면 비귀속
+    recommendation_id: uuid.UUID | None = None
 
 
 class CookedResponse(BaseModel):
