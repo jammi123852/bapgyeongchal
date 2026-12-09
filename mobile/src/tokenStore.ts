@@ -30,14 +30,25 @@ async function writeItem(key: string, value: string): Promise<void> {
   await SecureStore.setItemAsync(key, value);
 }
 
-// 기기 키 = 이 기기의 계정. 지우면 새 계정이 생기고 기존 냉장고 목록은 이 기기에서 볼 수 없다.
+// 무작위 기기 키 (32바이트 hex 64자). 저장하지 않는다.
+export function newDeviceKey(): string {
+  const bytes = Crypto.getRandomBytes(32);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 기기 키 = 이 기기의 계정. 지우면 새 계정이 생기고 기존 냉장고 목록은 이 기기에서 볼 수 없다
+// (예전 기기에서 만든 복구 코드로 되찾을 수 있다: 정보 화면 '기기 옮기기').
 export async function getOrCreateDeviceKey(): Promise<string> {
   const existing = await readItem(DEVICE_KEY);
   if (existing) return existing;
-  const bytes = Crypto.getRandomBytes(32);
-  const key = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const key = newDeviceKey();
   await writeItem(DEVICE_KEY, key);
   return key;
+}
+
+// 복구 코드로 옮겨 온 계정의 새 기기 키를 이 기기의 키로 저장한다.
+export async function saveDeviceKey(key: string): Promise<void> {
+  await writeItem(DEVICE_KEY, key);
 }
 
 export async function loadToken(): Promise<string | null> {

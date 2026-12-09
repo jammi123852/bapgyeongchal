@@ -8,11 +8,13 @@ Step 3 에서 이메일 + 비밀번호 인증을 붙인다.
 2026-09-30 로그인 화면 제거: 앱은 기기별 자동 계정을 쓴다 (migration 0005).
 - 기기 계정은 email·password_hash 가 없고 device_key_hash(기기 키의 sha256)만 있다.
 - 이메일 계정 경로(/auth/signup·login)는 서버에 남아 있지만 앱에서는 쓰지 않는다.
+- 앱을 지우거나 폰을 바꿀 때는 복구 코드(recovery_code_hash)로 새 기기 키를 이 계정에 연결한다.
 """
 
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column
@@ -30,6 +32,9 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     email: Mapped[str | None] = mapped_column(sa.Text, nullable=True, unique=True)
     password_hash: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     device_key_hash: Mapped[str | None] = mapped_column(sa.Text, nullable=True, unique=True)
+    # 기기 옮기기용 복구 코드의 sha256 (migration 0011). 원문은 만들 때 한 번만 앱에 보여주고 저장하지 않는다.
+    recovery_code_hash: Mapped[str | None] = mapped_column(sa.Text, nullable=True, unique=True)
+    recovery_code_created_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     # 사용자 로컬 날짜 기준 집계용 (docs/mvp-v0_1-freeze.md 7-1 #5)
     timezone: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="Asia/Seoul"

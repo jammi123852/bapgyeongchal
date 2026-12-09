@@ -1,6 +1,8 @@
-// 정보: 알림 설정 + 데이터 출처·라이선스 표기 (ExpDate CC BY 4.0 표기 의무, 식약처 레시피 출처, 오픈소스).
+// 정보: 알림 설정 + 기기 옮기기(복구 코드) + 데이터 출처·라이선스 표기 (ExpDate CC BY 4.0 표기 의무, 식약처 레시피 출처, 오픈소스).
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+
+import { ApiError, api } from '../api';
 
 import {
   REMINDER_HOUR,
@@ -10,6 +12,7 @@ import {
   remindersSupported,
 } from '../reminders';
 import { colors, radius, space } from '../theme';
+import { newDeviceKey, saveDeviceKey, saveToken } from '../tokenStore';
 
 interface Source {
   title: string;
@@ -61,13 +64,66 @@ const SOURCES: Source[] = [
   },
 ];
 
-export function InfoScreen({ token, onClose }: { token: string; onClose: () => void }) {
+function dateText(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+
+interface Props {
+  token: string;
+  onClose: () => void;
+  onRecovered: (token: string) => void; // 복구 코드로 다른 계정을 이 기기로 옮겨 왔을 때
+}
+
+export function InfoScreen({ token, onClose, onRecovered }: Props) {
   const [reminders, setReminders] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // 복구 코드: 원문은 만든 직후에만 보인다 (서버는 해시만 저장)
+  const [codeMadeAt, setCodeMadeAt] = useState<string | null>(null);
+  const [newCode, setNewCode] = useState<string | null>(null);
+  const [confirmRemake, setConfirmRemake] = useState(false);
+  const [input, setInput] = useState('');
+  const [confirmMove, setConfirmMove] = useState(false);
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [codeNote, setCodeNote] = useState<string | null>(null);
 
   useEffect(() => {
     remindersEnabled().then(setReminders).catch(() => undefined);
-  }, []);
+    api
+      .recoveryCodeStatus(token)
+      .then((s) => setCodeMadeAt(s.exists ? s.created_at : null))
+      .catch(() => undefined);
+  }, [token]);
+
+  async function makeCode() {
+    setCodeNote(null);
+    setConfirmRemake(false);
+    try {
+      const made = await api.createRecoveryCode(token);
+      setNewCode(made.recovery_code);
+      setCodeMadeAt(made.created_at);
+    } catch (e) {
+      setCodeNote(e instanceof ApiError ? e.message : '복구 코드를 만들지 못했어요.');
+    }
+  }
+
+  async function moveHere() {
+    setCodeNote(null);
+    setMoveBusy(true);
+    try {
+      // 지금 키는 이 기기의 빈 자동 계정에 묶여 있으므로 새 키를 만들어 옮겨 온 계정에 연결한다
+      const key = newDeviceKey();
+      const { access_token } = await api.recover(input, key);
+      await saveDeviceKey(key);
+      await saveToken(access_token);
+      onRecovered(access_token);
+    } catch (e) {
+      setCodeNote(e instanceof ApiError ? e.message : '옮기지 못했어요. 잠시 후 다시 시도해 주세요.');
+      setConfirmMove(false);
+    } finally {
+      setMoveBusy(false);
+    }
+  }
 
   async function toggle(next: boolean) {
     setNote(null);
@@ -108,6 +164,85 @@ export function InfoScreen({ token, onClose }: { token: string; onClose: () => v
           </View>
           {!remindersSupported && <Text style={styles.note}>알림은 폰 앱에서만 쓸 수 있어요.</Text>}
           {note && <Text style={styles.note}>{note}</Text>}
+        </View>
+
+        <Text style={styles.heading}>기기 옮기기</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>복구 코드</Text>
+          <Text style={styles.body}>
+            로그인 없이 이 기기에 냉장고가 저장돼요. 앱을 지우거나 폰을 바꿀 때 복구 코드를 입력하면 같은 냉장고를 이어서 써요.
+            다른 사람에게 알려주지 마세요.
+          </Text>
+          {newCode ? (
+            <View style={styles.codeBox}>
+              <Text selectable style={styles.code} accessibilityLabel={`복구 코드 ${newCode}`}>
+                {newCode}
+              </Text>
+              <Text style={styles.note}>지금만 보여요. 사진을 찍거나 적어 두세요.</Text>
+            </View>
+          ) : codeMadeAt ? (
+            <Text style={styles.note}>{dateText(codeMadeAt)}에 만든 코드가 있어요. 잊었다면 새로 만드세요.</Text>
+          ) : null}
+          {codeMadeAt && !confirmRemake ? (
+            <Pressable accessibilityRole="button" onPress={() => setConfirmRemake(true)} style={styles.secondary}>
+              <Text style={styles.secondaryText}>새 복구 코드 만들기</Text>
+            </Pressable>
+          ) : codeMadeAt ? (
+            <View style={styles.confirmRow}>
+              <Text style={[styles.note, { flex: 1 }]}>새로 만들면 예전 코드는 쓸 수 없어요.</Text>
+              <Pressable accessibilityRole="button" onPress={makeCode} style={styles.primary}>
+                <Text style={styles.primaryText}>새로 만들기</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setConfirmRemake(false)} hitSlop={8}>
+                <Text style={styles.cancel}>취소</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={makeCode} style={styles.primary}>
+              <Text style={styles.primaryText}>복구 코드 만들기</Text>
+            </Pressable>
+          )}
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>다른 기기의 냉장고 가져오기</Text>
+          <TextInput
+            value={input}
+            onChangeText={(t) => {
+              setInput(t);
+              setConfirmMove(false);
+              setCodeNote(null);
+            }}
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            accessibilityLabel="복구 코드 입력"
+            style={styles.input}
+          />
+          {!confirmMove ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={input.replace(/[\s-]/g, '').length < 16}
+              onPress={() => setConfirmMove(true)}
+              style={[styles.secondary, input.replace(/[\s-]/g, '').length < 16 && { opacity: 0.4 }]}
+            >
+              <Text style={styles.secondaryText}>이 기기로 가져오기</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.confirmCol}>
+              <Text style={styles.note}>
+                가져오면 이 기기에 지금 있는 냉장고 목록은 보이지 않게 되고, 예전 기기에서는 가져온 냉장고가 보이지 않아요.
+              </Text>
+              <View style={styles.confirmRow}>
+                <Pressable accessibilityRole="button" disabled={moveBusy} onPress={moveHere} style={styles.primary}>
+                  <Text style={styles.primaryText}>{moveBusy ? '가져오는 중…' : '가져오기'}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={() => setConfirmMove(false)} hitSlop={8}>
+                  <Text style={styles.cancel}>취소</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+          {codeNote && <Text style={styles.error}>{codeNote}</Text>}
         </View>
 
         <Text style={styles.heading}>데이터 출처와 라이선스</Text>
@@ -161,4 +296,38 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   note: { fontSize: 13, color: colors.sub },
   version: { fontSize: 12, color: colors.sub, textAlign: 'center' },
+  codeBox: { backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.md, gap: space.xs },
+  code: { fontSize: 20, fontWeight: '700', letterSpacing: 1, color: colors.text, fontFamily: 'monospace' },
+  primary: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primary,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  primaryText: { color: colors.primaryText, fontSize: 14, fontWeight: '600' },
+  secondary: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  confirmRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  confirmCol: { gap: space.sm },
+  cancel: { fontSize: 14, color: colors.sub },
+  error: { fontSize: 13, color: colors.danger },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    fontSize: 16,
+    letterSpacing: 1,
+    color: colors.text,
+    backgroundColor: colors.bg,
+  },
 });

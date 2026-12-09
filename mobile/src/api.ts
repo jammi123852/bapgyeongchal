@@ -197,6 +197,17 @@ async function request<T>(path: string, init: RequestInit & { token?: string | n
 
 export const api = {
   // 기기 키로 계정 받기 (없으면 서버가 만든다). 로그인 화면 대신 앱 시작 시 호출.
+  recoveryCodeStatus: (token: string) =>
+    request<{ exists: boolean; created_at: string | null }>('/auth/recovery-code', { token }),
+  // 새 복구 코드 (예전 코드는 무효). 원문은 이 응답에서만 받을 수 있다.
+  createRecoveryCode: (token: string) =>
+    request<{ recovery_code: string; created_at: string }>('/auth/recovery-code', { method: 'POST', token }),
+  // 복구 코드 + 이 기기에서 새로 만든 기기 키 → 예전 계정의 토큰
+  recover: (recoveryCode: string, deviceKey: string) =>
+    request<{ access_token: string }>('/auth/recover', {
+      method: 'POST',
+      body: JSON.stringify({ recovery_code: recoveryCode, device_key: deviceKey }),
+    }),
   device: (deviceKey: string) =>
     request<{ access_token: string }>('/auth/device', {
       method: 'POST',

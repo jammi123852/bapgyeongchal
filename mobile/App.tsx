@@ -70,7 +70,18 @@ export default function App() {
   } else if (screen === 'stats') {
     content = <StatsScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'info') {
-    content = <InfoScreen token={token} onClose={() => setScreen('home')} />;
+    content = (
+      <InfoScreen
+        token={token}
+        onClose={() => setScreen('home')}
+        onRecovered={(next) => {
+          // 복구 코드로 옮겨 온 계정으로 바꾸고 홈을 새로 불러온다
+          setToken(next);
+          setHomeKey((k) => k + 1);
+          setScreen('home');
+        }}
+      />
+    );
   } else if (screen === 'add') {
     content = (
       <AddItemScreen

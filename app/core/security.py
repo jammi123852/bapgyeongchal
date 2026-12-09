@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -67,3 +69,28 @@ def decode_access_token(token: str) -> TokenPayload:
         return TokenPayload(user_id=uuid.UUID(payload["sub"]), token_version=int(payload["ver"]))
     except (jwt.PyJWTError, ValueError, TypeError) as exc:
         raise InvalidTokenError from exc
+
+
+# --- 복구 코드 (기기 옮기기) ---
+# Crockford base32: 헷갈리는 I·L·O·U 를 뺀 32자. 16자 = 80비트 → 추측으로 맞힐 수 없다.
+RECOVERY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+RECOVERY_LENGTH = 16
+_RECOVERY_CONFUSABLE = str.maketrans({"O": "0", "I": "1", "L": "1"})
+
+
+def new_recovery_code() -> str:
+    """보여주기용 복구 코드 (XXXX-XXXX-XXXX-XXXX)."""
+    raw = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(RECOVERY_LENGTH))
+    return "-".join(raw[i:i + 4] for i in range(0, RECOVERY_LENGTH, 4))
+
+
+def normalize_recovery_code(code: str) -> str | None:
+    """사용자가 입력한 코드 → 비교용 16자. 공백·하이픈·소문자·O/I/L 오타를 받아준다. 형식이 틀리면 None."""
+    cleaned = "".join(ch for ch in code.upper() if ch not in " -").translate(_RECOVERY_CONFUSABLE)
+    if len(cleaned) != RECOVERY_LENGTH or any(ch not in RECOVERY_ALPHABET for ch in cleaned):
+        return None
+    return cleaned
+
+
+def hash_recovery_code(normalized: str) -> str:
+    return hashlib.sha256(normalized.encode("ascii")).hexdigest()

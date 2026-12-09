@@ -46,6 +46,23 @@ class DeviceRequest(BaseModel):
     device_key: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
 
 
+class RecoverRequest(BaseModel):
+    # 예전 기기에서 받아 둔 복구 코드 (하이픈·공백·소문자 허용)
+    recovery_code: str = Field(min_length=16, max_length=40)
+    # 이 기기에서 새로 만든 기기 키 (지금 쓰는 키가 아니라 새 키: 지금 키는 이 기기의 빈 계정에 묶여 있다)
+    device_key: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class RecoveryCodeResponse(BaseModel):
+    recovery_code: str  # 원문은 이 응답에서 한 번만 보인다
+    created_at: datetime
+
+
+class RecoveryCodeStatus(BaseModel):
+    exists: bool
+    created_at: datetime | None
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
