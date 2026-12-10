@@ -5,18 +5,21 @@
 **현재: v0.1 MUST 6개 구현 완료 (백엔드 Step 1~8 + 모바일 앱 `mobile/`).**
 Step 9(2~3명 2주 실사용 검증)는 사람이 진행해야 하는 단계라 아직 하지 않았습니다.
 v0.1 이후 추가(2026-09-30): 사진 → 소비기한 OCR(아래 6-1), 임박 재료 요리 추천(식약처 레시피 1,152개, 분류 칩·재료 양·장보기 가격),
-'이 요리 했어요' 원탭, 음식 이름 자동완성, 냉장고 성적표, 매일 아침 알림(폰 로컬 알림, 기본 꺼짐), 출처 정보 화면.
+'이 요리 했어요' 원탭, 음식 이름 자동완성, 냉장고 성적표, 매일 아침 알림(폰 로컬 알림, 기본 꺼짐), 출처 정보 화면,
+요리 추천 노출·펼침·유튜브·요리했어요 기록(Eat-First 와 같은 로깅 계약), 복구 코드로 기기 옮기기.
 바코드 / 회수제품 / 건강 기능은 **구현되어 있지 않습니다.**
 
 | 기능 | API |
 |---|---|
 | 기기 자동 계정 (앱은 로그인 화면 없음) | `POST /auth/device` (기기 키 → 토큰, 없으면 계정 생성) |
+| 복구 코드 (앱 삭제·폰 교체 시 같은 냉장고 이어쓰기, 서버는 해시만 저장) | `GET/POST /auth/recovery-code`, `POST /auth/recover` |
 | 이메일 가입 / 로그인 (앱 미사용, 서버에만 남김) / 로그아웃 / 내 정보 | `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /me` |
 | 음식 등록 · 목록(임박순) · 상세 · 수정 · 삭제(soft) | `POST/GET /inventory`, `GET/PATCH/DELETE /inventory/{id}` |
 | 원탭 기록 (다 먹음 / 일부 / 버림 / 기한 지남) | `POST /inventory/{id}/actions` |
 | 오늘 먼저 먹을 것 (baseline1 + 이유) + 기록 | `POST /eat-first`, `POST /eat-first/{batch_id}/shown` |
-| 임박 재료 요리 추천 (분류 칩, 재료 양, 장보기 가격) | `GET /recipes/suggest?style=`, `GET /recipes/styles` |
-| '이 요리 했어요' (쓴 재료 한 번에 다 먹음) | `POST /recipes/{id}/cooked` |
+| 임박 재료 요리 추천 (분류 칩 12종, 재료 양, 장보기 가격) + 카드별 순위·당시 상태 기록 | `POST /recipes/suggest?style=` (앱), `GET /recipes/suggest` (기록 없는 조회), `GET /recipes/styles` |
+| 요리 추천 노출 / 펼침·유튜브 버튼 기록 | `POST /recipes/batches/{batch_id}/shown`, `POST /recipes/recommendations/{id}/events` |
+| '이 요리 했어요' (쓴 재료 한 번에 다 먹음, 추천 카드 귀속) | `POST /recipes/{id}/cooked` (`recommendation_id` 선택) |
 | 음식 이름 자동완성 (내 기록 → 레시피 재료 이름, 지난번 기한 간격) | `GET /foods/suggest?q=` |
 | 냉장고 성적표 (이번 달·지난달) | `GET /stats/month?month=YYYY-MM` |
 | 매일 아침 알림 문구 (앱이 로컬 알림으로 예약) | `GET /reminders/upcoming?days=7` |
@@ -25,7 +28,7 @@ v0.1 이후 추가(2026-09-30): 사진 → 소비기한 OCR(아래 6-1), 임박 
 데이터 적재 (한 번, 무료 공공데이터):
 
 ```bash
-.venv/bin/python scripts/import_recipes_foodsafety.py                              # .env FOODSAFETY_API_KEY (식품안전나라)
+.venv/bin/python scripts/import_recipes_foodsafety.py                              # .env FOODSAFETY_API_KEY (식품안전나라). data/recipes/foodsafety_*.json 캐시가 있으면 API 를 다시 부르지 않음 (분류 규칙만 바뀌었을 때 재적재용)
 .venv/bin/python scripts/import_prices_kca.py data/prices/kca_prices_YYYYMMDD.csv  # 참가격 파일데이터 (키 없음, 월간)
 ```
 
