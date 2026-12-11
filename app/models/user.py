@@ -35,6 +35,8 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     # 기기 옮기기용 복구 코드의 sha256 (migration 0011). 원문은 만들 때 한 번만 앱에 보여주고 저장하지 않는다.
     recovery_code_hash: Mapped[str | None] = mapped_column(sa.Text, nullable=True, unique=True)
     recovery_code_created_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # 식후 불편감 기록 별도 동의 시각 (migration 0012). NULL = 동의 안 함 → 기록 저장 불가
+    symptom_consent_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     # 사용자 로컬 날짜 기준 집계용 (docs/mvp-v0_1-freeze.md 7-1 #5)
     timezone: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="Asia/Seoul"

@@ -22,6 +22,7 @@ from app.api.routes import ocr as ocr_routes
 from app.api.routes import recipes as recipe_routes
 from app.api.routes import reminders as reminder_routes
 from app.api.routes import stats as stats_routes
+from app.api.routes import symptoms as symptom_routes
 from app.core.config import get_settings
 from app.db.session import SessionLocal, check_database_connection
 
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(food_routes.router)
     app.include_router(stats_routes.router)
     app.include_router(reminder_routes.router)
+    app.include_router(symptom_routes.router)
     return app
 
 

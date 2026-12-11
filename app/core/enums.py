@@ -110,3 +110,14 @@ class RecipeEventType(str, Enum):
 
     EXPANDED = "EXPANDED"
     YOUTUBE_OPENED = "YOUTUBE_OPENED"
+
+
+class SymptomType(str, Enum):
+    """식후 불편감 종류 (고정 목록, 자유 입력은 받지 않는다 — 민감정보 최소 수집)."""
+
+    STOMACH_PAIN = "STOMACH_PAIN"  # 복통
+    DIARRHEA = "DIARRHEA"  # 설사
+    VOMITING = "VOMITING"  # 구토
+    NAUSEA = "NAUSEA"  # 메스꺼움
+    RASH = "RASH"  # 두드러기·가려움
+    OTHER = "OTHER"  # 기타

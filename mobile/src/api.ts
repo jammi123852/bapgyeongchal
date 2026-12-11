@@ -137,6 +137,34 @@ export interface RecipeBatch {
 
 export type RecipeEventType = 'EXPANDED' | 'YOUTUBE_OPENED';
 
+// 식후 불편감 (민감정보, 별도 동의)
+export type SymptomType = 'STOMACH_PAIN' | 'DIARRHEA' | 'VOMITING' | 'NAUSEA' | 'RASH' | 'OTHER';
+
+export interface SymptomLog {
+  id: string;
+  occurred_at: string;
+  symptoms: SymptomType[];
+  severity: number; // 1 약함 · 2 보통 · 3 심함
+}
+
+export interface SymptomSuspect {
+  item_id: string;
+  name: string;
+  last_eaten_at: string;
+  hours_before: number;
+  times_eaten: number;
+  level: '높음' | '보통' | '낮음'; // 확인해 볼 순서 (원인 판정 아님)
+  reasons: { code: string; text: string }[];
+}
+
+export interface SymptomCheck {
+  symptom: SymptomLog;
+  window_start: string;
+  suspects: SymptomSuspect[];
+  notice: string; // 진단 아님 안내 (고정 문구)
+  seek_care: string; // 바로 병원에 가야 하는 경우 (고정 문구)
+}
+
 // 사진 1장. 폰에서는 uri, 웹에서는 File 객체를 쓴다.
 export interface PhotoInput {
   uri: string;
@@ -287,6 +315,21 @@ export const api = {
   suggestFoods: (token: string, q: string) =>
     request<FoodNameSuggestion[]>(`/foods/suggest?q=${encodeURIComponent(q)}`, { token }),
   recipeStyles: (token: string) => request<StyleCount[]>('/recipes/styles', { token }),
+  symptomConsent: (token: string) =>
+    request<{ enabled: boolean; consented_at: string | null }>('/symptoms/consent', { token }),
+  giveSymptomConsent: (token: string) =>
+    request<{ enabled: boolean; consented_at: string | null }>('/symptoms/consent', { method: 'POST', token }),
+  // 동의 철회: 불편감 기록을 전부 지운다
+  withdrawSymptomConsent: (token: string) => request<void>('/symptoms/consent', { method: 'DELETE', token }),
+  reportSymptom: (token: string, symptoms: SymptomType[], severity: number, hoursAgo: number) =>
+    request<SymptomCheck>('/symptoms', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ symptoms, severity, hours_ago: hoursAgo }),
+    }),
+  listSymptoms: (token: string) => request<SymptomLog[]>('/symptoms', { token }),
+  checkSymptom: (token: string, id: string) => request<SymptomCheck>(`/symptoms/${id}/check`, { token }),
+  deleteSymptom: (token: string, id: string) => request<void>(`/symptoms/${id}`, { method: 'DELETE', token }),
   markShown: (token: string, batchId: string) =>
     request<void>(`/eat-first/${batchId}/shown`, { method: 'POST', token }),
 };
