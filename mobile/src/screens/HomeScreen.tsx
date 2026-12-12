@@ -56,6 +56,8 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onSymptom, onUnautho
   const [recipes, setRecipes] = useState<RecipeSuggestion[]>([]);
   const [recipeBatchId, setRecipeBatchId] = useState<string | null>(null);
   const [recipeStyles, setRecipeStyles] = useState<StyleCount[]>([]);
+  // 보관위치 필터 (냉장고 나머지 목록만, 이미 받은 목록을 화면에서 거른다). null = 전체
+  const [storageFilter, setStorageFilter] = useState<string | null>(null);
   const [style, setStyle] = useState<string | null>(null); // null = 전체
   const styleRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -176,6 +178,14 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onSymptom, onUnautho
 
   const recommendedIds = new Set(batch?.entries.map((e) => e.item.id) ?? []);
   const rest = items.filter((i) => !recommendedIds.has(i.id));
+  const storageCounts: StyleCount[] = STORAGE_FILTERS.map((f) => ({
+    style: f.label,
+    count: rest.filter((i) => i.storage_type === f.value).length,
+  }));
+  // 고른 칸이 비면(예: 그 음식을 다 먹음) 전체로 보여준다
+  const activeStorage = storageCounts.some((c) => c.style === storageFilter && c.count > 0) ? storageFilter : null;
+  const activeValue = STORAGE_FILTERS.find((f) => f.label === activeStorage)?.value;
+  const shown = activeStorage === null ? rest : rest.filter((i) => i.storage_type === activeValue);
 
   return (
     <View style={styles.screen}>
@@ -258,7 +268,10 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onSymptom, onUnautho
         )}
 
         {rest.length > 0 && <Text style={styles.sectionTitle}>냉장고 나머지</Text>}
-        {rest.map((item) => (
+        {rest.length > 0 && storageCounts.some((c) => c.count > 0 && c.count < rest.length) && (
+          <StyleChips styles={storageCounts} selected={activeStorage} onSelect={setStorageFilter} />
+        )}
+        {shown.map((item) => (
           <View key={item.id} style={styles.card}>
             <View style={styles.cardHead}>
               <Text style={styles.name}>{item.custom_name}</Text>
@@ -289,6 +302,14 @@ export function HomeScreen({ token, onAdd, onInfo, onStats, onSymptom, onUnautho
     </View>
   );
 }
+
+// 보관위치 칩 (등록 화면의 보관 선택과 같은 값). null = 보관위치를 안 고른 음식
+const STORAGE_FILTERS: { label: string; value: InventoryItem['storage_type'] }[] = [
+  { label: '냉장', value: 'FRIDGE' },
+  { label: '냉동', value: 'FREEZER' },
+  { label: '실온', value: 'PANTRY' },
+  { label: '안 고름', value: null },
+];
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },

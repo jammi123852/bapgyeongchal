@@ -10,12 +10,12 @@ import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from app.core.enums import Actor, InventoryEventType, InventoryStatus
+from app.core.enums import Actor, InventoryEventType, InventoryStatus, StorageType
 from app.db.base import not_deleted
 from app.models import InventoryItem, InventoryItemEvent, User
 
@@ -97,14 +97,24 @@ def create_item(db: Session, user: User, values: dict[str, Any]) -> InventoryIte
 
 
 def list_items(
-    db: Session, user: User, status: InventoryStatus | None = InventoryStatus.ACTIVE
+    db: Session,
+    user: User,
+    status: InventoryStatus | None = InventoryStatus.ACTIVE,
+    storage: StorageType | Literal["NONE"] | None = None,
 ) -> list[InventoryItem]:
-    """기본: 활성 재고를 소비기한 임박순. 기한 없는 항목은 맨 뒤(등록 순)."""
+    """기본: 활성 재고를 소비기한 임박순. 기한 없는 항목은 맨 뒤(등록 순).
+
+    storage: 보관위치 필터 (MUST 3). "NONE" = 보관위치를 안 고른 음식, None = 전부.
+    """
     query = sa.select(InventoryItem).where(
         InventoryItem.user_id == user.id, not_deleted(InventoryItem)
     )
     if status is not None:
         query = query.where(InventoryItem.status == status)
+    if storage == "NONE":
+        query = query.where(InventoryItem.storage_type.is_(None))
+    elif storage is not None:
+        query = query.where(InventoryItem.storage_type == storage)
     query = query.order_by(
         InventoryItem.expiry_date.asc().nulls_last(),
         InventoryItem.created_at.asc(),

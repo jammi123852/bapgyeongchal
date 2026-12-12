@@ -15,7 +15,7 @@ v0.1 이후 추가(2026-09-30): 사진 → 소비기한 OCR(아래 6-1), 임박 
 | 기기 자동 계정 (앱은 로그인 화면 없음) | `POST /auth/device` (기기 키 → 토큰, 없으면 계정 생성) |
 | 복구 코드 (앱 삭제·폰 교체 시 같은 냉장고 이어쓰기, 서버는 해시만 저장) | `GET/POST /auth/recovery-code`, `POST /auth/recover` |
 | 이메일 가입 / 로그인 (앱 미사용, 서버에만 남김) / 로그아웃 / 내 정보 | `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /me` |
-| 음식 등록 · 목록(임박순) · 상세 · 수정 · 삭제(soft) | `POST/GET /inventory`, `GET/PATCH/DELETE /inventory/{id}` |
+| 음식 등록 · 목록(임박순, 보관위치 필터) · 상세 · 수정 · 삭제(soft) | `POST/GET /inventory` (`?storage=FRIDGE|FREEZER|PANTRY|NONE`), `GET/PATCH/DELETE /inventory/{id}` |
 | 원탭 기록 (다 먹음 / 일부 / 버림 / 기한 지남) | `POST /inventory/{id}/actions` |
 | 오늘 먼저 먹을 것 (baseline1 + 이유) + 기록 | `POST /eat-first`, `POST /eat-first/{batch_id}/shown` |
 | 임박 재료 요리 추천 (분류 칩 12종, 재료 양, 장보기 가격) + 카드별 순위·당시 상태 기록 | `POST /recipes/suggest?style=` (앱), `GET /recipes/suggest` (기록 없는 조회), `GET /recipes/styles` |

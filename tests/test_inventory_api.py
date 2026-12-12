@@ -83,6 +83,28 @@ def test_list_orders_by_expiry_with_missing_expiry_last(api: TestClient) -> None
     assert names == ["먼저", "나중", "기한없음"]
 
 
+def test_list_storage_filter(api: TestClient) -> None:
+    """보관위치 필터 (MUST 3): 냉장/냉동/실온/안 고름, 정렬은 그대로 임박순."""
+    headers = signup_headers(api)
+    create(api, headers, custom_name="우유", storage_type="FRIDGE", expiry_date="2026-10-10")
+    create(api, headers, custom_name="두부", storage_type="FRIDGE", expiry_date="2026-10-03")
+    create(api, headers, custom_name="만두", storage_type="FREEZER")
+    create(api, headers, custom_name="라면", storage_type="PANTRY")
+    create(api, headers, custom_name="모름")
+
+    def names(query: str) -> list[str]:
+        response = api.get(f"/inventory{query}", headers=headers)
+        assert response.status_code == 200, response.text
+        return [row["custom_name"] for row in response.json()]
+
+    assert names("?storage=FRIDGE") == ["두부", "우유"]
+    assert names("?storage=FREEZER") == ["만두"]
+    assert names("?storage=PANTRY") == ["라면"]
+    assert names("?storage=NONE") == ["모름"]
+    assert len(names("")) == 5
+    assert api.get("/inventory?storage=ROOF", headers=headers).status_code == 422
+
+
 def test_update_records_only_changed_fields(api: TestClient, db: Session) -> None:
     headers = signup_headers(api)
     item = create(api, headers, custom_name="요거트", expiry_date="2026-10-05")

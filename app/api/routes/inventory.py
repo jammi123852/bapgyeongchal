@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.core.enums import ExpirySource, InventoryStatus
+from app.core.enums import ExpirySource, InventoryStatus, StorageType
 from app.db.session import get_db
 from app.models import InventoryItem, User
 from app.schemas.inventory import (
@@ -51,10 +52,13 @@ def create_item(
 def list_items(
     status_filter: InventoryStatus | None = Query(default=InventoryStatus.ACTIVE, alias="status"),
     include_all: bool = Query(default=False, description="true 면 상태와 무관하게 전부"),
+    storage: StorageType | Literal["NONE"] | None = Query(
+        default=None, description="보관위치 필터: FRIDGE / FREEZER / PANTRY / NONE(안 고름). 없으면 전부"
+    ),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[InventoryItem]:
-    return inventory_service.list_items(db, user, None if include_all else status_filter)
+    return inventory_service.list_items(db, user, None if include_all else status_filter, storage)
 
 
 @router.get("/{item_id}", response_model=InventoryItemResponse)
