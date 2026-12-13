@@ -33,3 +33,13 @@ export function dDayLabel(expiry: string | null): string {
   if (diff === 0) return 'D-DAY';
   return `D-${diff}`;
 }
+
+// 오늘부터 기한까지 남은 일수 (지났으면 음수). 기한 없으면 null.
+export function daysLeft(expiry: string | null): number | null {
+  if (!expiry) return null;
+  const [y, m, d] = expiry.split('-').map(Number);
+  const target = new Date(y, m - 1, d);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
+}

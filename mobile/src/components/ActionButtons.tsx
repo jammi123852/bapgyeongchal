@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ActionType } from '../api';
-import { colors, radius, space } from '../theme';
+import { colors, font, radius, space } from '../theme';
 
 const PARTIAL_PRESETS: { label: string; ratio: string }[] = [
   { label: '3/4 남음', ratio: '0.75' },
@@ -15,10 +15,12 @@ interface Props {
   itemName: string;
   currentRatio: string | null;
   disabled?: boolean;
+  // 기한이 지난 음식: '다 먹음'을 강조하지 않고 '버림'을 앞에 둔다 (먹어도 된다는 신호를 주지 않는다)
+  expired?: boolean;
   onAction: (action: ActionType, remainingRatio?: string) => void;
 }
 
-export function ActionButtons({ itemName, currentRatio, disabled, onAction }: Props) {
+export function ActionButtons({ itemName, currentRatio, disabled, expired, onAction }: Props) {
   const [choosingPartial, setChoosingPartial] = useState(false);
   const current = currentRatio === null ? 1 : Number(currentRatio);
   const presets = PARTIAL_PRESETS.filter((p) => Number(p.ratio) < current);
@@ -43,11 +45,21 @@ export function ActionButtons({ itemName, currentRatio, disabled, onAction }: Pr
     );
   }
 
+  const discard = (
+    <Chip
+      key="discard"
+      label="버림"
+      accessibilityLabel={`${itemName} 버림`}
+      disabled={disabled}
+      onPress={() => onAction('DISCARDED')}
+    />
+  );
   return (
     <View style={styles.row}>
+      {expired && discard}
       <Chip
         label="다 먹음"
-        primary
+        primary={!expired}
         accessibilityLabel={`${itemName} 다 먹음`}
         disabled={disabled}
         onPress={() => onAction('CONSUMED')}
@@ -60,12 +72,7 @@ export function ActionButtons({ itemName, currentRatio, disabled, onAction }: Pr
           onPress={() => setChoosingPartial(true)}
         />
       )}
-      <Chip
-        label="버림"
-        accessibilityLabel={`${itemName} 버림`}
-        disabled={disabled}
-        onPress={() => onAction('DISCARDED')}
-      />
+      {!expired && discard}
       <Chip
         label="기한 지남"
         accessibilityLabel={`${itemName} 기한 지남`}
@@ -119,6 +126,6 @@ const styles = StyleSheet.create({
   },
   chipPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipSubtle: { borderColor: 'transparent', backgroundColor: 'transparent' },
-  chipText: { fontSize: 13, color: colors.text, fontWeight: '600' },
+  chipText: { fontSize: font.sm, color: colors.text, fontWeight: '600' },
   chipTextPrimary: { color: colors.primaryText },
 });

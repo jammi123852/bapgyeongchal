@@ -28,14 +28,21 @@ from app.services.inventory import get_item
 from app.services.price_map import price_key
 from app.services.recipe_tags import STYLES
 from app.services.recipe_recommendations import (
-    ALGORITHM_VERSION,
     PricedCount,
     create_batch,
     get_own,
     mark_shown,
     record_event,
 )
-from app.services.recipes import Suggestion, style_counts, suggest, suggest_with_context
+from app.services.recipes import (
+    ALGORITHM_BY_MODE,
+    MODES,
+    Suggestion,
+    style_counts,
+    style_counts_mode,
+    suggest,
+    suggest_mode,
+)
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
 
@@ -104,17 +111,41 @@ def suggest_recipes(
     return _to_responses(db, suggest(db, user, limit, style))
 
 
+def _shop_key(sort: str):  # noqa: ANN202
+    """조금만 사면: count = 살 재료 수 → 가격 모르는 재료 수 → 가격 / price = 가격 모르는 재료 없는 것 먼저 → 가격 → 수."""
+    def key(r: RecipeSuggestion) -> tuple:
+        low = r.missing_price_low if r.missing_price_low is not None else 10**9
+        if sort == "price":
+            return (r.missing_unpriced > 0, low, len(r.missing), r.name)
+        return (len(r.missing), r.missing_unpriced, low, r.name)
+    return key
+
+
 @router.post("/suggest", response_model=RecipeBatch, status_code=status.HTTP_201_CREATED)
 def suggest_recipes_logged(
     limit: int = Query(default=5, ge=1, le=20),
     style: str | None = Query(default=None, description="분류 칩 (예: 조림). 없으면 전체"),
+    mode: str = Query(default="urgent", description="urgent 임박 재료로 / fridge 냉장고 재료로 / shop 조금만 사면"),
+    sort: str = Query(default="count", description="shop 정렬: count 적게 사는 순 / price 싸게 사는 순"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> RecipeBatch:
-    """GET 과 같은 추천 + 카드마다 순위·feature_snapshot 기록. 화면에 그린 뒤 /batches/{id}/shown 을 부른다."""
+    """요리 추천 + 카드마다 순위·feature_snapshot 기록. 화면에 그린 뒤 /batches/{id}/shown 을 부른다."""
     _check_style(style)
-    suggestions, context = suggest_with_context(db, user, limit, style)
-    responses = _to_responses(db, suggestions)
+    if mode not in MODES or sort not in ("count", "price"):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 추천 방식입니다.")
+    found, context = suggest_mode(db, user, mode, style)
+    if mode == "shop":
+        # 가격은 라우트의 가격표로 알 수 있어 후보 전부를 변환한 뒤 정렬
+        paired = sorted(zip(_to_responses(db, found), found, strict=True), key=lambda p: _shop_key(sort)(p[0]))
+        responses = [r for r, _ in paired[:limit]]
+        suggestions = [s for _, s in paired[:limit]]
+        algorithm = f"{ALGORITHM_BY_MODE[mode]}_{sort}"
+    else:
+        suggestions = found[:limit]
+        responses = _to_responses(db, suggestions)
+        algorithm = ALGORITHM_BY_MODE[mode]
+    context = {**context, "mode": mode, "sort": sort if mode == "shop" else None}
     priced = [
         PricedCount(
             priced=sum(1 for m in r.missing if m.price is not None),
@@ -123,11 +154,11 @@ def suggest_recipes_logged(
         )
         for r in responses
     ]
-    batch_id, rows = create_batch(db, user, suggestions, priced, style, context)
+    batch_id, rows = create_batch(db, user, suggestions, priced, style, context, algorithm_version=algorithm)
     db.commit()
     for response, row in zip(responses, rows, strict=True):
         response.recommendation_id = row.id
-    return RecipeBatch(batch_id=batch_id, algorithm_version=ALGORITHM_VERSION, suggestions=responses)
+    return RecipeBatch(batch_id=batch_id, algorithm_version=algorithm, suggestions=responses)
 
 
 @router.post("/batches/{batch_id}/shown", status_code=status.HTTP_204_NO_CONTENT)
@@ -160,9 +191,16 @@ def recipe_event(
 
 
 @router.get("/styles", response_model=list[StyleCount])
-def styles(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[StyleCount]:
+def styles(
+    mode: str | None = Query(default=None, description="없으면 urgent (기존 동작)"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[StyleCount]:
     """분류 칩 목록과 칩마다 지금 만들 수 있는 요리 수 (앱에 보이는 순서)."""
-    return [StyleCount(style=style, count=count) for style, count in style_counts(db, user).items()]
+    if mode is not None and mode not in MODES:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 추천 방식입니다.")
+    counts = style_counts(db, user) if mode in (None, "urgent") else style_counts_mode(db, user, mode)
+    return [StyleCount(style=style, count=count) for style, count in counts.items()]
 
 
 @router.post("/{recipe_id}/cooked", response_model=CookedResponse, status_code=status.HTTP_201_CREATED)

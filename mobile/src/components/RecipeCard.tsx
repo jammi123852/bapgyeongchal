@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RecipeEventType, RecipeSuggestion } from '../api';
-import { colors, radius, space } from '../theme';
+import { colors, font, radius, space } from '../theme';
 
 // 유튜브 검색 결과를 '조회수 순 + 동영상만'(sp=CAMSAhAB)으로 연다. API 를 쓰지 않고 아무것도 저장하지 않는다.
 // (2026-09-30 확인: 이 정렬로 '두부조림 레시피' 결과가 조회수 1621만 → 1279만 → 814만 … 내림차순)
@@ -22,7 +22,8 @@ function priceRange(low: number, high: number): string {
 
 function dayText(days: number | null): string {
   if (days === null) return '';
-  return days === 0 ? '오늘까지' : `D-${days}`;
+  // 줄바꿈 없는 하이픈(U+2011)으로 'D-' 와 숫자가 다른 줄로 갈라지지 않게
+  return days === 0 ? '오늘까지' : `D\u2011${days}`;
 }
 
 interface Props {
@@ -40,7 +41,7 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
   const thumb =
     recipe.image_url ?? (recipe.video_id ? `https://i.ytimg.com/vi/${recipe.video_id}/hqdefault.jpg` : null);
   const uses = recipe.uses
-    .map((u) => [u.name, u.amount, u.urgent ? `(${dayText(u.days_left)})` : ''].filter(Boolean).join(' '))
+    .map((u) => [u.name, u.amount, u.urgent ? `(${dayText(u.days_left)})` : ''].filter(Boolean).join('\u00a0'))
     .join(', ');
   const missing = recipe.missing.map((m) => (m.amount ? `${m.name} ${m.amount}` : m.name)).join(', ');
   const priced = recipe.missing.filter((m) => m.price);
@@ -61,13 +62,19 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
         <View style={styles.body}>
           <Text style={styles.name}>{recipe.name}</Text>
           <Text style={styles.line}>
-            <Text style={styles.label}>냉장고 </Text>
+            <Text style={styles.label}>가진 재료 </Text>
             {uses}
           </Text>
           <Text style={styles.line}>
             <Text style={styles.label}>더 필요 </Text>
             {recipe.missing.length > 0 ? missing : '없어요 (기본 양념 제외)'}
           </Text>
+          {recipe.missing_price_low !== null && recipe.missing_price_high !== null && (
+            <Text style={styles.priceLine}>
+              장보기 약 {priceRange(recipe.missing_price_low, recipe.missing_price_high)}
+              {recipe.missing_unpriced > 0 ? ` + 가격 모르는 재료 ${recipe.missing_unpriced}개` : ''}
+            </Text>
+          )}
         </View>
       </Pressable>
 
@@ -165,10 +172,12 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
           </View>
         </View>
       )}
-      <Text style={styles.source}>
-        출처: {recipe.attribution}
-        {recipe.channel_title ? ` · ${recipe.channel_title}` : ''}
-      </Text>
+      {recipe.source !== 'FOODSAFETY' && (
+        <Text style={styles.source}>
+          출처: {recipe.attribution}
+          {recipe.channel_title ? `, ${recipe.channel_title}` : ''}
+        </Text>
+      )}
     </View>
   );
 }
@@ -185,39 +194,44 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: space.md },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: colors.soft },
   body: { flex: 1, gap: space.xs },
-  name: { fontSize: 16, fontWeight: '700', color: colors.text },
-  line: { fontSize: 14, color: colors.text },
+  name: { fontSize: font.base, fontWeight: '700', color: colors.text },
+  priceLine: { fontSize: font.sm, fontWeight: '600', color: colors.primary, fontVariant: ['tabular-nums'] },
+  line: { fontSize: font.sm, color: colors.text },
   label: { color: colors.sub, fontWeight: '600' },
   steps: { gap: space.xs, paddingTop: space.xs },
-  step: { fontSize: 14, color: colors.text, lineHeight: 20 },
+  step: { fontSize: font.sm, color: colors.text, lineHeight: 20 },
   video: {
     alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
     backgroundColor: colors.primary,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  videoText: { color: colors.primaryText, fontSize: 14, fontWeight: '700' },
-  source: { fontSize: 12, color: colors.sub },
+  videoText: { color: colors.primaryText, fontSize: font.sm, fontWeight: '700' },
+  source: { fontSize: font.xs, color: colors.sub },
   shop: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
-  shopTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  shopTitle: { fontSize: font.sm, fontWeight: '700', color: colors.text },
   shopRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
-  shopName: { flex: 1, fontSize: 14, color: colors.text },
-  shopAmount: { fontSize: 13, color: colors.sub },
-  shopPrice: { fontSize: 14, color: colors.text, fontVariant: ['tabular-nums'], textAlign: 'right' },
-  shopTotal: { fontSize: 14, fontWeight: '700', color: colors.primary, textAlign: 'right' },
-  shopNote: { fontSize: 12, color: colors.sub },
+  shopName: { flex: 1, fontSize: font.sm, color: colors.text },
+  shopAmount: { fontSize: font.xs, color: colors.sub },
+  shopPrice: { fontSize: font.sm, color: colors.text, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  shopTotal: { fontSize: font.sm, fontWeight: '700', color: colors.primary, textAlign: 'right' },
+  shopNote: { fontSize: font.xs, color: colors.sub },
   cooked: {
     alignSelf: 'flex-start',
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.primary,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  cookedText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  cookedText: { color: colors.primary, fontSize: font.sm, fontWeight: '700' },
   confirm: { gap: space.sm, backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.md },
-  confirmTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
+  confirmTitle: { fontSize: font.sm, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: {
     borderWidth: 1,
@@ -227,9 +241,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.card },
-  chipText: { fontSize: 14, color: colors.sub },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.soft },
+  chipText: { fontSize: font.sm, color: colors.sub },
   chipTextOn: { color: colors.primary, fontWeight: '700' },
-  cancel: { paddingHorizontal: space.md, paddingVertical: space.sm, justifyContent: 'center' },
-  cancelText: { fontSize: 14, color: colors.sub },
+  cancel: { paddingHorizontal: space.md, minHeight: 44, justifyContent: 'center' },
+  cancelText: { fontSize: font.sm, color: colors.sub },
 });

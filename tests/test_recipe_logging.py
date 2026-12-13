@@ -161,3 +161,58 @@ def test_cooked_without_card_is_organic(api: TestClient, db: Session) -> None:
                     headers=headers).status_code == 201
     action = db.scalar(sa.select(UserAction).where(UserAction.inventory_item_id == uuid.UUID(tofu)))
     assert action is not None and action.recipe_recommendation_id is None
+
+
+# --- 요리 화면 모드 (2026-10-02) ---
+
+def test_modes_fridge_and_shop(api: TestClient, db: Session) -> None:
+    add_recipe(db, "두부조림", ["두부", "간장", "대파"], tags=["조림"])  # 대파 더 필요
+    add_recipe(db, "두부부침", ["두부", "소금"], tags=["전·튀김"])  # 더 살 것 없음
+    add_recipe(db, "두부김치", ["두부", "김치", "돼지고기"])  # 2개 더 필요
+    add_recipe(db, "감자국", ["감자", "소금"])  # 냉장고 재료 없음
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 10)  # 임박 아님
+    add_item(api, headers, "상한우유", -1)  # 기한 지남 → 재료로 안 씀
+
+    assert post_suggest(api, headers)["suggestions"] == []  # urgent: 임박 재료 없음
+    fridge = post_suggest(api, headers, "?mode=fridge")
+    assert [c["name"] for c in fridge["suggestions"]] == ["두부부침", "두부조림", "두부김치"]
+    assert fridge["algorithm_version"] == "recipe_fridge_v1"
+
+    shop = post_suggest(api, headers, "?mode=shop")
+    assert [c["name"] for c in shop["suggestions"]] == ["두부조림", "두부김치"]  # 더 살 재료가 있는 것만, 적은 순
+    assert shop["algorithm_version"] == "recipe_shop_v1_count"
+    row = db.get(RecipeRecommendation, uuid.UUID(shop["suggestions"][0]["recommendation_id"]))
+    assert row is not None
+    assert row.feature_snapshot["context"]["mode"] == "shop"
+    assert row.feature_snapshot["algorithm"]["version"] == "recipe_shop_v1_count"
+
+
+def test_shop_price_sort(api: TestClient, db: Session) -> None:
+    from app.models import IngredientPrice
+
+    for key, low, high in (("파", 3000, 3000), ("소고기", 9000, 12000), ("양파", 1000, 1500)):
+        db.merge(IngredientPrice(key=key, unit="1개", price_low=low, price_high=high, products=[key],
+                                 observations=1, survey_month="2026-08", source="test"))
+    db.flush()
+    add_recipe(db, "두부대파", ["두부", "대파"])
+    add_recipe(db, "두부소고기", ["두부", "소고기"])
+    add_recipe(db, "두부양파볶음", ["두부", "양파", "대파"])  # 4,000원, 2개
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 10)
+    by_count = [c["name"] for c in post_suggest(api, headers, "?mode=shop&sort=count")["suggestions"]]
+    by_price = [c["name"] for c in post_suggest(api, headers, "?mode=shop&sort=price")["suggestions"]]
+    assert by_count[:2] == ["두부대파", "두부소고기"] and by_count[2] == "두부양파볶음"
+    assert by_price == ["두부대파", "두부양파볶음", "두부소고기"]  # 3,000 → 4,000 → 9,000
+
+
+def test_mode_validation_and_styles(api: TestClient, db: Session) -> None:
+    add_recipe(db, "두부조림", ["두부", "간장", "대파"], tags=["조림"])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 10)
+    assert api.post("/recipes/suggest?mode=all", headers=headers).status_code == 422
+    assert api.post("/recipes/suggest?mode=shop&sort=cheap", headers=headers).status_code == 422
+    counts = {c["style"]: c["count"] for c in api.get("/recipes/styles?mode=fridge", headers=headers).json()}
+    assert counts["조림"] == 1
+    urgent = {c["style"]: c["count"] for c in api.get("/recipes/styles", headers=headers).json()}
+    assert urgent["조림"] == 0

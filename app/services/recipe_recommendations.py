@@ -46,6 +46,7 @@ def build_snapshot(
     context: dict[str, Any],
     captured_at: datetime,
     local_now: datetime,
+    algorithm_version: str = ALGORITHM_VERSION,
 ) -> dict[str, Any]:
     recipe = suggestion.recipe
     return {
@@ -70,7 +71,7 @@ def build_snapshot(
             "missing_price_high": price.high,
         },
         "context": context,
-        "algorithm": {"version": ALGORITHM_VERSION, "rank": rank},
+        "algorithm": {"version": algorithm_version, "rank": rank},
     }
 
 
@@ -80,8 +81,9 @@ def create_batch(
     suggestions: Sequence[Suggestion],
     prices: Sequence[PricedCount],
     style: str | None,
-    context_counts: dict[str, int],
+    context_counts: dict[str, Any],
     now: datetime | None = None,
+    algorithm_version: str = ALGORITHM_VERSION,
 ) -> tuple[uuid.UUID, list[RecipeRecommendation]]:
     """카드마다 1행 저장. 추천이 없으면 아무것도 저장하지 않는다(빈 batch)."""
     captured_at = now or datetime.now(UTC)
@@ -102,8 +104,9 @@ def create_batch(
             recipe_id=suggestion.recipe.id,
             rank=rank,
             style=style,
-            algorithm_version=ALGORITHM_VERSION,
-            feature_snapshot=build_snapshot(suggestion, rank, price, context, captured_at, local_now),
+            algorithm_version=algorithm_version,
+            feature_snapshot=build_snapshot(suggestion, rank, price, context, captured_at, local_now,
+                                            algorithm_version),
             snapshot_schema_version=SNAPSHOT_SCHEMA_VERSION,
         )
         db.add(row)

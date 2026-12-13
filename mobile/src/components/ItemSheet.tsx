@@ -1,0 +1,108 @@
+// 냉장고 칸의 재료를 누르면 아래에서 올라오는 시트: 이름·기한·남은 양 + 원탭 처리(먹음 / 일부 / 버림 / 기한 지남).
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { ActionType, InventoryItem } from '../api';
+import { daysLeft } from '../dates';
+import { colors, font, radius, space } from '../theme';
+import { ActionButtons } from './ActionButtons';
+import { sticker } from './FridgeView';
+
+const STORAGE_LABEL: Record<string, string> = { FRIDGE: '냉장실', FREEZER: '냉동실', PANTRY: '실온' };
+const KIND_LABEL: Record<string, string> = {
+  KIMCHI: '김치·절임',
+  NAMUL: '나물·무침',
+  STIR_FRY: '볶음',
+  BRAISED: '조림',
+  SOUP: '국·찌개',
+  FRIED: '전·튀김',
+  OTHER: '기타',
+};
+
+interface Props {
+  item: InventoryItem | null;
+  busy: boolean;
+  onClose: () => void;
+  onAction: (item: InventoryItem, action: ActionType, ratio?: string) => void;
+}
+
+// 냉장고 칸과 같은 기한 스티커 (기한 표시를 앱 전체에서 하나로)
+export function DayTag({ expiry }: { expiry: string | null }) {
+  const tag = sticker(expiry);
+  if (!tag) return <Text style={styles.noDate}>기한 없음</Text>;
+  return (
+    <Text style={[styles.tag, { backgroundColor: tag.bg, color: tag.ink }, tag.bg === 'transparent' && styles.tagPlain]}>
+      {tag.text}
+    </Text>
+  );
+}
+
+export function ItemSheet({ item, busy, onClose, onAction }: Props) {
+  return (
+    <Modal visible={item !== null} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
+      {item && (
+        <View style={styles.sheet} accessibilityViewIsModal>
+          <View style={styles.grip} />
+          <View style={styles.head}>
+            <Text style={styles.name}>{item.custom_name}</Text>
+            <DayTag expiry={item.expiry_date} />
+          </View>
+          <Text style={styles.meta}>
+            {[
+              item.storage_type ? STORAGE_LABEL[item.storage_type] : '자리 안 정함',
+              item.expiry_date ? `기한 ${item.expiry_date}` : null,
+              item.opened_date ? `개봉 ${item.opened_date}` : null,
+              item.food_kind ? KIND_LABEL[item.food_kind] : null,
+              item.main_ingredients?.length ? `주재료 ${item.main_ingredients.join('·')}` : null,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </Text>
+          <ActionButtons
+            itemName={item.custom_name}
+            currentRatio={item.remaining_ratio}
+            disabled={busy}
+            expired={(daysLeft(item.expiry_date) ?? 0) < 0}
+            onAction={(action, ratio) => onAction(item, action, ratio)}
+          />
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
+            <Text style={styles.closeText}>닫기</Text>
+          </Pressable>
+        </View>
+      )}
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(29,36,32,0.35)' },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.xxl,
+    gap: space.md,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
+  grip: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
+  name: { fontSize: font.xl, fontWeight: '700', color: colors.text, flex: 1 },
+  tag: {
+    fontSize: font.xs,
+    fontWeight: '600',
+    borderRadius: radius.sm,
+    paddingHorizontal: space.xs + 2,
+    paddingVertical: 2,
+    overflow: 'hidden',
+    fontVariant: ['tabular-nums'],
+  },
+  tagPlain: { paddingHorizontal: 0, fontSize: font.sm },
+  noDate: { fontSize: font.sm, color: colors.sub },
+  meta: { fontSize: font.sm, color: colors.sub },
+  close: { alignSelf: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg, minHeight: 44, justifyContent: 'center' },
+  closeText: { fontSize: font.sm, color: colors.sub },
+});

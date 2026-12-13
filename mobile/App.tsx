@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { ApiError, api } from './src/api';
 import { AddItemScreen } from './src/screens/AddItemScreen';
+import { CookScreen } from './src/screens/CookScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { InfoScreen } from './src/screens/InfoScreen';
 import { StatsScreen } from './src/screens/StatsScreen';
@@ -13,7 +14,7 @@ import { SymptomScreen } from './src/screens/SymptomScreen';
 import { colors, radius, space } from './src/theme';
 import { clearToken, getOrCreateDeviceKey, loadToken, saveToken } from './src/tokenStore';
 
-type Screen = 'home' | 'add' | 'info' | 'stats' | 'symptom';
+type Screen = 'home' | 'add' | 'info' | 'stats' | 'symptom' | 'cook';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -68,6 +69,17 @@ export default function App() {
         </Pressable>
       </View>
     );
+  } else if (screen === 'cook') {
+    content = (
+      <CookScreen
+        token={token}
+        onClose={() => {
+          setHomeKey((k) => k + 1); // 요리했어요로 재료가 바뀌었을 수 있어 홈을 새로 불러온다
+          setScreen('home');
+        }}
+        onUnauthorized={reconnect}
+      />
+    );
   } else if (screen === 'symptom') {
     content = <SymptomScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'stats') {
@@ -102,6 +114,7 @@ export default function App() {
         key={homeKey}
         token={token}
         onAdd={() => setScreen('add')}
+        onCook={() => setScreen('cook')}
         onInfo={() => setScreen('info')}
         onStats={() => setScreen('stats')}
         onSymptom={() => setScreen('symptom')}

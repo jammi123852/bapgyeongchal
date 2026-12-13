@@ -25,6 +25,7 @@ export function StyleChips({ styles: items, selected, onSelect }: Props) {
             key={c.label}
             accessibilityRole="tab"
             accessibilityState={{ selected: on, disabled: empty }}
+            aria-selected={on}
             disabled={empty}
             onPress={() => onSelect(c.key)}
             style={[styles.chip, on && styles.chipOn, empty && styles.chipEmpty]}
@@ -48,7 +49,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: 999,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipEmpty: { opacity: 0.4 },

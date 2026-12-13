@@ -164,3 +164,56 @@ def suggest_with_context(
         "candidate_count": len(found),
     }
     return rank(recipes, items, today, limit, style), context
+
+
+# --- 요리 화면 모드 (2026-10-02) ---
+# urgent: 임박 재료가 들어가는 요리 (위 rank 그대로)
+# fridge: 냉장고 재료(기한 지난 것 제외)가 하나라도 들어가는 요리, 더 살 재료 적은 순
+# shop:   냉장고 재료를 쓰고 몇 가지만 더 사면 되는 요리 (더 살 재료 1개 이상). 정렬은 가격을 아는 라우트에서
+MODES = ("urgent", "fridge", "shop")
+ALGORITHM_BY_MODE = {"urgent": "recipe_rank_v1", "fridge": "recipe_fridge_v1", "shop": "recipe_shop_v1"}
+
+
+def candidates_by_mode(
+    recipes: Sequence[Recipe], items: Sequence[InventoryItem], today: date, mode: str
+) -> list[Suggestion]:
+    if mode == "urgent":
+        return candidates(recipes, items, today)
+    fridge = _fridge(items, today)
+    if not fridge:
+        return []
+    found = [s for s in (match_recipe(r, fridge) for r in recipes) if s.uses]
+    if mode == "shop":
+        found = [s for s in found if s.missing]
+    return found
+
+
+def suggest_mode(
+    db: Session, user: User, mode: str, style: str | None = None, now: datetime | None = None
+) -> tuple[list[Suggestion], dict[str, int]]:
+    """모드별 후보 전부(분류 필터 후, 순위 전) + 기록용 문맥 수치. urgent·fridge 는 정렬까지 한다."""
+    recipes, items, today = _load(db, user, now)
+    fridge = _fridge(items, today)
+    found = [s for s in candidates_by_mode(recipes, items, today, mode)
+             if style is None or style in (s.recipe.tags or [])]
+    if mode == "urgent":
+        found.sort(key=lambda s: (len(s.missing), -s.urgent_count, -len(s.uses),
+                                  min(u.days_left for u in s.uses if u.urgent), s.recipe.name))
+    elif mode == "fridge":
+        found.sort(key=lambda s: (len(s.missing), -len(s.uses), -s.urgent_count, s.recipe.name))
+    context = {
+        "inventory_active_count": len(items),
+        "inventory_urgent_count": sum(1 for _, _, days in fridge if days is not None and days <= URGENT_DAYS),
+        "candidate_count": len(found),
+    }
+    return found, context
+
+
+def style_counts_mode(db: Session, user: User, mode: str, now: datetime | None = None) -> dict[str, int]:
+    recipes, items, today = _load(db, user, now)
+    counts = {style: 0 for style in STYLES}
+    for s in candidates_by_mode(recipes, items, today, mode):
+        for tag in s.recipe.tags or []:
+            if tag in counts:
+                counts[tag] += 1
+    return counts
