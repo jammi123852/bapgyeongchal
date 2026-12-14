@@ -13,9 +13,23 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.enums import ExpirySource, InventoryStatus, StorageType, UserActionType
+from app.core.enums import ExpirySource, FoodKind, InventoryStatus, StorageType, UserActionType
 
 NAME_MAX_LENGTH = 100
+
+
+def _clean_ingredient_list(value: list[str] | None) -> list[str] | None:
+    """주재료: 앞뒤 공백 제거, 빈 값·중복 제거, 한 개 20자까지. 다 비면 None."""
+    if value is None:
+        return None
+    out: list[str] = []
+    for raw in value:
+        name = raw.strip()
+        if len(name) > 20:
+            raise ValueError("주재료 이름은 20자까지예요.")
+        if name and name not in out:
+            out.append(name)
+    return out or None
 
 
 class InventoryItemCreate(BaseModel):
@@ -29,6 +43,14 @@ class InventoryItemCreate(BaseModel):
     storage_type: StorageType | None = None
     quantity: Decimal | None = Field(default=None, gt=0)
     quantity_unit: str | None = Field(default=None, max_length=20)
+    # 이름이 애매한 음식('엄마 반찬')의 종류·주재료 (선택)
+    food_kind: FoodKind | None = None
+    main_ingredients: list[str] | None = Field(default=None, max_length=8)
+
+    @field_validator("main_ingredients")
+    @classmethod
+    def _clean_ingredients(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_ingredient_list(value)
 
     @field_validator("custom_name")
     @classmethod
@@ -49,6 +71,13 @@ class InventoryItemUpdate(BaseModel):
     storage_type: StorageType | None = None
     quantity: Decimal | None = Field(default=None, gt=0)
     quantity_unit: str | None = Field(default=None, max_length=20)
+    food_kind: FoodKind | None = None
+    main_ingredients: list[str] | None = Field(default=None, max_length=8)
+
+    @field_validator("main_ingredients")
+    @classmethod
+    def _clean_ingredients(cls, value: list[str] | None) -> list[str] | None:
+        return _clean_ingredient_list(value)
 
     @field_validator("custom_name")
     @classmethod
@@ -73,6 +102,8 @@ class InventoryItemResponse(BaseModel):
     storage_type: StorageType | None
     quantity: Decimal | None
     quantity_unit: str | None
+    food_kind: FoodKind | None
+    main_ingredients: list[str] | None
     remaining_ratio: Decimal | None
     status: InventoryStatus
     created_at: datetime

@@ -167,3 +167,20 @@ def test_categories_of() -> None:
     assert categories_of("연어 초밥") == ["해산물·날것"]
     assert categories_of("계란말이") == ["계란"]
     assert categories_of("어제 남은 김밥") == ["조리해 둔 음식"]
+
+
+def test_vague_name_uses_kind_and_main_ingredients(api: TestClient, db: Session) -> None:
+    """'엄마 반찬'처럼 애매한 이름은 사용자가 고른 종류·주재료로 판단한다."""
+    headers = consented(api)
+    created = api.post("/inventory", json={"custom_name": "엄마 반찬", "food_kind": "BRAISED",
+                                           "main_ingredients": [" 메추리알 ", "메추리알", ""]}, headers=headers)
+    assert created.status_code == 201, created.text
+    assert created.json()["main_ingredients"] == ["메추리알"]  # 공백·중복·빈 값 정리
+    assert created.json()["food_kind"] == "BRAISED"
+    item_id = created.json()["id"]
+    assert api.post(f"/inventory/{item_id}/actions", json={"action_type": "CONSUMED"}, headers=headers).status_code in (200, 201)
+    result = by_name(report(api, headers))
+    codes = [r["code"] for r in result["엄마 반찬"]["reasons"]]
+    assert "category:계란" in codes and "category:조리해 둔 음식" in codes
+    assert api.post("/inventory", json={"custom_name": "x", "food_kind": "SNACK"}, headers=headers).status_code == 422
+    assert api.patch(f"/inventory/{item_id}", json={"main_ingredients": ["가" * 21]}, headers=headers).status_code == 422

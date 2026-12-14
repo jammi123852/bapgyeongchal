@@ -7,9 +7,10 @@ from datetime import date
 from decimal import Decimal
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.enums import ExpirySource, InventoryStatus, StorageType
+from app.core.enums import ExpirySource, FoodKind, InventoryStatus, StorageType
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin, enum_column, uuid_pk
 
 
@@ -50,6 +51,10 @@ class InventoryItem(TimestampMixin, SoftDeleteMixin, Base):
     storage_type: Mapped[StorageType | None] = mapped_column(
         enum_column(StorageType, "storage_type"), nullable=True
     )
+
+    # 이름이 애매한 음식('엄마 반찬')의 종류·주재료 (migration 0013, 선택 입력)
+    food_kind: Mapped[FoodKind | None] = mapped_column(enum_column(FoodKind, "food_kind"), nullable=True)
+    main_ingredients: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
 
     quantity: Mapped[Decimal | None] = mapped_column(sa.Numeric(10, 3), nullable=True)
     quantity_unit: Mapped[str | None] = mapped_column(sa.Text, nullable=True)

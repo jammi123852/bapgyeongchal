@@ -121,3 +121,15 @@ class SymptomType(str, Enum):
     NAUSEA = "NAUSEA"  # 메스꺼움
     RASH = "RASH"  # 두드러기·가려움
     OTHER = "OTHER"  # 기타
+
+
+class FoodKind(str, Enum):
+    """이름만으로 무엇인지 알기 어려운 음식(예: '엄마 반찬')의 종류. 사용자가 고른다 (2026-10-02)."""
+
+    KIMCHI = "KIMCHI"  # 김치·절임
+    NAMUL = "NAMUL"  # 나물·무침
+    STIR_FRY = "STIR_FRY"  # 볶음
+    BRAISED = "BRAISED"  # 조림
+    SOUP = "SOUP"  # 국·찌개
+    FRIED = "FRIED"  # 전·튀김
+    OTHER = "OTHER"  # 기타

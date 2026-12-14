@@ -94,3 +94,20 @@ def test_service_error_is_passed_through(api: TestClient, fake_ocr) -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"] == "이미지를 읽을 수 없어요."
+
+
+def test_name_candidates_with_known_foods(api: TestClient, db, fake_ocr) -> None:  # type: ignore[no-untyped-def]
+    """/ocr/name: OCR 서버의 글자 후보 + 그 안에 든 아는 재료 이름 (레시피 2개 이상에 나온 재료)."""
+    from tests.test_recipes_api import add_recipe
+
+    add_recipe(db, "두부조림", ["두부", "간장"])
+    add_recipe(db, "두부국", ["두부", "파"])
+    seen, state = fake_ocr
+    state["body"] = {"candidates": ["국산콩 부침두부", "풀무원"], "lines": ["국산콩 부침두부", "풀무원"], "seconds": 2.0}
+    response = api.post("/ocr/name", files={"image": ("p.jpg", JPEG, "image/jpeg")}, headers=signup_headers(api))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["candidates"] == ["국산콩 부침두부", "풀무원"]
+    assert body["foods"] == ["두부"]
+    assert seen[-1].url.path == "/name"
+    assert api.post("/ocr/name", files={"image": ("p.jpg", JPEG, "image/jpeg")}).status_code == 401

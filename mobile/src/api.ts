@@ -14,8 +14,27 @@ export interface InventoryItem {
   purchase_date: string | null;
   opened_date: string | null;
   storage_type: StorageType | null;
+  food_kind: FoodKind | null;
+  main_ingredients: string[] | null;
   remaining_ratio: string | null;
   status: string;
+}
+
+// '엄마 반찬'처럼 이름이 애매한 음식의 종류 (서버 FoodKind)
+export type FoodKind = 'KIMCHI' | 'NAMUL' | 'STIR_FRY' | 'BRAISED' | 'SOUP' | 'FRIED' | 'OTHER';
+
+// 말로 한 등록 문장 해석 결과 (저장 전 후보)
+export interface SpokenFood {
+  name: string;
+  expiry_date: string | null;
+  storage_type: StorageType | null;
+}
+
+// 포장 사진 → 이름 후보: foods = 글자 안에 든 아는 재료 이름, candidates = 큰 글자 순 글자
+export interface NameResult {
+  foods: string[];
+  candidates: string[];
+  seconds: number;
 }
 
 export interface Reason {
@@ -137,6 +156,10 @@ export interface RecipeBatch {
 
 export type RecipeEventType = 'EXPANDED' | 'YOUTUBE_OPENED';
 
+// 요리 화면 모드: 임박 재료로 / 냉장고 재료로 / 조금만 사면. shop 정렬: 적게 사는 순 / 싸게 사는 순
+export type RecipeMode = 'urgent' | 'fridge' | 'shop';
+export type ShopSort = 'count' | 'price';
+
 // 식후 불편감 (민감정보, 별도 동의)
 export type SymptomType = 'STOMACH_PAIN' | 'DIARRHEA' | 'VOMITING' | 'NAUSEA' | 'RASH' | 'OTHER';
 
@@ -179,6 +202,8 @@ export interface NewItem {
   expiry_source?: 'MANUAL' | 'OCR';
   opened_date?: string | null;
   storage_type?: StorageType | null;
+  food_kind?: FoodKind | null;
+  main_ingredients?: string[] | null;
 }
 
 export class ApiError extends Error {
@@ -272,6 +297,16 @@ export const api = {
     }),
   eatFirst: (token: string, limit = 3) =>
     request<EatFirstBatch>(`/eat-first?limit=${limit}`, { method: 'POST', token }),
+  parseSpeech: (token: string, text: string) =>
+    request<SpokenFood[]>('/foods/parse-speech', { method: 'POST', token, body: JSON.stringify({ text }) }),
+  readName: (token: string, photo: PhotoInput) => {
+    const form = new FormData();
+    const type = photo.mimeType ?? 'image/jpeg';
+    const name = photo.fileName ?? 'photo.jpg';
+    if (photo.file) form.append('image', photo.file, name);
+    else form.append('image', { uri: photo.uri, name, type } as unknown as Blob);
+    return request<NameResult>('/ocr/name', { method: 'POST', body: form, token });
+  },
   readExpiry: (token: string, photo: PhotoInput) => {
     const form = new FormData();
     const type = photo.mimeType ?? 'image/jpeg';
@@ -292,9 +327,15 @@ export const api = {
       body: JSON.stringify({ item_ids: itemIds, recommendation_id: recommendationId }),
     }),
   // 추천과 함께 카드마다 순위·당시 상태를 서버에 기록한다 (로깅 없는 추천은 내보내지 않는다)
-  suggestRecipes: (token: string, style: string | null = null, limit = 5) =>
+  suggestRecipes: (
+    token: string,
+    style: string | null = null,
+    limit = 5,
+    mode: RecipeMode = 'urgent',
+    sort: ShopSort = 'count',
+  ) =>
     request<RecipeBatch>(
-      `/recipes/suggest?limit=${limit}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
+      `/recipes/suggest?limit=${limit}&mode=${mode}&sort=${sort}${style ? `&style=${encodeURIComponent(style)}` : ''}`,
       { method: 'POST', token },
     ),
   markRecipesShown: (token: string, batchId: string) =>
@@ -314,7 +355,8 @@ export const api = {
     ),
   suggestFoods: (token: string, q: string) =>
     request<FoodNameSuggestion[]>(`/foods/suggest?q=${encodeURIComponent(q)}`, { token }),
-  recipeStyles: (token: string) => request<StyleCount[]>('/recipes/styles', { token }),
+  recipeStyles: (token: string, mode: RecipeMode = 'urgent') =>
+    request<StyleCount[]>(`/recipes/styles?mode=${mode}`, { token }),
   symptomConsent: (token: string) =>
     request<{ enabled: boolean; consented_at: string | null }>('/symptoms/consent', { token }),
   giveSymptomConsent: (token: string) =>

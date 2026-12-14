@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from app.core.enums import UserActionType
+from app.core.enums import FoodKind, UserActionType
 from app.models import InventoryItem, SymptomLog, User, UserAction
 from app.services.eat_first import OPEN_LIFE_DAYS
 from app.services.ingredients import normalize
@@ -72,6 +72,19 @@ SEEK_CARE = (
 def categories_of(name: str) -> list[str]:
     compact = name.replace(" ", "")
     return [cat for cat, (words, _) in CATEGORIES.items() if any(w in compact for w in words)]
+
+
+# 사용자가 고른 반찬 종류 중 조리해서 두고 먹는 것 (김치·절임·기타는 제외)
+COOKED_KINDS = {FoodKind.NAMUL, FoodKind.STIR_FRY, FoodKind.BRAISED, FoodKind.SOUP, FoodKind.FRIED}
+
+
+def item_categories(item: InventoryItem) -> list[str]:
+    """이름 + 사용자가 적은 주재료 + 고른 종류로 판단 ('엄마 반찬' → 주재료 계란이면 계란)."""
+    text = " ".join([item.custom_name, *(item.main_ingredients or [])])
+    found = categories_of(text)
+    if item.food_kind in COOKED_KINDS and "조리해 둔 음식" not in found:
+        found.append("조리해 둔 음식")
+    return [cat for cat in CATEGORIES if cat in found]
 
 
 @dataclass
@@ -175,10 +188,10 @@ def check(db: Session, user: User, log: SymptomLog) -> CheckResult:
             level = min(level, 0)
 
         # 3) 종류 + 종류 반복
-        for cat in categories_of(item.custom_name):
+        for cat in item_categories(item):
             reasons.append(Reason(f"category:{cat}", CATEGORIES[cat][1]))
             level = min(level, 1)
-            same_cat = [e for e in before if cat in categories_of(e.item.custom_name)]
+            same_cat = [e for e in before if cat in item_categories(e.item)]
             cat_hit = sum(_followed_by_symptom(e.at, other_logs) for e in same_cat)
             if cat_hit >= REPEAT_MIN and cat_hit * 2 >= len(same_cat):
                 reasons.append(Reason(f"repeat_category:{cat}",

@@ -15,8 +15,9 @@ import {
   View,
 } from 'react-native';
 
-import { ApiError, FoodNameSuggestion, OcrResult, StorageType, api } from '../api';
+import { ApiError, FoodKind, FoodNameSuggestion, OcrResult, PhotoInput, SpokenFood, StorageType, api } from '../api';
 import { daysFromToday, isValidIsoDate } from '../dates';
+import { listenOnce, speechSupported } from '../speech';
 import { colors, radius, space } from '../theme';
 
 interface Props {
@@ -31,6 +32,19 @@ const EXPIRY_PRESETS: { label: string; offset: number }[] = [
   { label: '3일 뒤', offset: 3 },
   { label: '7일 뒤', offset: 7 },
 ];
+
+// '엄마 반찬'처럼 이름만으로 무엇인지 모르는 음식 → 종류·주재료를 고르게 한다 (요리 추천·배 아파요 판단에 씀)
+const VAGUE_NAME = /반찬|엄마|남은|음식|요리|도시락|집밥|배달|포장/;
+const KIND_OPTIONS: { label: string; value: FoodKind }[] = [
+  { label: '김치·절임', value: 'KIMCHI' },
+  { label: '나물·무침', value: 'NAMUL' },
+  { label: '볶음', value: 'STIR_FRY' },
+  { label: '조림', value: 'BRAISED' },
+  { label: '국·찌개', value: 'SOUP' },
+  { label: '전·튀김', value: 'FRIED' },
+  { label: '기타', value: 'OTHER' },
+];
+const STORAGE_LABEL: Record<StorageType, string> = { FRIDGE: '냉장', FREEZER: '냉동', PANTRY: '실온' };
 
 const STORAGE_OPTIONS: { label: string; value: StorageType }[] = [
   { label: '냉장', value: 'FRIDGE' },
@@ -56,6 +70,16 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
   const [picked, setPicked] = useState<FoodNameSuggestion | null>(null);
   // 늦게 온 자동완성 응답이 최신 입력의 결과를 덮지 않게 요청 번호로 거른다
   const suggestSeq = useRef(0);
+  // 말로 입력 / 사진으로 이름 / 종류·주재료
+  const [listening, setListening] = useState(false);
+  const [spoken, setSpoken] = useState<SpokenFood[]>([]);
+  const [nameChoices, setNameChoices] = useState<string[]>([]);
+  const [nameNote, setNameNote] = useState<string | null>(null);
+  const [readingName, setReadingName] = useState(false);
+  const [showKind, setShowKind] = useState(false);
+  const [kind, setKind] = useState<FoodKind | null>(null);
+  const [ingredientsText, setIngredientsText] = useState('');
+  const nameInput = useRef<TextInput>(null);
 
   useEffect(() => {
     const q = name.trim();
@@ -141,6 +165,93 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
     }
   }
 
+  function applySpoken(f: SpokenFood) {
+    setName(f.name);
+    setPicked(null);
+    if (f.expiry_date) {
+      setExpiry(f.expiry_date);
+      setExpiryText(f.expiry_date);
+      setOcrDate(null);
+    }
+    if (f.storage_type) setStorage(f.storage_type);
+  }
+
+  async function speak() {
+    setError(null);
+    setNameNote(null);
+    if (!speechSupported()) {
+      // 폰 앱: 키보드에 있는 마이크로 말하면 이름칸에 글자가 들어간다
+      setNameNote('키보드의 마이크 버튼을 누르고 "두부 내일까지"처럼 말해 보세요.');
+      nameInput.current?.focus();
+      return;
+    }
+    setListening(true);
+    try {
+      const text = await listenOnce();
+      const foods = await api.parseSpeech(token, text);
+      if (foods.length === 0) setNameNote(`"${text}"에서 음식 이름을 찾지 못했어요.`);
+      else if (foods.length === 1) {
+        applySpoken(foods[0]);
+        setSpoken([]);
+      } else setSpoken(foods);
+    } catch (e) {
+      setNameNote(e instanceof Error ? e.message : '잘 듣지 못했어요.');
+    } finally {
+      setListening(false);
+    }
+  }
+
+  async function saveAllSpoken() {
+    setBusy(true);
+    setError(null);
+    try {
+      for (const f of spoken) {
+        await api.createItem(token, { custom_name: f.name, expiry_date: f.expiry_date, storage_type: f.storage_type });
+      }
+      onDone();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : '저장하지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function pickPhoto(source: 'camera' | 'library'): Promise<PhotoInput | null> {
+    const permission =
+      source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setError(source === 'camera' ? '카메라 권한이 필요해요.' : '사진 접근 권한이 필요해요.');
+      return null;
+    }
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+    const result =
+      source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    if (result.canceled || !result.assets?.[0]) return null;
+    const asset = result.assets[0];
+    return { uri: asset.uri, mimeType: asset.mimeType, fileName: asset.fileName, file: asset.file ?? null };
+  }
+
+  async function readNameFromPhoto() {
+    setError(null);
+    setNameNote(null);
+    // 웹은 사진 선택 창에서 카메라도 고를 수 있다. 폰은 카메라로 바로 찍는다
+    const photo = await pickPhoto(Platform.OS === 'web' ? 'library' : 'camera');
+    if (!photo) return;
+    setReadingName(true);
+    try {
+      const result = await api.readName(token, photo);
+      const choices = [...result.foods, ...result.candidates.filter((c) => !result.foods.includes(c))];
+      setNameChoices(choices);
+      setNameNote(choices.length ? '포장에서 읽은 글자예요. 맞는 이름을 눌러 주세요.' : '이름으로 보이는 글자를 찾지 못했어요. 직접 입력해 주세요.');
+    } catch (e) {
+      setNameNote(e instanceof ApiError ? e.message : '사진을 읽지 못했어요. 직접 입력해 주세요.');
+    } finally {
+      setReadingName(false);
+    }
+  }
+
   async function save() {
     setError(null);
     if (!name.trim()) {
@@ -166,6 +277,11 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         expiry_source: ocrDate !== null && expiryDate === ocrDate ? 'OCR' : 'MANUAL',
         opened_date: openedToday ? daysFromToday(0) : null,
         storage_type: storage,
+        food_kind: kind,
+        main_ingredients: ingredientsText
+          .split(/[,，、\s]+/)
+          .map((t) => t.trim())
+          .filter(Boolean),
       });
       onDone();
     } catch (e) {
@@ -192,6 +308,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         <Text style={styles.label}>이름</Text>
         <TextInput
           style={styles.input}
+          ref={nameInput}
           placeholder="예: 두부, 우유, 엄마 반찬"
           accessibilityLabel="음식 이름"
           autoFocus
@@ -218,6 +335,88 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
             ))}
           </View>
         )}
+
+        <View style={styles.row}>
+          <Option label={listening ? '듣는 중…' : '말로 입력'} selected={listening} onPress={speak} />
+          <Option label="사진으로 이름" selected={false} onPress={readNameFromPhoto} />
+          {!showKind && !VAGUE_NAME.test(name) && (
+            <Option label="종류 정하기" selected={false} onPress={() => setShowKind(true)} />
+          )}
+          {readingName && <ActivityIndicator color={colors.primary} />}
+        </View>
+        {nameNote && (
+          <Text style={styles.ocrNote} accessibilityLiveRegion="polite">
+            {nameNote}
+          </Text>
+        )}
+        {nameChoices.length > 0 && (
+          <View style={styles.row} accessibilityLabel="사진에서 읽은 이름">
+            {nameChoices.map((c) => (
+              <Option
+                key={c}
+                label={c}
+                selected={name === c}
+                onPress={() => {
+                  setName(c);
+                  setPicked(null);
+                }}
+              />
+            ))}
+          </View>
+        )}
+        {spoken.length > 1 && (
+          <View style={styles.moreBox}>
+            <Text style={styles.label}>말한 음식 {spoken.length}개</Text>
+            {spoken.map((f, i) => (
+              <Text key={`${f.name}-${i}`} style={styles.spokenRow}>
+                {f.name}
+                {f.expiry_date ? `, ${f.expiry_date}까지` : ', 기한 모름'}
+                {f.storage_type ? `, ${STORAGE_LABEL[f.storage_type]}` : ''}
+              </Text>
+            ))}
+            <View style={styles.row}>
+              <Option label={`${spoken.length}개 모두 저장`} selected onPress={saveAllSpoken} />
+              <Option label="하나씩 고치기" selected={false} onPress={() => { applySpoken(spoken[0]); setSpoken([]); }} />
+            </View>
+          </View>
+        )}
+
+        {(showKind || VAGUE_NAME.test(name)) && (
+          <View style={styles.moreBox}>
+            <Text style={styles.label}>어떤 음식인가요?</Text>
+            <View style={styles.row}>
+              {KIND_OPTIONS.map((o) => (
+                <Option
+                  key={o.value}
+                  label={o.label}
+                  selected={kind === o.value}
+                  onPress={() => setKind(kind === o.value ? null : o.value)}
+                />
+              ))}
+            </View>
+            <Text style={styles.label}>주재료 (쉼표로 구분)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="예: 멸치, 고추"
+              accessibilityLabel="주재료"
+              value={ingredientsText}
+              onChangeText={setIngredientsText}
+              maxLength={100}
+            />
+          </View>
+        )}
+
+        <Text style={styles.label}>보관</Text>
+        <View style={styles.row}>
+          {STORAGE_OPTIONS.map((o) => (
+            <Option
+              key={o.value}
+              label={o.label}
+              selected={storage === o.value}
+              onPress={() => setStorage(storage === o.value ? null : o.value)}
+            />
+          ))}
+        </View>
 
         <Text style={styles.label}>소비기한</Text>
         <View style={styles.row}>
@@ -301,17 +500,6 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
               <Option label="안 뜯음" selected={!openedToday} onPress={() => setOpenedToday(false)} />
               <Option label="오늘 뜯음" selected={openedToday} onPress={() => setOpenedToday(true)} />
             </View>
-            <Text style={styles.label}>보관</Text>
-            <View style={styles.row}>
-              {STORAGE_OPTIONS.map((o) => (
-                <Option
-                  key={o.value}
-                  label={o.label}
-                  selected={storage === o.value}
-                  onPress={() => setStorage(storage === o.value ? null : o.value)}
-                />
-              ))}
-            </View>
           </View>
         )}
 
@@ -345,6 +533,7 @@ function Option({ label, selected, onPress }: { label: string; selected: boolean
 }
 
 const styles = StyleSheet.create({
+  spokenRow: { fontSize: 14, color: colors.text },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, paddingTop: space.xl + space.md, gap: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
   header: {

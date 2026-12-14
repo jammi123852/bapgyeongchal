@@ -41,6 +41,8 @@ SNAPSHOT_FIELDS = (
     "storage_type",
     "quantity",
     "quantity_unit",
+    "food_kind",
+    "main_ingredients",
     "remaining_ratio",
     "status",
 )

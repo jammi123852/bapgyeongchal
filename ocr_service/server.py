@@ -34,6 +34,7 @@ import numpy as np  # noqa: E402
 from fastapi import FastAPI, File, HTTPException, UploadFile  # noqa: E402
 
 from app.services.expiry_parse import find_dates, pick_expiry  # noqa: E402
+from app.services.name_candidates import OcrLine, name_candidates  # noqa: E402
 from ocr_service.roi import DEFAULT_ONNX, RoiDetector  # noqa: E402
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -174,4 +175,36 @@ async def expiry(image: UploadFile = File(...)) -> dict:
         "stage": stage,
         "roi_boxes": roi_boxes,
         "engine": f"YOLOX-s ROI + PaddleOCR {DET_MODEL} + {REC_MODEL}" if get_detector() else f"PaddleOCR {DET_MODEL} + {REC_MODEL}",
+    }
+
+
+def read_lines_with_size(engine, image: np.ndarray) -> list[OcrLine]:
+    """글자 + 상자 높이 + 점수. PaddleOCR 결과에 상자 정보가 없으면 높이 0 (순서만 유지)."""
+    out: list[OcrLine] = []
+    for page in engine.predict(image):
+        texts = page["rec_texts"]
+        scores = page.get("rec_scores", [1.0] * len(texts))
+        boxes = page.get("rec_boxes")
+        if boxes is None:
+            boxes = [None] * len(texts)
+        for text, score, box in zip(texts, scores, boxes, strict=False):
+            height = float(box[3] - box[1]) if box is not None and len(box) == 4 else 0.0
+            out.append(OcrLine(text=text, height=height, score=float(score)))
+    return out
+
+
+@app.post("/name")
+async def name(image: UploadFile = File(...)) -> dict:
+    """포장 사진 → 음식 이름 후보 (큰 글자 순, 표기 항목 제외). 사진은 저장하지 않는다."""
+    data = await image.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(status_code=413, detail="사진이 너무 커요 (최대 8MB).")
+    picture = decode_image(data)
+    started = time.perf_counter()
+    with _engine_lock:
+        lines = read_lines_with_size(get_engine(), shrink(picture))
+    return {
+        "candidates": name_candidates(lines),
+        "lines": [line.text for line in lines],
+        "seconds": round(time.perf_counter() - started, 2),
     }
