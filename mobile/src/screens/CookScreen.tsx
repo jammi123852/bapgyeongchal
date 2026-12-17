@@ -163,10 +163,19 @@ export function CookScreen({ token, onClose, onUnauthorized }: Props) {
             <Text style={styles.toastText}>{message}</Text>
           </View>
         )}
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && (
+          <View style={styles.errorBox} accessibilityLiveRegion="assertive">
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+            <Pressable accessibilityRole="button" onPress={() => load(mode, sort, style)} style={styles.retry}>
+              <Text style={styles.retryText}>다시 불러오기</Text>
+            </Pressable>
+          </View>
+        )}
 
         {loading ? (
-          <ActivityIndicator style={{ marginVertical: space.xl }} color={colors.primary} />
+          <ActivityIndicator style={{ marginVertical: space.xl }} color={colors.primary} accessibilityLabel="요리 불러오는 중" />
         ) : recipes.length === 0 ? (
           <Text style={styles.empty}>{EMPTY_TEXT[mode]}</Text>
         ) : (
@@ -237,7 +246,18 @@ const styles = StyleSheet.create({
   sortTextOn: { color: colors.primaryText, fontWeight: '600' },
   toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md },
   toastText: { fontSize: font.sm, color: colors.primary },
-  error: { fontSize: font.sm, color: colors.danger },
+  error: { fontSize: font.sm, color: colors.danger, flex: 1 },
+  errorBox: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  retry: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  retryText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
   source: { fontSize: font.xs, color: colors.sub, textAlign: 'center', paddingTop: space.sm },
   empty: { fontSize: font.sm, color: colors.sub, lineHeight: 21, paddingVertical: space.lg },
 });

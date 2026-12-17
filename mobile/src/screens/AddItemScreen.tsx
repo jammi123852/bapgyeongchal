@@ -80,6 +80,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
   const [kind, setKind] = useState<FoodKind | null>(null);
   const [ingredientsText, setIngredientsText] = useState('');
   const nameInput = useRef<TextInput>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
 
   useEffect(() => {
     const q = name.trim();
@@ -205,8 +206,13 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
     setBusy(true);
     setError(null);
     try {
-      for (const f of spoken) {
+      // 하나씩 저장하며 목록에서 뺀다: 중간에 실패해도 다시 누르면 남은 것만 저장된다 (중복 방지)
+      let left = [...spoken];
+      while (left.length > 0) {
+        const f = left[0];
         await api.createItem(token, { custom_name: f.name, expiry_date: f.expiry_date, storage_type: f.storage_type });
+        left = left.slice(1);
+        setSpoken(left);
       }
       onDone();
     } catch (e) {
@@ -256,6 +262,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
     setError(null);
     if (!name.trim()) {
       setError('이름을 입력해 주세요.');
+      nameInput.current?.focus();
       return;
     }
     let expiryDate: string | null = expiry;
@@ -298,12 +305,26 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => (name.trim() || expiryText.trim() || spoken.length > 0) && !confirmClose ? setConfirmClose(true) : onCancel()}
+            hitSlop={12}
+          >
             <Text style={styles.cancel}>닫기</Text>
           </Pressable>
           <Text style={styles.title}>음식 추가</Text>
           <View style={{ width: 40 }} />
         </View>
+
+        {confirmClose && (
+          <View style={styles.moreBox} accessibilityLiveRegion="polite">
+            <Text style={styles.spokenRow}>입력한 내용이 저장되지 않아요. 닫을까요?</Text>
+            <View style={styles.row}>
+              <Option label="닫기" selected onPress={onCancel} />
+              <Option label="계속 입력" selected={false} onPress={() => setConfirmClose(false)} />
+            </View>
+          </View>
+        )}
 
         <Text style={styles.label}>이름</Text>
         <TextInput
@@ -342,7 +363,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
           {!showKind && !VAGUE_NAME.test(name) && (
             <Option label="종류 정하기" selected={false} onPress={() => setShowKind(true)} />
           )}
-          {readingName && <ActivityIndicator color={colors.primary} />}
+          {readingName && <ActivityIndicator color={colors.primary} accessibilityLabel="사진 읽는 중" />}
         </View>
         {nameNote && (
           <Text style={styles.ocrNote} accessibilityLiveRegion="polite">
@@ -453,7 +474,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         <View style={styles.row}>
           <Option label="사진 찍어 읽기" selected={false} onPress={() => readFromPhoto('camera')} />
           <Option label="앨범에서 읽기" selected={false} onPress={() => readFromPhoto('library')} />
-          {reading && <ActivityIndicator color={colors.primary} />}
+          {reading && <ActivityIndicator color={colors.primary} accessibilityLabel="사진 읽는 중" />}
         </View>
         {ocrNote && (
           <Text style={styles.ocrNote} accessibilityLiveRegion="polite">
@@ -503,7 +524,11 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
           </View>
         )}
 
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && (
+          <Text style={styles.error} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+            {error}
+          </Text>
+        )}
 
         <Pressable
           accessibilityRole="button"
@@ -557,7 +582,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   option: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: space.md,
     justifyContent: 'center',
     borderRadius: radius.sm,
@@ -570,7 +595,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: space.md,
     borderRadius: 999,
     borderWidth: 1,

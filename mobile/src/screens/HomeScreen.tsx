@@ -136,7 +136,9 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
         )}
         {error && (
           <View style={styles.errorBox}>
-            <Text style={styles.error}>{error}</Text>
+            <Text style={styles.error} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+              {error}
+            </Text>
             <Pressable accessibilityRole="button" onPress={load} style={styles.retry}>
               <Text style={styles.retryText}>다시 불러오기</Text>
             </Pressable>
@@ -144,7 +146,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
         )}
 
         {loading ? (
-          <ActivityIndicator style={{ marginVertical: space.xl }} color={colors.primary} />
+          <ActivityIndicator style={{ marginVertical: space.xl }} color={colors.primary} accessibilityLabel="냉장고 불러오는 중" />
         ) : items.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>냉장고가 비어 있어요</Text>

@@ -1,6 +1,6 @@
 // 임박 재료 요리 카드: 냉장고에서 쓰는 재료(임박 표시) + 더 필요한 재료. 누르면 조리 순서 + 유튜브 영상 링크(조회수 순 검색)
 // + '이 요리 했어요' (쓴 재료를 골라 한 번에 '다 먹음' 기록).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RecipeEventType, RecipeSuggestion } from '../api';
@@ -38,6 +38,12 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
   const [confirming, setConfirming] = useState(false);
   // 기본은 카드의 냉장고 재료 전부. 조금만 쓴 재료는 빼고 기록할 수 있다.
   const [picked, setPicked] = useState<string[]>(recipe.uses.map((u) => u.item_id));
+  // 같은 요리가 다시 와도(요리했어요 뒤 재조회) 냉장고 재료가 바뀌었으면 고른 재료를 새로 맞춘다
+  const usesKey = recipe.uses.map((u) => u.item_id).join(',');
+  useEffect(() => {
+    setPicked(usesKey ? usesKey.split(',') : []);
+    setConfirming(false);
+  }, [usesKey]);
   const thumb =
     recipe.image_url ?? (recipe.video_id ? `https://i.ytimg.com/vi/${recipe.video_id}/hqdefault.jpg` : null);
   const uses = recipe.uses
@@ -239,7 +245,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   chipOn: { borderColor: colors.primary, backgroundColor: colors.soft },
   chipText: { fontSize: font.sm, color: colors.sub },
