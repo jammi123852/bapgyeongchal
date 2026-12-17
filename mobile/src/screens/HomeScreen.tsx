@@ -103,7 +103,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   return (
     <View style={styles.screen}>
       <View style={styles.topBar}>
-        <Text style={styles.brand}>SoloSafe</Text>
+        <Text style={styles.brand}>밥경찰</Text>
         <View style={styles.topLinks}>
           <Pressable accessibilityRole="button" onPress={onSymptom} hitSlop={12}>
             <Text style={styles.topLink}>배 아파요</Text>

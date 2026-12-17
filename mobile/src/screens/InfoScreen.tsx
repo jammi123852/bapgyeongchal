@@ -261,7 +261,7 @@ export function InfoScreen({ token, onClose, onRecovered }: Props) {
             )}
           </View>
         ))}
-        <Text style={styles.version}>SoloSafe v0.1</Text>
+        <Text style={styles.version}>밥경찰 v0.1</Text>
       </ScrollView>
     </View>
   );
