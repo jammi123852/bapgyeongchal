@@ -9,12 +9,13 @@ import { AddItemScreen } from './src/screens/AddItemScreen';
 import { CookScreen } from './src/screens/CookScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { InfoScreen } from './src/screens/InfoScreen';
+import { MealScreen } from './src/screens/MealScreen';
 import { StatsScreen } from './src/screens/StatsScreen';
 import { SymptomScreen } from './src/screens/SymptomScreen';
 import { colors, radius, space } from './src/theme';
 import { clearToken, getOrCreateDeviceKey, loadToken, saveToken } from './src/tokenStore';
 
-type Screen = 'home' | 'add' | 'info' | 'stats' | 'symptom' | 'cook';
+type Screen = 'home' | 'add' | 'info' | 'stats' | 'symptom' | 'cook' | 'meal';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -81,7 +82,16 @@ export default function App() {
       />
     );
   } else if (screen === 'symptom') {
-    content = <SymptomScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
+    content = (
+      <SymptomScreen
+        token={token}
+        onClose={() => setScreen('home')}
+        onUnauthorized={reconnect}
+        onMeal={() => setScreen('meal')}
+      />
+    );
+  } else if (screen === 'meal') {
+    content = <MealScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'stats') {
     content = <StatsScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'info') {
@@ -118,6 +128,7 @@ export default function App() {
         onInfo={() => setScreen('info')}
         onStats={() => setScreen('stats')}
         onSymptom={() => setScreen('symptom')}
+        onMeal={() => setScreen('meal')}
         onUnauthorized={reconnect}
       />
     );

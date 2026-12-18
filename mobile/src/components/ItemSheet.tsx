@@ -1,7 +1,7 @@
 // 냉장고 칸의 재료를 누르면 아래에서 올라오는 시트: 이름·기한·남은 양 + 원탭 처리(먹음 / 일부 / 버림 / 기한 지남).
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { ActionType, InventoryItem } from '../api';
+import type { ActionType, FoodWarning, InventoryItem } from '../api';
 import { daysLeft } from '../dates';
 import { colors, font, radius, space } from '../theme';
 import { ActionButtons } from './ActionButtons';
@@ -21,6 +21,7 @@ const KIND_LABEL: Record<string, string> = {
 interface Props {
   item: InventoryItem | null;
   busy: boolean;
+  warnings?: FoodWarning[]; // 먹기 전 경고 (알레르기·반복된 특징·회복 중)
   onClose: () => void;
   onAction: (item: InventoryItem, action: ActionType, ratio?: string) => void;
 }
@@ -36,7 +37,7 @@ export function DayTag({ expiry }: { expiry: string | null }) {
   );
 }
 
-export function ItemSheet({ item, busy, onClose, onAction }: Props) {
+export function ItemSheet({ item, busy, warnings = [], onClose, onAction }: Props) {
   return (
     <Modal visible={item !== null} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
@@ -58,6 +59,15 @@ export function ItemSheet({ item, busy, onClose, onAction }: Props) {
               .filter(Boolean)
               .join(', ')}
           </Text>
+          {warnings.length > 0 && (
+            <View style={styles.warnBox} accessibilityLiveRegion="polite">
+              {warnings.map((w) => (
+                <Text key={w.code} style={styles.warnText}>
+                  {w.text}
+                </Text>
+              ))}
+            </View>
+          )}
           <ActionButtons
             itemName={item.custom_name}
             currentRatio={item.remaining_ratio}
@@ -102,6 +112,8 @@ const styles = StyleSheet.create({
   },
   tagPlain: { paddingHorizontal: 0, fontSize: font.sm },
   noDate: { fontSize: font.sm, color: colors.sub },
+  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs },
+  warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
   meta: { fontSize: font.sm, color: colors.sub },
   close: { alignSelf: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg, minHeight: 44, justifyContent: 'center' },
   closeText: { fontSize: font.sm, color: colors.sub },

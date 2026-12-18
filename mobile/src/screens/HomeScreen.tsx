@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { ActionButtons } from '../components/ActionButtons';
 import { FridgeView } from '../components/FridgeView';
 import { DayTag, ItemSheet } from '../components/ItemSheet';
-import { ActionType, ApiError, EatFirstBatch, InventoryItem, api } from '../api';
+import { ActionType, ApiError, EatFirstBatch, FoodWarning, InventoryItem, api } from '../api';
 import { daysLeft } from '../dates';
 import { rescheduleReminders } from '../reminders';
 import { colors, font, radius, shadow, space } from '../theme';
@@ -25,6 +25,7 @@ interface Props {
   onInfo: () => void;
   onStats: () => void;
   onSymptom: () => void;
+  onMeal: () => void;
   onUnauthorized: () => void;
 }
 
@@ -35,12 +36,27 @@ const ACTION_DONE_TEXT: Record<ActionType, string> = {
   MARKED_EXPIRED: '기한 지남으로 기록했어요',
 };
 
-export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, onUnauthorized }: Props) {
+export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, onMeal, onUnauthorized }: Props) {
   const [batch, setBatch] = useState<EatFirstBatch | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   // 시트로 연 재료. 오늘 먼저 먹을 것에서 열었으면 그 추천 id 도 같이 기록한다 (귀속)
   const [picked, setPicked] = useState<{ item: InventoryItem; recommendationId?: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [sheetWarnings, setSheetWarnings] = useState<FoodWarning[]>([]);
+
+  // 시트를 열면 먹기 전 경고를 확인한다 (실패해도 시트는 그대로)
+  useEffect(() => {
+    setSheetWarnings([]);
+    if (!picked) return;
+    let alive = true;
+    api
+      .foodWarnings(token, picked.item.custom_name, picked.item.main_ingredients ?? [])
+      .then((w) => alive && setSheetWarnings(w))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [picked, token]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -105,6 +121,9 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
       <View style={styles.topBar}>
         <Text style={styles.brand}>밥경찰</Text>
         <View style={styles.topLinks}>
+          <Pressable accessibilityRole="button" onPress={onMeal} hitSlop={12}>
+            <Text style={styles.topLink}>먹은 것</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={onSymptom} hitSlop={12}>
             <Text style={styles.topLink}>배 아파요</Text>
           </Pressable>
@@ -243,6 +262,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
       <ItemSheet
         item={picked?.item ?? null}
         busy={picked !== null && busyId === picked.item.id}
+        warnings={sheetWarnings}
         onClose={() => setPicked(null)}
         onAction={(item, action, ratio) => act(item, action, ratio, picked?.recommendationId)}
       />

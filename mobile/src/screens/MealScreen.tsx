@@ -1,0 +1,339 @@
+// 먹은 것 기록: 냉장고 밖에서 먹은 음식(외식·배달·직접 조리). 이름을 적으면 먹기 전 경고를 바로 보여준다.
+// 배 아파요 분석이 냉장고 '다 먹음' 기록과 함께 이 기록도 본다 (밥경찰 기능, 2026-10-02).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { ApiError, DiningType, FoodWarning, Meal, MealFeature, api } from '../api';
+import { colors, font, radius, space } from '../theme';
+
+interface Props {
+  token: string;
+  onClose: () => void;
+  onUnauthorized: () => void;
+}
+
+const WHEN = [
+  { hours: 0, label: '지금' },
+  { hours: 1, label: '1시간 전' },
+  { hours: 3, label: '3시간 전' },
+  { hours: 6, label: '6시간 전' },
+  { hours: 12, label: '12시간 전' },
+  { hours: 24, label: '어제' },
+];
+const DINING: { value: DiningType; label: string }[] = [
+  { value: 'DINING_OUT', label: '외식·배달' },
+  { value: 'DIRECT_COOK', label: '직접 만듦' },
+  { value: 'UNKNOWN', label: '모름' },
+];
+const FEATURES: { value: MealFeature; label: string }[] = [
+  { value: 'SPICY', label: '매웠음' },
+  { value: 'OILY', label: '기름졌음' },
+  { value: 'RAW', label: '날것' },
+  { value: 'UNDERCOOKED', label: '덜 익은 듯' },
+  { value: 'LONG_STORED', label: '오래 둔 음식' },
+  { value: 'DOUBTFUL', label: '상태가 애매' },
+];
+const DINING_LABEL = Object.fromEntries(DINING.map((d) => [d.value, d.label])) as Record<DiningType, string>;
+
+function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      aria-selected={on}
+      onPress={onPress}
+      style={[styles.chip, on && styles.chipOn]}
+    >
+      <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function when(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export function MealScreen({ token, onClose, onUnauthorized }: Props) {
+  const [name, setName] = useState('');
+  const [hoursAgo, setHoursAgo] = useState(0);
+  const [dining, setDining] = useState<DiningType>('UNKNOWN');
+  const [features, setFeatures] = useState<MealFeature[]>([]);
+  const [ingredients, setIngredients] = useState('');
+  const [warnings, setWarnings] = useState<FoodWarning[]>([]);
+  const [meals, setMeals] = useState<Meal[]>([]);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const seq = useRef(0);
+
+  const fail = useCallback(
+    (e: unknown) => {
+      if (e instanceof ApiError && e.status === 401) onUnauthorized();
+      else setError(e instanceof ApiError ? e.message : '잠시 후 다시 시도해 주세요.');
+    },
+    [onUnauthorized],
+  );
+
+  const loadMeals = useCallback(() => {
+    api.listMeals(token).then(setMeals).catch(fail);
+  }, [token, fail]);
+
+  useEffect(loadMeals, [loadMeals]);
+
+  const ingredientList = ingredients
+    .split(/[,，、\s]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  // 먹기 전 경고: 이름·주재료가 바뀌면 잠깐 뒤 확인 (늦게 온 응답은 무시)
+  useEffect(() => {
+    const id = ++seq.current;
+    const q = name.trim();
+    if (!q) {
+      setWarnings([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api
+        .foodWarnings(token, q, ingredientList)
+        .then((w) => {
+          if (id === seq.current) setWarnings(w);
+        })
+        .catch(() => undefined);
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, ingredients, token]);
+
+  async function save() {
+    setError(null);
+    if (!name.trim()) {
+      setError('먹은 음식 이름을 입력해 주세요.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await api.createMeal(token, {
+        name: name.trim(),
+        hours_ago: hoursAgo,
+        dining_type: dining,
+        features,
+        main_ingredients: ingredientList.length ? ingredientList : null,
+      });
+      setSaved(`${result.meal.name}을(를) 기록했어요`);
+      setName('');
+      setIngredients('');
+      setFeatures([]);
+      setHoursAgo(0);
+      setDining('UNKNOWN');
+      loadMeals();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(meal: Meal) {
+    try {
+      await api.deleteMeal(token, meal.id);
+      loadMeals();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <View style={styles.topBar}>
+        <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
+          <Text style={styles.close}>닫기</Text>
+        </Pressable>
+        <Text style={styles.title} accessibilityRole="header">
+          먹은 것 기록
+        </Text>
+        <View style={{ width: 44 }} />
+      </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.help}>냉장고 밖에서 먹은 음식(외식·배달·직접 만든 음식)을 남기면 배 아플 때 함께 살펴봐요.</Text>
+        {saved && (
+          <View style={styles.toast} accessibilityLiveRegion="polite">
+            <Text style={styles.toastText}>{saved}</Text>
+          </View>
+        )}
+
+        <Text style={styles.label}>무엇을 먹었나요?</Text>
+        <TextInput
+          value={name}
+          onChangeText={(t) => {
+            setName(t);
+            setSaved(null);
+          }}
+          placeholder="예: 닭갈비, 김치찌개, 연어초밥"
+          accessibilityLabel="먹은 음식 이름"
+          autoCorrect={false}
+          maxLength={60}
+          style={styles.input}
+        />
+        {warnings.length > 0 && (
+          <View style={styles.warnBox} accessibilityLiveRegion="polite">
+            {warnings.map((w) => (
+              <Text key={w.code} style={styles.warnText}>
+                {w.text}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        <Text style={styles.label}>언제</Text>
+        <View style={styles.chips}>
+          {WHEN.map((w) => (
+            <Chip key={w.hours} label={w.label} on={hoursAgo === w.hours} onPress={() => setHoursAgo(w.hours)} />
+          ))}
+        </View>
+
+        <Text style={styles.label}>어디서</Text>
+        <View style={styles.chips}>
+          {DINING.map((d) => (
+            <Chip key={d.value} label={d.label} on={dining === d.value} onPress={() => setDining(d.value)} />
+          ))}
+        </View>
+
+        <Text style={styles.label}>특징 (해당하면 고르세요)</Text>
+        <View style={styles.chips}>
+          {FEATURES.map((f) => {
+            const on = features.includes(f.value);
+            return (
+              <Chip
+                key={f.value}
+                label={f.label}
+                on={on}
+                onPress={() => setFeatures(on ? features.filter((x) => x !== f.value) : [...features, f.value])}
+              />
+            );
+          })}
+        </View>
+
+        <Text style={styles.label}>주재료 (쉼표로 구분, 선택)</Text>
+        <TextInput
+          value={ingredients}
+          onChangeText={setIngredients}
+          placeholder="예: 닭고기, 양배추"
+          accessibilityLabel="주재료"
+          autoCorrect={false}
+          maxLength={100}
+          style={styles.input}
+        />
+
+        {error && (
+          <Text style={styles.error} accessibilityLiveRegion="assertive" accessibilityRole="alert">
+            {error}
+          </Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={save}
+          style={({ pressed }) => [styles.save, (pressed || busy) && { opacity: 0.7 }]}
+        >
+          {busy ? <ActivityIndicator color={colors.primaryText} accessibilityLabel="저장 중" /> : <Text style={styles.saveText}>기록하기</Text>}
+        </Pressable>
+
+        {meals.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>최근 7일 기록</Text>
+            {meals.map((m) => (
+              <View key={m.id} style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.mealName}>{m.name}</Text>
+                  <Text style={styles.meta}>
+                    {when(m.eaten_at)}, {DINING_LABEL[m.dining_type]}
+                    {m.features.length ? `, ${m.features.map((f) => FEATURES.find((x) => x.value === f)?.label).join('·')}` : ''}
+                  </Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${m.name} 기록 지우기`} onPress={() => remove(m)} style={styles.del}>
+                  <Text style={styles.delText}>지우기</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
+        <View style={{ height: space.xxl }} />
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: space.lg,
+    paddingTop: space.xl + space.md,
+    paddingBottom: space.md,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+  },
+  closeButton: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  close: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  title: { fontSize: font.lg, fontWeight: '700', color: colors.text },
+  content: { paddingHorizontal: space.lg, gap: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  help: { fontSize: font.sm, color: colors.sub, lineHeight: 20 },
+  label: { fontSize: font.sm, fontWeight: '600', color: colors.sub, marginTop: space.sm },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    fontSize: font.base,
+    color: colors.text,
+    backgroundColor: colors.surface,
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 999,
+    paddingHorizontal: space.md,
+    backgroundColor: colors.surface,
+  },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  chipText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  chipTextOn: { color: colors.primaryText },
+  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs },
+  warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
+  error: { fontSize: font.sm, color: colors.danger },
+  save: {
+    marginTop: space.md,
+    minHeight: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveText: { color: colors.primaryText, fontSize: font.base, fontWeight: '700' },
+  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md },
+  toastText: { fontSize: font.sm, color: colors.primary },
+  card: {
+    marginTop: space.lg,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: space.lg,
+    gap: space.md,
+  },
+  cardTitle: { fontSize: font.base, fontWeight: '700', color: colors.text },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  mealName: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  meta: { fontSize: font.xs, color: colors.sub, marginTop: 2 },
+  del: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
+  delText: { fontSize: font.sm, color: colors.sub },
+});

@@ -18,6 +18,7 @@ from app.api.deps import get_current_user
 from app.core.enums import SymptomType
 from app.db.session import get_db
 from app.models import SymptomLog, User
+from app.services.risk_profile import profile
 from app.services.symptom_check import CheckResult, check
 
 router = APIRouter(prefix="/symptoms", tags=["symptoms"])
@@ -48,20 +49,33 @@ class ReasonOut(BaseModel):
 
 class SuspectOut(BaseModel):
     item_id: uuid.UUID
+    source: str  # fridge 냉장고 재료 / meal 먹은 것 기록
+    rank: int  # 1~3 = 원인 후보 TOP3
     name: str
     last_eaten_at: datetime
     hours_before: int
     times_eaten: int
     level: str  # 높음 / 보통 / 낮음 (확인해 볼 순서, 원인 판정 아님)
     reasons: list[ReasonOut]
+    dining_type: str | None
+    advice: str | None  # 직접 조리: 남은 재료 확인 / 외식: 가게 조리·보관
+    notes: list[str]  # 알아두기 (식중독 가능성 설명)
 
 
 class CheckOut(BaseModel):
     symptom: SymptomOut
     window_start: datetime
     suspects: list[SuspectOut]
+    care_day: int  # 증상 시작 후 며칠째
+    care: list[str]  # 일자별 행동 안내 (진단 아님)
     notice: str
     seek_care: str
+
+
+class ProfileItemOut(BaseModel):
+    label: str
+    count: int
+    total: int
 
 
 def _require_consent(user: User) -> None:
@@ -85,10 +99,13 @@ def _check_out(log: SymptomLog, result: CheckResult) -> CheckOut:
     return CheckOut(
         symptom=_out(log),
         window_start=result.window_start,
-        suspects=[SuspectOut(item_id=s.item_id, name=s.name, last_eaten_at=s.last_eaten_at,
-                             hours_before=s.hours_before, times_eaten=s.times_eaten, level=s.level,
-                             reasons=[ReasonOut(code=r.code, text=r.text) for r in s.reasons])
+        suspects=[SuspectOut(item_id=s.item_id, source=s.source, rank=s.rank, name=s.name,
+                             last_eaten_at=s.last_eaten_at, hours_before=s.hours_before, times_eaten=s.times_eaten,
+                             level=s.level, reasons=[ReasonOut(code=r.code, text=r.text) for r in s.reasons],
+                             dining_type=s.dining_type, advice=s.advice, notes=s.notes)
                   for s in result.suspects],
+        care_day=result.care_day,
+        care=result.care,
         notice=result.notice,
         seek_care=result.seek_care,
     )
@@ -139,6 +156,13 @@ def list_logs(user: User = Depends(get_current_user), db: Session = Depends(get_
     logs = db.scalars(sa.select(SymptomLog).where(SymptomLog.user_id == user.id)
                       .order_by(SymptomLog.occurred_at.desc()).limit(30))
     return [_out(log) for log in logs]
+
+
+@router.get("/profile", response_model=list[ProfileItemOut])
+def risk_profile(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[ProfileItemOut]:
+    """지난 불편감 기록들에서 원인 후보 TOP3 에 반복해서 오른 특징 (진단 아님)."""
+    _require_consent(user)
+    return [ProfileItemOut(label=p.label, count=p.count, total=p.total) for p in profile(db, user)]
 
 
 @router.get("/{symptom_id}/check", response_model=CheckOut)

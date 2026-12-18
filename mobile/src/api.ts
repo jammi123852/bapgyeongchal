@@ -161,7 +161,15 @@ export type RecipeMode = 'urgent' | 'fridge' | 'shop';
 export type ShopSort = 'count' | 'price';
 
 // 식후 불편감 (민감정보, 별도 동의)
-export type SymptomType = 'STOMACH_PAIN' | 'DIARRHEA' | 'VOMITING' | 'NAUSEA' | 'RASH' | 'OTHER';
+export type SymptomType =
+  | 'STOMACH_PAIN'
+  | 'DIARRHEA'
+  | 'VOMITING'
+  | 'NAUSEA'
+  | 'RASH'
+  | 'HEARTBURN'
+  | 'FEVER'
+  | 'OTHER';
 
 export interface SymptomLog {
   id: string;
@@ -172,18 +180,49 @@ export interface SymptomLog {
 
 export interface SymptomSuspect {
   item_id: string;
+  source: 'fridge' | 'meal'; // 냉장고 재료 / 먹은 것 기록
+  rank: number; // 1~3 = 원인 후보 TOP3
   name: string;
   last_eaten_at: string;
   hours_before: number;
   times_eaten: number;
   level: '높음' | '보통' | '낮음'; // 확인해 볼 순서 (원인 판정 아님)
   reasons: { code: string; text: string }[];
+  dining_type: DiningType | null;
+  advice: string | null; // 직접 조리: 남은 재료 확인 / 외식: 가게 조리·보관
+  notes: string[]; // 알아두기 (식중독 가능성 설명)
+}
+
+// 먹은 것 기록 (냉장고 밖 식사)
+export type DiningType = 'DIRECT_COOK' | 'DINING_OUT' | 'UNKNOWN';
+export type MealFeature = 'SPICY' | 'OILY' | 'UNDERCOOKED' | 'LONG_STORED' | 'DOUBTFUL' | 'RAW';
+
+export interface Meal {
+  id: string;
+  name: string;
+  eaten_at: string;
+  dining_type: DiningType;
+  features: MealFeature[];
+  main_ingredients: string[] | null;
+}
+
+export interface FoodWarning {
+  code: string;
+  text: string;
+}
+
+export interface ProfileItem {
+  label: string;
+  count: number;
+  total: number;
 }
 
 export interface SymptomCheck {
   symptom: SymptomLog;
   window_start: string;
   suspects: SymptomSuspect[];
+  care_day: number; // 증상 시작 후 며칠째
+  care: string[]; // 일자별 행동 안내
   notice: string; // 진단 아님 안내 (고정 문구)
   seek_care: string; // 바로 병원에 가야 하는 경우 (고정 문구)
 }
@@ -372,6 +411,22 @@ export const api = {
   listSymptoms: (token: string) => request<SymptomLog[]>('/symptoms', { token }),
   checkSymptom: (token: string, id: string) => request<SymptomCheck>(`/symptoms/${id}/check`, { token }),
   deleteSymptom: (token: string, id: string) => request<void>(`/symptoms/${id}`, { method: 'DELETE', token }),
+  symptomProfile: (token: string) => request<ProfileItem[]>('/symptoms/profile', { token }),
+  createMeal: (
+    token: string,
+    meal: { name: string; hours_ago: number; dining_type: DiningType; features: MealFeature[]; main_ingredients: string[] | null },
+  ) => request<{ meal: Meal; warnings: FoodWarning[] }>('/meals', { method: 'POST', token, body: JSON.stringify(meal) }),
+  listMeals: (token: string, days = 7) => request<Meal[]>(`/meals?days=${days}`, { token }),
+  deleteMeal: (token: string, id: string) => request<void>(`/meals/${id}`, { method: 'DELETE', token }),
+  foodWarnings: (token: string, name: string, ingredients: string[] = []) =>
+    request<FoodWarning[]>(
+      `/foods/warnings?name=${encodeURIComponent(name)}&ingredients=${encodeURIComponent(ingredients.join(','))}`,
+      { token },
+    ),
+  allergenOptions: () => request<{ code: string; label: string }[]>('/allergens/options', {}),
+  myAllergens: (token: string) => request<{ allergens: string[] }>('/me/allergens', { token }),
+  setAllergens: (token: string, allergens: string[]) =>
+    request<{ allergens: string[] }>('/me/allergens', { method: 'PUT', token, body: JSON.stringify({ allergens }) }),
   markShown: (token: string, batchId: string) =>
     request<void>(`/eat-first/${batchId}/shown`, { method: 'POST', token }),
 };

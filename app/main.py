@@ -18,6 +18,7 @@ from app.api.routes import eat_first as eat_first_routes
 from app.api.routes import foods as food_routes
 from app.api.routes import health as health_routes
 from app.api.routes import inventory as inventory_routes
+from app.api.routes import meals as meal_routes
 from app.api.routes import ocr as ocr_routes
 from app.api.routes import recipes as recipe_routes
 from app.api.routes import reminders as reminder_routes
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(stats_routes.router)
     app.include_router(reminder_routes.router)
     app.include_router(symptom_routes.router)
+    app.include_router(meal_routes.router)
     return app
 
 

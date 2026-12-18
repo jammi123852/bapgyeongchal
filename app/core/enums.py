@@ -120,6 +120,8 @@ class SymptomType(str, Enum):
     VOMITING = "VOMITING"  # 구토
     NAUSEA = "NAUSEA"  # 메스꺼움
     RASH = "RASH"  # 두드러기·가려움
+    HEARTBURN = "HEARTBURN"  # 속쓰림 (2026-10-02 밥경찰 기능)
+    FEVER = "FEVER"  # 발열
     OTHER = "OTHER"  # 기타
 
 
@@ -133,3 +135,22 @@ class FoodKind(str, Enum):
     SOUP = "SOUP"  # 국·찌개
     FRIED = "FRIED"  # 전·튀김
     OTHER = "OTHER"  # 기타
+
+
+class DiningType(str, Enum):
+    """먹은 음식 기록: 직접 조리 / 외식·배달 / 모름 (밥경찰 Food Feature Log)."""
+
+    DIRECT_COOK = "DIRECT_COOK"
+    DINING_OUT = "DINING_OUT"
+    UNKNOWN = "UNKNOWN"
+
+
+class MealFeature(str, Enum):
+    """먹은 음식의 특징 (사용자가 체크, 선택 입력)."""
+
+    SPICY = "SPICY"  # 매움
+    OILY = "OILY"  # 기름짐
+    UNDERCOOKED = "UNDERCOOKED"  # 덜 익은 것 같았음
+    LONG_STORED = "LONG_STORED"  # 오래 보관했던 음식
+    DOUBTFUL = "DOUBTFUL"  # 상했는지 애매했음
+    RAW = "RAW"  # 날것 (회·육회 등)

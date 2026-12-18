@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ApiError, SymptomCheck, SymptomLog, SymptomType, api } from '../api';
+import { ApiError, ProfileItem, SymptomCheck, SymptomLog, SymptomType, api } from '../api';
 import { colors, radius, space } from '../theme';
 
 interface Props {
   token: string;
   onClose: () => void;
   onUnauthorized: () => void;
+  onMeal: () => void; // 먹은 것 기록 화면
 }
 
 const SYMPTOMS: { value: SymptomType; label: string }[] = [
@@ -18,6 +19,8 @@ const SYMPTOMS: { value: SymptomType; label: string }[] = [
   { value: 'VOMITING', label: '구토' },
   { value: 'NAUSEA', label: '메스꺼움' },
   { value: 'RASH', label: '두드러기·가려움' },
+  { value: 'HEARTBURN', label: '속쓰림' },
+  { value: 'FEVER', label: '발열' },
   { value: 'OTHER', label: '기타' },
 ];
 const SYMPTOM_LABEL = Object.fromEntries(SYMPTOMS.map((s) => [s.value, s.label])) as Record<SymptomType, string>;
@@ -60,13 +63,18 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-export function SymptomScreen({ token, onClose, onUnauthorized }: Props) {
+export function SymptomScreen({ token, onClose, onUnauthorized, onMeal }: Props) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [picked, setPicked] = useState<SymptomType[]>([]);
   const [hoursAgo, setHoursAgo] = useState(0);
   const [severity, setSeverity] = useState(2);
   const [result, setResult] = useState<SymptomCheck | null>(null);
   const [history, setHistory] = useState<SymptomLog[]>([]);
+  // 내 기록에서 반복된 특징 / 알레르기 설정
+  const [profileItems, setProfileItems] = useState<ProfileItem[]>([]);
+  const [allergenOptions, setAllergenOptions] = useState<{ code: string; label: string }[]>([]);
+  const [allergens, setAllergens] = useState<string[]>([]);
+  const [showAllergy, setShowAllergy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +89,23 @@ export function SymptomScreen({ token, onClose, onUnauthorized }: Props) {
 
   const loadHistory = useCallback(() => {
     api.listSymptoms(token).then(setHistory).catch(() => setHistory([]));
+    api.symptomProfile(token).then(setProfileItems).catch(() => setProfileItems([]));
   }, [token]);
+
+  useEffect(() => {
+    api.allergenOptions().then(setAllergenOptions).catch(() => undefined);
+    api.myAllergens(token).then((a) => setAllergens(a.allergens)).catch(() => undefined);
+  }, [token]);
+
+  async function toggleAllergen(code: string) {
+    const next = allergens.includes(code) ? allergens.filter((c) => c !== code) : [...allergens, code];
+    setAllergens(next);
+    try {
+      setAllergens((await api.setAllergens(token, next)).allergens);
+    } catch (e) {
+      fail(e);
+    }
+  }
 
   useEffect(() => {
     api
@@ -181,16 +205,17 @@ export function SymptomScreen({ token, onClose, onUnauthorized }: Props) {
       <>
         {result && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>확인해 볼 만한 음식</Text>
+            <Text style={styles.cardTitle}>원인 후보</Text>
             <Text style={styles.note}>
-              {when(result.window_start)} ~ {when(result.symptom.occurred_at)} 사이에 먹은 음식 · 위에 있을수록 먼저 확인해 보세요
+              {when(result.window_start)}부터 {when(result.symptom.occurred_at)}까지 먹은 음식이에요. 위에 있을수록 먼저 확인해 보세요
             </Text>
             {result.suspects.length === 0 ? (
-              <Text style={styles.body}>이 기간에 '다 먹음'·'일부 먹음'으로 기록한 음식이 없어요.</Text>
+              <Text style={styles.body}>이 기간에 기록한 음식이 없어요. 냉장고 밖에서 먹은 음식은 "먹은 것 기록"에 남겨 주세요.</Text>
             ) : (
               result.suspects.map((s) => (
                 <View key={s.item_id} style={styles.suspect}>
                   <View style={styles.suspectHead}>
+                    {s.rank <= 3 && <Text style={styles.rank}>{s.rank}</Text>}
                     <Text style={styles.suspectName}>{s.name}</Text>
                     <View style={[styles.badge, { backgroundColor: LEVEL_STYLE[s.level].bg }]}>
                       <Text style={[styles.badgeText, { color: LEVEL_STYLE[s.level].fg }]}>확인 {s.level}</Text>
@@ -198,16 +223,32 @@ export function SymptomScreen({ token, onClose, onUnauthorized }: Props) {
                   </View>
                   <Text style={styles.note}>
                     {s.hours_before === 0 ? '1시간 안에 먹음' : `${s.hours_before}시간 전에 먹음`}
-                    {s.times_eaten > 1 ? ` · ${s.times_eaten}번 먹음` : ''}
+                    {s.times_eaten > 1 ? `, ${s.times_eaten}번 먹음` : ''}
+                    {s.source === 'meal' ? (s.dining_type === 'DINING_OUT' ? ', 외식·배달' : ', 먹은 것 기록') : ', 냉장고 재료'}
                   </Text>
                   {s.reasons.map((r) => (
                     <Text key={r.code} style={styles.reason}>
                       • {r.text}
                     </Text>
                   ))}
+                  {s.advice && <Text style={styles.advice}>{s.advice}</Text>}
+                  {s.rank <= 3 &&
+                    s.notes.map((n) => (
+                      <Text key={n} style={styles.noteLine}>
+                        알아두기: {n}
+                      </Text>
+                    ))}
                 </View>
               ))
             )}
+            <View style={styles.plan}>
+              <Text style={styles.cardTitle}>증상 {result.care_day}일째 할 일</Text>
+              {result.care.map((c) => (
+                <Text key={c} style={styles.reason}>
+                  • {c}
+                </Text>
+              ))}
+            </View>
             <View style={[styles.care, result.symptom.severity === 3 && styles.careStrong]}>
               <Text style={styles.careText}>{result.seek_care}</Text>
             </View>
@@ -242,6 +283,41 @@ export function SymptomScreen({ token, onClose, onUnauthorized }: Props) {
           >
             <Text style={styles.primaryText}>{busy ? '확인하는 중…' : '최근 3일 먹은 음식 확인'}</Text>
           </Pressable>
+        </View>
+
+        <Pressable accessibilityRole="button" onPress={onMeal} style={styles.mealLink}>
+          <Text style={styles.secondaryText}>냉장고 밖에서 먹은 음식 기록하기</Text>
+        </Pressable>
+
+        {profileItems.some((p) => p.count >= 2) && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>내 기록에서 반복된 특징</Text>
+            {profileItems
+              .filter((p) => p.count >= 2)
+              .map((p) => (
+                <Text key={p.label} style={styles.reason}>
+                  • 불편감 기록 {p.total}번 중 {p.count}번, {p.label}이 원인 후보에 올랐어요
+                </Text>
+              ))}
+            <Text style={styles.note}>음식 불내증 같은 진단이 아니에요. 계속 관찰해 보세요.</Text>
+          </View>
+        )}
+
+        <View style={styles.card}>
+          <Pressable accessibilityRole="button" onPress={() => setShowAllergy(!showAllergy)} style={styles.allergyHead}>
+            <Text style={styles.cardTitle}>알레르기 재료</Text>
+            <Text style={styles.note}>{allergens.length ? `${allergens.length}개 선택` : '고르지 않음'}</Text>
+          </Pressable>
+          {showAllergy && (
+            <>
+              <Text style={styles.note}>고르면 먹은 것 기록과 냉장고 재료에서 해당 재료가 보일 때 알려드려요.</Text>
+              <View style={styles.chips}>
+                {allergenOptions.map((o) => (
+                  <Chip key={o.code} label={o.label} on={allergens.includes(o.code)} onPress={() => toggleAllergen(o.code)} />
+                ))}
+              </View>
+            </>
+          )}
         </View>
 
         {history.length > 0 && (
@@ -356,6 +432,32 @@ const styles = StyleSheet.create({
   reason: { fontSize: 14, color: colors.text, lineHeight: 20 },
   care: { backgroundColor: colors.bg, borderRadius: radius.sm, padding: space.sm, marginTop: space.xs },
   careStrong: { backgroundColor: colors.warnSoft },
+  rank: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    color: colors.primaryText,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    lineHeight: 24,
+    overflow: 'hidden',
+  },
+  advice: { fontSize: 14, color: colors.text, backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.sm, marginTop: space.xs },
+  noteLine: { fontSize: 12, color: colors.sub, lineHeight: 18 },
+  secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+  plan: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.md, gap: space.xs },
+  mealLink: {
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  allergyHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   careText: { fontSize: 13, color: colors.text, lineHeight: 19 },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },

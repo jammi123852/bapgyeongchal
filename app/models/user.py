@@ -17,6 +17,7 @@ import uuid
 from datetime import datetime
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin, uuid_pk
@@ -37,6 +38,8 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     recovery_code_created_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     # 식후 불편감 기록 별도 동의 시각 (migration 0012). NULL = 동의 안 함 → 기록 저장 불가
     symptom_consent_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # 알레르기 재료 (사용자가 고름, 식약처 표시 대상 기준 코드 목록, migration 0014). 먹기 전 경고에만 쓴다
+    allergens: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # 사용자 로컬 날짜 기준 집계용 (docs/mvp-v0_1-freeze.md 7-1 #5)
     timezone: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="Asia/Seoul"

@@ -4,6 +4,7 @@ alembic autogenerate 와 metadata 등록을 위해 모든 모델을 여기서 im
 """
 
 from app.models.ingredient_price import IngredientPrice
+from app.models.meal_log import MealLog
 from app.models.inventory_item import InventoryItem
 from app.models.inventory_item_event import InventoryItemEvent
 from app.models.product import Product
@@ -18,6 +19,7 @@ __all__ = [
     "IngredientPrice",
     "InventoryItem",
     "InventoryItemEvent",
+    "MealLog",
     "Product",
     "Recipe",
     "RecipeRecommendation",
