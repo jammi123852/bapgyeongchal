@@ -43,6 +43,8 @@ MAX_SIDE = 1600
 DET_MODEL = os.environ.get("OCR_DET_MODEL", "PP-OCRv5_mobile_det")
 # 명시하지 않으면 PaddleOCR 이 lang 을 무시하고 이 모델을 쓴다. 실험 기준선과 같은 모델로 고정.
 REC_MODEL = os.environ.get("OCR_REC_MODEL", "PP-OCRv6_medium_rec")
+# 이름 읽기(/name) 전용: 날짜용 모델은 한글을 읽지 못한다 (2026-10-02 A단계 스모크: 한글 줄이 빈 문자열)
+NAME_REC_MODEL = os.environ.get("OCR_NAME_REC_MODEL", "korean_PP-OCRv5_mobile_rec")
 ROI_ONNX = Path(os.environ.get("OCR_ROI_ONNX", str(DEFAULT_ONNX)))
 # 사전등록 최종 설정 (val 로만 선택)
 ROI_MIN_SCORE = 0.1
@@ -56,22 +58,37 @@ _detector = None
 _engine_lock = threading.Lock()  # PaddleOCR 인스턴스는 한 번에 한 요청만 처리한다.
 
 
+def _make_engine(rec_model: str):
+    from paddleocr import PaddleOCR
+
+    return PaddleOCR(
+        device="cpu",
+        cpu_threads=int(os.environ.get("OMP_NUM_THREADS", "4")),
+        enable_mkldnn=False,  # paddlepaddle 3.3.1 CPU oneDNN 이 PP-OCRv5 에서 실패한다
+        text_detection_model_name=DET_MODEL,
+        text_recognition_model_name=rec_model,
+        use_doc_orientation_classify=False,
+        use_doc_unwarping=False,
+        use_textline_orientation=False,
+    )
+
+
 def get_engine():
     global _engine
     if _engine is None:
-        from paddleocr import PaddleOCR
-
-        _engine = PaddleOCR(
-            device="cpu",
-            cpu_threads=int(os.environ.get("OMP_NUM_THREADS", "4")),
-            enable_mkldnn=False,  # paddlepaddle 3.3.1 CPU oneDNN 이 PP-OCRv5 에서 실패한다
-            text_detection_model_name=DET_MODEL,
-            text_recognition_model_name=REC_MODEL,
-            use_doc_orientation_classify=False,
-            use_doc_unwarping=False,
-            use_textline_orientation=False,
-        )
+        _engine = _make_engine(REC_MODEL)
     return _engine
+
+
+_name_engine = None
+
+
+def get_name_engine():
+    """이름 읽기용 한국어 인식 엔진 (처음 /name 요청 때 한 번 로드)."""
+    global _name_engine
+    if _name_engine is None:
+        _name_engine = _make_engine(NAME_REC_MODEL)
+    return _name_engine
 
 
 def get_detector() -> RoiDetector | None:
@@ -202,7 +219,7 @@ async def name(image: UploadFile = File(...)) -> dict:
     picture = decode_image(data)
     started = time.perf_counter()
     with _engine_lock:
-        lines = read_lines_with_size(get_engine(), shrink(picture))
+        lines = read_lines_with_size(get_name_engine(), shrink(picture))
     return {
         "candidates": name_candidates(lines),
         "lines": [line.text for line in lines],

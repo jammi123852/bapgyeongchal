@@ -21,6 +21,7 @@ NOISE_WORDS = (
 )
 
 MAX_LEN = 20
+SENTENCE_END = re.compile(r"(니다|세요|어요|아요|해요|십시오|있음|됩니다|드립니다|입니다)\s*$")
 MAX_CANDIDATES = 5
 
 
@@ -46,7 +47,10 @@ def is_name_like(text: str) -> bool:
     if digits / len(text.replace(" ", "")) > 0.3:
         return False
     lowered = text.lower()
-    return not any(word in lowered for word in NOISE_WORDS)
+    if any(word in lowered for word in NOISE_WORDS):
+        return False
+    # 설명 문장은 이름이 아니다 ("맛있게 즐기실 수 있습니다", "꼭 확인하세요")
+    return not SENTENCE_END.search(text)
 
 
 def name_candidates(lines: Sequence[OcrLine]) -> list[str]:

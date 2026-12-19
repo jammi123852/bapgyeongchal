@@ -27,3 +27,9 @@ def test_symbols_cleaned_and_dedup() -> None:
 def test_known_foods() -> None:
     known = ["두부", "부침두부", "콩", "우유", "딸기"]
     assert known_foods_in(["국산콩 부침두부", "딸기 우유"], known) == ["부침두부", "딸기", "우유"]
+
+
+def test_sentences_are_not_names() -> None:
+    """2026-10-02 A단계 스모크(ExpDate train 뒷면 사진)에서 문장이 후보로 올라온 것을 막는다."""
+    lines = [OcrLine("맛있게 즐기실 수 있습니다", 60), OcrLine("꼭 확인하세요", 50), OcrLine("프리미엄 다크 로스팅", 40)]
+    assert name_candidates(lines) == ["프리미엄 다크 로스팅"]
