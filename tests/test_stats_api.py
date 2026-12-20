@@ -84,6 +84,23 @@ def test_month_boundary_uses_local_time_and_other_users_excluded(api: TestClient
     assert stats(api, other, "2026-09")["current"]["eaten"] == 0
 
 
+def test_undone_action_excluded_from_month_stats(api: TestClient) -> None:
+    """되돌린 기록은 성적표 집계에 들어가지 않는다 (2026-10-02 원탭 되돌리기)."""
+    headers = signup_headers(api)
+    kept = item_id(api, headers, "두부")
+    undone = item_id(api, headers, "계란")
+    act(api, headers, kept, "DISCARDED")
+    response = api.post(f"/inventory/{undone}/actions", json={"action_type": "DISCARDED"}, headers=headers)
+    assert response.status_code == 201
+    action_id = response.json()["action_id"]
+    undo = api.post(f"/inventory/{undone}/actions/{action_id}/undo", headers=headers)
+    assert undo.status_code == 200, undo.text
+
+    cur = stats(api, headers)["current"]
+    assert cur["discarded"] == 1  # 되돌린 '계란' 은 안 세인다
+    assert cur["wasted_top"] == [{"name": "두부", "count": 1}]
+
+
 def test_month_validation(api: TestClient) -> None:
     headers = signup_headers(api)
     assert api.get("/stats/month", params={"month": "2026-13"}, headers=headers).status_code == 422

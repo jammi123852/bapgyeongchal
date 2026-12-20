@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
@@ -12,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import InventoryEventType, UserActionType
 from app.models import InventoryItemEvent, UserAction
+from app.services.actions import UNDO_WINDOW
 from tests.conftest import signup_headers
 
 
@@ -151,3 +154,89 @@ def test_unknown_recommendation_is_rejected(api: TestClient, headers: dict[str, 
     )
 
     assert response.status_code == 422
+
+
+# --- 원탭 기록 되돌리기 (2026-10-02) ---
+
+def undo(api: TestClient, headers: dict[str, str], item_id: str, action_id: str):
+    return api.post(f"/inventory/{item_id}/actions/{action_id}/undo", headers=headers)
+
+
+def test_undo_restores_previous_state(api: TestClient, headers: dict[str, str], db: Session) -> None:
+    item_id = new_item(api, headers)
+    response = act(api, headers, item_id, action_type="DISCARDED")
+    action_id = response.json()["action_id"]
+
+    restored = undo(api, headers, item_id, action_id)
+
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["status"] == "ACTIVE"
+    assert restored.json()["remaining_ratio"] == "1.00"
+    action = db.get(UserAction, action_id)
+    assert action is not None and action.undone_at is not None
+    # 다시 처리할 수 있다 (상태가 진짜로 ACTIVE 로 돌아갔다)
+    assert act(api, headers, item_id, action_type="CONSUMED").status_code == 201
+
+
+def test_undo_restores_partial_consumption_ratio(api: TestClient, headers: dict[str, str]) -> None:
+    item_id = new_item(api, headers)
+    act(api, headers, item_id, action_type="PARTIALLY_CONSUMED", remaining_ratio="0.5")
+    second = act(api, headers, item_id, action_type="PARTIALLY_CONSUMED", remaining_ratio="0.25")
+
+    restored = undo(api, headers, item_id, second.json()["action_id"])
+
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["remaining_ratio"] == "0.50"
+    assert restored.json()["status"] == "ACTIVE"
+
+
+def test_undo_window_expired(api: TestClient, headers: dict[str, str], db: Session) -> None:
+    item_id = new_item(api, headers)
+    response = act(api, headers, item_id, action_type="CONSUMED")
+    action_id = response.json()["action_id"]
+    action = db.get(UserAction, action_id)
+    assert action is not None
+    action.created_at = datetime.now(UTC) - UNDO_WINDOW - timedelta(minutes=1)
+    db.flush()
+
+    expired = undo(api, headers, item_id, action_id)
+
+    assert expired.status_code == 409
+    still = api.get(f"/inventory/{item_id}", headers=headers)
+    assert still.status_code == 200 and still.json()["status"] == "CONSUMED"  # 되돌려지지 않았다
+
+
+def test_undo_only_latest_action(api: TestClient, headers: dict[str, str]) -> None:
+    item_id = new_item(api, headers)
+    first = act(api, headers, item_id, action_type="PARTIALLY_CONSUMED", remaining_ratio="0.5")
+    act(api, headers, item_id, action_type="PARTIALLY_CONSUMED", remaining_ratio="0.25")
+
+    response = undo(api, headers, item_id, first.json()["action_id"])
+
+    assert response.status_code == 409
+
+
+def test_undo_twice_is_rejected(api: TestClient, headers: dict[str, str]) -> None:
+    item_id = new_item(api, headers)
+    response = act(api, headers, item_id, action_type="DISCARDED")
+    action_id = response.json()["action_id"]
+
+    assert undo(api, headers, item_id, action_id).status_code == 200
+    assert undo(api, headers, item_id, action_id).status_code == 409
+
+
+def test_undo_by_other_user_is_404(api: TestClient, headers: dict[str, str]) -> None:
+    item_id = new_item(api, headers)
+    response = act(api, headers, item_id, action_type="DISCARDED")
+    action_id = response.json()["action_id"]
+    intruder = signup_headers(api)
+
+    assert undo(api, intruder, item_id, action_id).status_code == 404
+    # 원래 사용자의 기록은 그대로 (되돌려지지 않았다)
+    action = undo(api, headers, item_id, action_id)
+    assert action.status_code == 200
+
+
+def test_undo_unknown_action_is_404(api: TestClient, headers: dict[str, str]) -> None:
+    item_id = new_item(api, headers)
+    assert undo(api, headers, item_id, "00000000-0000-0000-0000-000000000000").status_code == 404

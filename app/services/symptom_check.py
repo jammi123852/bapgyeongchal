@@ -181,7 +181,12 @@ def _fridge_events(db: Session, user: User, until: datetime) -> list[FoodEvent]:
     rows = db.execute(
         sa.select(UserAction.created_at, InventoryItem)
         .join(InventoryItem, InventoryItem.id == UserAction.inventory_item_id)
-        .where(UserAction.user_id == user.id, UserAction.action_type.in_(EATEN), UserAction.created_at <= until)
+        .where(
+            UserAction.user_id == user.id,
+            UserAction.action_type.in_(EATEN),
+            UserAction.created_at <= until,
+            UserAction.undone_at.is_(None),  # 되돌린 기록(실제로는 안 먹음)은 제외
+        )
     ).all()
     return [FoodEvent(at=at, key=str(item.id), food_id=item.id, source="fridge", name=item.custom_name,
                       expiry_date=item.expiry_date, opened_date=item.opened_date, food_kind=item.food_kind,

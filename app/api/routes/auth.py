@@ -6,7 +6,7 @@ import hashlib
 from datetime import UTC, datetime
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,6 +31,7 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse,
 )
+from app.services.recovery_limit import client_key, is_blocked, record_failure
 
 router = APIRouter(tags=["auth"])
 
@@ -91,18 +92,33 @@ def create_recovery_code(user: User = Depends(get_current_user), db: Session = D
 
 
 @router.post("/auth/recover", response_model=TokenResponse)
-def recover(body: RecoverRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def recover(body: RecoverRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
     """복구 코드로 계정을 이 기기로 옮긴다: 새 기기 키를 계정에 연결하고 예전 기기의 토큰은 무효로 만든다.
 
     예전 기기는 다음 요청에서 401 → 예전 키로 다시 연결 → 그 키는 이제 어느 계정에도 없으므로 빈 새 계정이 된다.
     코드가 틀린 경우와 삭제된 계정은 같은 404 로 답한다 (어느 쪽인지 드러내지 않는다).
+
+    brute-force 제한(§8-2): 클라이언트(IP)별 15분 안 실패 5번을 넘으면 429. 다른 클라이언트의
+    실패는 이 요청을 막지 않고, 코드가 맞으면(이 요청이 성공하면) 실패 횟수와 무관하게 통과한다.
     """
+    key = client_key(request)
+    now = datetime.now(UTC)
+    if is_blocked(db, key, now):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="복구 코드 시도가 너무 많아요. 15분 후 다시 시도해 주세요.",
+        )
+
     normalized = normalize_recovery_code(body.recovery_code)
     not_found = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="복구 코드가 맞지 않아요.")
     if normalized is None:
+        record_failure(db, key, now)
+        db.commit()
         raise not_found
     user = db.scalar(sa.select(User).where(User.recovery_code_hash == hash_recovery_code(normalized)))
     if user is None or user.is_deleted:
+        record_failure(db, key, now)
+        db.commit()
         raise not_found
     user.device_key_hash = hashlib.sha256(body.device_key.encode("ascii")).hexdigest()
     user.token_version += 1
@@ -110,6 +126,7 @@ def recover(body: RecoverRequest, db: Session = Depends(get_db)) -> TokenRespons
         db.commit()
     except IntegrityError:
         # 새 기기 키가 이미 다른 계정에 쓰이고 있다 (앱은 매번 새 키를 만들어 보내므로 정상이라면 안 생긴다)
+        # 코드 자체는 맞았으므로 brute-force 실패로 세지 않는다.
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="이 기기 키는 이미 쓰이고 있어요.") from None
     db.refresh(user)

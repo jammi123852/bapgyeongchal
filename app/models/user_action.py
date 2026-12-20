@@ -81,3 +81,14 @@ class UserAction(Base):
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
+
+    # 원탭 기록 되돌리기 (migration 0016). 행을 지우지 않고 시각만 남겨
+    # '그때 이렇게 기록했었다' 는 사실을 보존하면서 집계에서는 제외한다.
+    undone_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    # 삽입 순서 고정용 (migration 0016). 같은 트랜잭션 안에서는 created_at(now()) 이
+    # 완전히 같을 수 있어 '가장 최근 행동' 판정에 created_at 만으로는 부족하다.
+    seq: Mapped[int] = mapped_column(
+        sa.BigInteger, sa.Identity(always=False), nullable=False, unique=True
+    )

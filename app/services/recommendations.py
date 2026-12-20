@@ -108,7 +108,9 @@ def create_batch(
         ),
         user_days_since_signup=(captured_at - user.created_at).days,
         user_action_count_total=db.scalar(
-            sa.select(sa.func.count()).select_from(UserAction).where(UserAction.user_id == user.id)
+            sa.select(sa.func.count())
+            .select_from(UserAction)
+            .where(UserAction.user_id == user.id, UserAction.undone_at.is_(None))
         )
         or 0,
         weekday=local_now.weekday(),

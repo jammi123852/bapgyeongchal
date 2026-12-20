@@ -68,7 +68,12 @@ def month_stats(db: Session, user: User, month: str) -> MonthStats:
     rows = db.execute(
         sa.select(UserAction.action_type, UserAction.recommendation_id, UserAction.recipe_id, InventoryItem.custom_name)
         .join(InventoryItem, InventoryItem.id == UserAction.inventory_item_id)
-        .where(UserAction.user_id == user.id, UserAction.created_at >= start, UserAction.created_at < end)
+        .where(
+            UserAction.user_id == user.id,
+            UserAction.created_at >= start,
+            UserAction.created_at < end,
+            UserAction.undone_at.is_(None),  # 되돌린 기록은 성적표에 안 넣는다
+        )
     ).all()
 
     stats = MonthStats(month=month)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -20,7 +21,7 @@ from app.schemas.inventory import (
     InventoryItemUpdate,
 )
 from app.services import inventory as inventory_service
-from app.services.actions import ActionError, record_action
+from app.services.actions import ActionError, record_action, undo_action
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 
@@ -115,3 +116,24 @@ def create_action(
     db.commit()
     db.refresh(item)
     return ActionResponse(action_id=action.id, item=InventoryItemResponse.model_validate(item))
+
+
+@router.post("/{item_id}/actions/{action_id}/undo", response_model=InventoryItemResponse)
+def undo_item_action(
+    action_id: uuid.UUID,
+    item: InventoryItem = Depends(get_owned_item),
+    db: Session = Depends(get_db),
+) -> InventoryItem:
+    """방금 한 원탭 기록을 되돌린다. 이 재고의 가장 최근 기록이고, 10분 안일 때만 된다.
+
+    상태와 남은 양을 그 기록 이전 값으로 되돌린다 (기록 자체는 지우지 않고 undone_at 만 남겨
+    성적표·추천 지표 집계에서 뺀다).
+    """
+    try:
+        undo_action(db, item, action_id, datetime.now(UTC))
+    except ActionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from None
+    db.commit()
+    db.refresh(item)
+    return item

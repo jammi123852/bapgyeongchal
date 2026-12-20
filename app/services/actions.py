@@ -13,8 +13,10 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta
 from decimal import Decimal
 
+import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from app.core.enums import Actor, InventoryStatus, UserActionType
@@ -27,6 +29,9 @@ RESULT_STATUS: dict[UserActionType, InventoryStatus] = {
     UserActionType.DISCARDED: InventoryStatus.DISCARDED,
     UserActionType.MARKED_EXPIRED: InventoryStatus.EXPIRED,
 }
+
+# 원탭 기록을 되돌릴 수 있는 시간 (2026-10-02 "원탭 기록 되돌리기").
+UNDO_WINDOW = timedelta(minutes=10)
 
 
 class ActionError(Exception):
@@ -92,5 +97,41 @@ def record_action(
         item,
         {"status": RESULT_STATUS[action_type], "remaining_ratio": resulting_ratio},
     )
+    db.flush()
+    return action
+
+
+def undo_action(db: Session, item: InventoryItem, action_id: uuid.UUID, now: datetime) -> UserAction:
+    """가장 최근 원탭 기록을 10분 안에 되돌린다.
+
+    record_action 은 item.status == ACTIVE 일 때만 기록을 남기므로, 되돌리기 전 상태는
+    항상 ACTIVE 였다 — previous_remaining_ratio 와 함께 그대로 복원하면 된다.
+    행을 지우지 않고 undone_at 만 남기는 이유: 지우면 '그때 다 먹었다고 기록했었다' 는
+    사실 자체가 사라져 성적표·추천 지표가 조용히 바뀐다. 집계 쪽에서 undone_at 이 있는
+    행을 빼는 쪽이 감사 추적을 남기면서 지표를 정직하게 유지한다.
+    """
+    action = db.get(UserAction, action_id)
+    if action is None or action.inventory_item_id != item.id or action.user_id != item.user_id:
+        raise ActionError(404, "되돌릴 기록을 찾을 수 없습니다.")
+    if action.undone_at is not None:
+        raise ActionError(409, "이미 되돌린 기록이에요.")
+
+    latest_id = db.scalar(
+        sa.select(UserAction.id)
+        .where(UserAction.inventory_item_id == item.id, UserAction.undone_at.is_(None))
+        .order_by(UserAction.seq.desc())
+        .limit(1)
+    )
+    if latest_id != action.id:
+        raise ActionError(409, "가장 최근 기록만 되돌릴 수 있어요.")
+    if now - action.created_at > UNDO_WINDOW:
+        raise ActionError(409, "되돌릴 수 있는 시간(10분)이 지났어요.")
+
+    apply_changes(
+        db,
+        item,
+        {"status": InventoryStatus.ACTIVE, "remaining_ratio": action.previous_remaining_ratio},
+    )
+    action.undone_at = now
     db.flush()
     return action
