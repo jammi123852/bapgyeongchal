@@ -1,13 +1,21 @@
 // 홈: 오늘 먼저 먹을 것(상위 3개 + 이유 + 원탭) → 냉장고(냉동실·냉장실·실온·자리 안 정함) → 하단 바(요리하기 · + 음식 추가).
 // 냉장고 칸의 재료를 누르면 시트에서 원탭 처리. 요리 추천은 요리 화면으로 옮김(2026-10-02, DESIGN.md).
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
-import { ActionButtons } from '../components/ActionButtons';
 import { FridgeView } from '../components/FridgeView';
-import { DayTag, ItemSheet } from '../components/ItemSheet';
+import { ItemSheet } from '../components/ItemSheet';
 import { ActionType, ApiError, EatFirstBatch, FoodWarning, InventoryItem, api } from '../api';
-import { daysLeft } from '../dates';
 import { rescheduleReminders } from '../reminders';
 import { colors, font, radius, shadow, space } from '../theme';
 
@@ -51,10 +59,12 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   const [batch, setBatch] = useState<EatFirstBatch | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   // 시트로 연 재료. 오늘 먼저 먹을 것에서 열었으면 그 추천 id 도 같이 기록한다 (귀속)
-  const [picked, setPicked] = useState<{ item: InventoryItem; recommendationId?: string } | null>(null);
+  const [picked, setPicked] = useState<{ item: InventoryItem; recommendationId?: string; reasons?: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [sheetWarnings, setSheetWarnings] = useState<FoodWarning[]>([]);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { height: windowHeight } = useWindowDimensions();
 
   // 시트를 열면 먹기 전 경고를 확인한다 (실패해도 시트는 그대로)
   useEffect(() => {
@@ -147,11 +157,24 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
     }
   }
 
-  const recommendedIds = new Set(batch?.entries.map((e) => e.item.id) ?? []);
-  const rest = items.filter((i) => !recommendedIds.has(i.id));
-  // 검색 중에는 '오늘 먼저 먹을 것'에 올라간 재료까지 포함해 냉장고 전체에서 찾는다
+  // 먼저 먹을 재료는 냉장고 안 용기에 "먼저 n" 딱지로 보인다 (2026-10-03, 별도 카드 없음)
+  const ranks: Record<string, number> = {};
+  const entryByItem: Record<string, { recommendationId: string; reasons: string }> = {};
+  for (const e of batch?.entries ?? []) {
+    ranks[e.item.id] = e.rank;
+    entryByItem[e.item.id] = {
+      recommendationId: e.recommendation_id,
+      reasons: [remainingLabel(e.item.remaining_ratio), ...e.reasons.map((r) => r.text)].filter(Boolean).join(', '),
+    };
+  }
   const searching = query.trim().length > 0;
-  const found = searching ? items.filter((i) => matchesQuery(i, query)) : [];
+  const shown = searching ? items.filter((i) => matchesQuery(i, query)) : items;
+  // 화면을 채우는 냉장고 높이 (위 막대·아래 버튼 바를 뺀 나머지)
+  const fridgeMinHeight = Math.max(420, windowHeight - 96 - 92 - space.md);
+  const openItem = (item: InventoryItem) => {
+    const entry = entryByItem[item.id];
+    setPicked(entry ? { item, recommendationId: entry.recommendationId, reasons: entry.reasons } : { item });
+  };
 
   return (
     <View style={styles.screen}>
@@ -198,92 +221,60 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
 
         {loading ? (
           <ActivityIndicator style={{ marginVertical: space.xl }} color={colors.primary} accessibilityLabel="냉장고 불러오는 중" />
-        ) : items.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>냉장고가 비어 있어요</Text>
-            <Text style={styles.emptySub}>
-              장 본 음식을 아래 “+ 음식 추가”로 넣으면 먼저 먹을 것과 만들 요리를 알려드려요.
-            </Text>
-          </View>
         ) : (
-          <>
-            {batch && batch.entries.length > 0 && (
-              <View style={styles.today}>
-                <Text style={styles.sectionTitle}>오늘 먼저 먹을 것</Text>
-                {batch.entries.map((entry, i) => {
-                  const expired = (daysLeft(entry.item.expiry_date) ?? 0) < 0;
-                  const head = (
-                    <View style={styles.todayHead}>
-                      <Text style={styles.rank}>{entry.rank}</Text>
-                      <Text style={styles.todayName} numberOfLines={1}>
-                        {entry.item.custom_name}
-                      </Text>
-                      <DayTag expiry={entry.item.expiry_date} />
-                    </View>
-                  );
-                  const reasons = [remainingLabel(entry.item.remaining_ratio), ...entry.reasons.map((r) => r.text)]
-                    .filter(Boolean)
-                    .join(', ');
-                  if (i > 0) {
-                    // 2·3등은 한 줄 요약, 누르면 시트에서 처리 (냉장고가 첫 화면에 보이도록)
-                    return (
-                      <Pressable
-                        key={entry.recommendation_id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${entry.rank}번 ${entry.item.custom_name} 처리하기`}
-                        onPress={() => setPicked({ item: entry.item, recommendationId: entry.recommendation_id })}
-                        style={({ pressed }) => [styles.todayRow, styles.todayDivider, pressed && { opacity: 0.85 }]}
-                      >
-                        {head}
-                        <Text style={styles.reason} numberOfLines={1}>
-                          {reasons}
-                        </Text>
-                      </Pressable>
-                    );
-                  }
-                  return (
-                    <View key={entry.recommendation_id} style={styles.todayRow}>
-                      {head}
-                      <Text style={styles.reason}>{reasons}</Text>
-                      <ActionButtons
-                        itemName={entry.item.custom_name}
-                        currentRatio={entry.item.remaining_ratio}
-                        disabled={busyId === entry.item.id}
-                        expired={expired}
-                        onAction={(action, ratio) => act(entry.item, action, ratio, entry.recommendation_id)}
-                      />
-                    </View>
-                  );
-                })}
+          <FridgeView
+            items={shown}
+            ranks={ranks}
+            onPick={openItem}
+            minHeight={fridgeMinHeight}
+            emptyNote={
+              searching
+                ? `“${query.trim()}” 이름의 음식이 냉장고에 없어요.`
+                : items.length === 0
+                  ? '냉장고가 비어 있어요. 아래 “+ 음식 추가”로 장 본 음식을 넣어 보세요.'
+                  : undefined
+            }
+            header={
+              <View style={styles.fridgeTop}>
+                <View style={styles.fridgeTopRow}>
+                  <Text style={styles.sectionTitle}>
+                    내 냉장고 <Text style={styles.count}>{items.length}개</Text>
+                  </Text>
+                  {items.length > 0 && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={searchOpen ? '찾기 닫기' : '냉장고에서 찾기 열기'}
+                      onPress={() => {
+                        if (searchOpen) setQuery('');
+                        setSearchOpen(!searchOpen);
+                      }}
+                      hitSlop={8}
+                      style={styles.findButton}
+                    >
+                      <Text style={styles.findText}>{searchOpen ? '찾기 닫기' : '찾기'}</Text>
+                    </Pressable>
+                  )}
+                </View>
+                {searchOpen && (
+                  <TextInput
+                    style={styles.search}
+                    placeholder="이름이나 주재료 (예: 두부)"
+                    placeholderTextColor={colors.sub}
+                    accessibilityLabel="냉장고에서 찾기"
+                    value={query}
+                    onChangeText={setQuery}
+                    returnKeyType="search"
+                    clearButtonMode="while-editing"
+                    autoFocus
+                    maxLength={40}
+                  />
+                )}
+                {!searching && batch && batch.entries.length > 0 && (
+                  <Text style={styles.firstHint}>“먼저” 딱지부터 드세요. 누르면 이유가 보여요.</Text>
+                )}
               </View>
-            )}
-
-            <Text style={styles.sectionTitle}>내 냉장고</Text>
-            <TextInput
-              style={styles.search}
-              placeholder="냉장고에서 찾기 (예: 두부)"
-              placeholderTextColor={colors.sub}
-              accessibilityLabel="냉장고에서 찾기"
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              maxLength={40}
-            />
-            {searching ? (
-              found.length > 0 ? (
-                <FridgeView items={found} onPick={(item) => setPicked({ item })} />
-              ) : (
-                <Text style={styles.emptySub} accessibilityLiveRegion="polite">
-                  “{query.trim()}” 이름의 음식이 냉장고에 없어요.
-                </Text>
-              )
-            ) : rest.length > 0 ? (
-              <FridgeView items={rest} onPick={(item) => setPicked({ item })} />
-            ) : (
-              <Text style={styles.emptySub}>나머지는 위 “오늘 먼저 먹을 것”에 있어요.</Text>
-            )}
-          </>
+            }
+          />
         )}
         <View style={{ height: message ? 104 + 76 : 104 }} />
       </ScrollView>
@@ -331,6 +322,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
         item={picked?.item ?? null}
         busy={picked !== null && busyId === picked.item.id}
         warnings={sheetWarnings}
+        reasons={picked?.reasons}
         onClose={() => setPicked(null)}
         onAction={(item, action, ratio) => act(item, action, ratio, picked?.recommendationId)}
       />
@@ -356,6 +348,20 @@ const styles = StyleSheet.create({
   topLink: { fontSize: font.sm, fontWeight: '600', color: colors.text, minHeight: 44, lineHeight: 44 },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   sectionTitle: { fontSize: font.base, fontWeight: '700', color: colors.text },
+  count: { fontSize: font.sm, fontWeight: '400', color: colors.sub, fontVariant: ['tabular-nums'] },
+  fridgeTop: { gap: space.sm, paddingBottom: space.xs },
+  fridgeTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  findButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  findText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  firstHint: { fontSize: font.xs, color: colors.sub },
   search: {
     minHeight: 44,
     borderRadius: radius.md,

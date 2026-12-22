@@ -49,7 +49,13 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
   const uses = recipe.uses
     .map((u) => [u.name, u.amount, u.urgent ? `(${dayText(u.days_left)})` : ''].filter(Boolean).join('\u00a0'))
     .join(', ');
-  const missing = recipe.missing.map((m) => (m.amount ? `${m.name} ${m.amount}` : m.name)).join(', ');
+  // 빼도 되는 양념은 뒤로 보내고 표시한다 (2026-10-03 사용자: 계피가루 1g 같은 건 없어도 된다고)
+  const needed = recipe.missing.filter((m) => !m.optional);
+  const optional = recipe.missing.filter((m) => m.optional);
+  const missing = [
+    ...needed.map((m) => (m.amount ? `${m.name} ${m.amount}` : m.name)),
+    ...optional.map((m) => `${m.name}(없어도 돼요)`),
+  ].join(', ');
   const priced = recipe.missing.filter((m) => m.price);
   const month = priced[0]?.price?.survey_month;
 
@@ -66,7 +72,10 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
       >
         {thumb && <Image source={{ uri: thumb }} style={styles.thumb} accessibilityIgnoresInvertColors />}
         <View style={styles.body}>
-          <Text style={styles.name}>{recipe.name}</Text>
+          <Text style={styles.name}>
+            {recipe.name}
+            {recipe.easy ? <Text style={styles.easy}> 쉬움</Text> : null}
+          </Text>
           <Text style={styles.line}>
             <Text style={styles.label}>가진 재료 </Text>
             {uses}
@@ -94,7 +103,11 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
                 {m.amount ? <Text style={styles.shopAmount}> {m.amount} 필요</Text> : null}
               </Text>
               <Text style={styles.shopPrice}>
-                {m.price ? `${m.price.unit} ${priceRange(m.price.low, m.price.high)}` : '가격 정보 없음'}
+                {m.price
+                  ? `${m.price.unit} ${priceRange(m.price.low, m.price.high)}`
+                  : m.optional
+                    ? '조금만 들어가요. 없으면 빼도 돼요'
+                    : '가격 정보 없음'}
               </Text>
             </View>
           ))}
@@ -201,6 +214,7 @@ const styles = StyleSheet.create({
   thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: colors.soft },
   body: { flex: 1, gap: space.xs },
   name: { fontSize: font.base, fontWeight: '700', color: colors.text },
+  easy: { fontSize: font.xs, fontWeight: '700', color: colors.primary },
   priceLine: { fontSize: font.sm, fontWeight: '600', color: colors.primary, fontVariant: ['tabular-nums'] },
   line: { fontSize: font.sm, color: colors.text },
   label: { color: colors.sub, fontWeight: '600' },

@@ -22,6 +22,7 @@ interface Props {
   item: InventoryItem | null;
   busy: boolean;
   warnings?: FoodWarning[]; // 먹기 전 경고 (알레르기·반복된 특징·회복 중)
+  reasons?: string; // 먼저 먹을 것으로 고른 이유 (Eat-First 추천에서 연 경우)
   onClose: () => void;
   onAction: (item: InventoryItem, action: ActionType, ratio?: string) => void;
 }
@@ -37,7 +38,7 @@ export function DayTag({ expiry }: { expiry: string | null }) {
   );
 }
 
-export function ItemSheet({ item, busy, warnings = [], onClose, onAction }: Props) {
+export function ItemSheet({ item, busy, warnings = [], reasons, onClose, onAction }: Props) {
   return (
     <Modal visible={item !== null} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
@@ -59,6 +60,7 @@ export function ItemSheet({ item, busy, warnings = [], onClose, onAction }: Prop
               .filter(Boolean)
               .join(', ')}
           </Text>
+          {reasons ? <Text style={styles.reasons}>먼저 먹을 이유: {reasons}</Text> : null}
           {warnings.length > 0 && (
             <View style={styles.warnBox} accessibilityLiveRegion="polite">
               {warnings.map((w) => (
@@ -115,6 +117,7 @@ const styles = StyleSheet.create({
   warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs },
   warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
   meta: { fontSize: font.sm, color: colors.sub },
+  reasons: { fontSize: font.sm, color: colors.text, backgroundColor: colors.soon, borderRadius: radius.md, padding: space.md, lineHeight: 20 },
   close: { alignSelf: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg, minHeight: 44, justifyContent: 'center' },
   closeText: { fontSize: font.sm, color: colors.sub },
 });

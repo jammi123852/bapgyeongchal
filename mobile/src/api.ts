@@ -120,6 +120,7 @@ export interface MissingIngredient {
   name: string;
   amount: string; // 레시피에 쓰는 양
   price: PriceInfo | null; // 구매 단위 가격 (참가격), 모르면 null
+  optional: boolean; // 조금만 쓰는 양념·고명 (없으면 빼도 되는 재료)
 }
 
 export interface StyleCount {
@@ -141,7 +142,8 @@ export interface RecipeSuggestion {
   missing: MissingIngredient[]; // 더 필요한 재료 (기본 양념 제외)
   missing_price_low: number | null; // 가격 아는 재료만 더한 범위 (원)
   missing_price_high: number | null;
-  missing_unpriced: number; // 가격 모르는 '더 필요' 재료 수
+  missing_unpriced: number; // 가격 모르는 '더 필요' 재료 수 (빼도 되는 양념 제외)
+  easy: boolean; // 재료 8개 이하 (쉬운 요리)
   tags: string[];
   attribution: string;
   recommendation_id: string | null; // 이 카드의 노출 기록 id (펼침·유튜브·요리했어요에 같이 보낸다)
