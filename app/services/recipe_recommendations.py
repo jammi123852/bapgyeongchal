@@ -24,10 +24,11 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import RecipeEventType
 from app.models import RecipeRecommendation, RecipeRecommendationEvent, User
-from app.services.recipes import URGENT_DAYS, Suggestion
+from app.services.recipes import URGENT_DAYS, Suggestion, is_easy
 
 ALGORITHM_VERSION = "recipe_rank_v1"  # app/services/recipes.py rank() 의 사전식 순위
-SNAPSHOT_SCHEMA_VERSION = "1"
+# v2 (2026-10-03): recipe.easy 필드 추가 ('쉬운 요리' 칩·sort=easy, app/services/recipes.py is_easy)
+SNAPSHOT_SCHEMA_VERSION = "2"
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ def build_snapshot(
             "recipe_id": str(recipe.id),
             "source": recipe.source.value,
             "tags": list(recipe.tags or []),
+            "easy": is_easy(recipe),
             "ingredient_count": len(recipe.ingredients),
             "uses": [
                 {"inventory_item_id": str(u.item.id), "days_left": u.days_left, "urgent": u.urgent}

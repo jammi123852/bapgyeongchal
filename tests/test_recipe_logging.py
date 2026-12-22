@@ -56,7 +56,7 @@ def test_batch_rows_match_cards(api: TestClient, db: Session) -> None:
     assert all(r.shown_at is None for r in rows)  # 계산만 했으면 노출 아님
 
     snap = rows[0].feature_snapshot
-    assert snap["snapshot_version"] == "1"
+    assert snap["snapshot_version"] == "2"
     assert snap["algorithm"] == {"version": "recipe_rank_v1", "rank": 1}
     assert snap["recipe"]["missing_count"] == 0
     assert snap["recipe"]["fridge_count"] == 2
@@ -204,6 +204,23 @@ def test_shop_price_sort(api: TestClient, db: Session) -> None:
     by_price = [c["name"] for c in post_suggest(api, headers, "?mode=shop&sort=price")["suggestions"]]
     assert by_count[:2] == ["두부대파", "두부소고기"] and by_count[2] == "두부양파볶음"
     assert by_price == ["두부대파", "두부양파볶음", "두부소고기"]  # 3,000 → 4,000 → 9,000
+
+
+def test_sort_easy_any_mode(api: TestClient, db: Session) -> None:
+    add_recipe(db, "두부조림(재료많음)", ["두부", "간장", "대파", "양파", "당근", "감자", "고추", "설탕", "참기름", "깨"])
+    add_recipe(db, "두부구이(쉬움)", ["두부", "소금"])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+
+    body = post_suggest(api, headers, "?mode=fridge&sort=easy")
+    assert [c["name"] for c in body["suggestions"]] == ["두부구이(쉬움)", "두부조림(재료많음)"]
+    assert body["algorithm_version"] == "recipe_fridge_v1_easy"
+    row = db.get(RecipeRecommendation, uuid.UUID(body["suggestions"][0]["recommendation_id"]))
+    assert row is not None
+    assert row.feature_snapshot["context"]["sort"] == "easy"
+    assert row.feature_snapshot["context"]["mode"] == "fridge"
+    assert row.feature_snapshot["recipe"]["easy"] is True
+    assert row.feature_snapshot["snapshot_version"] == "2"
 
 
 def test_mode_validation_and_styles(api: TestClient, db: Session) -> None:

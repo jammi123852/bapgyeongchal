@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import re
 
-# 앱에 보이는 순서
+# 앱에 보이는 순서. '쉬운 요리'는 이름·종류·조리법 기반이 아니라 재료 수·조리 단계 수로 계산한다
+# (app/services/recipes.py EASY_STYLE·is_easy, 2026-10-03). recipe_tags() 가 채우는 다른 칩과 달리
+# recipes.tags 컬럼에는 저장되지 않고 조회 시점에 계산한다.
+EASY_STYLE = "쉬운 요리"
 STYLES = (
     "국·탕·찌개", "조림", "볶음", "무침·나물", "구이", "찜", "전·튀김", "밥·죽", "면",
-    "샐러드", "김치·절임", "후식", "빵·샌드위치",
+    "샐러드", "김치·절임", "후식", "빵·샌드위치", EASY_STYLE,
 )
 
 _NAME_RULES: dict[str, re.Pattern[str]] = {

@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -26,9 +27,73 @@ from app.db.base import not_deleted
 from app.models import InventoryItem, Recipe, User
 from app.services.eat_first import effective_date_baseline1
 from app.services.ingredients import is_pantry, normalize, same_ingredient
-from app.services.recipe_tags import STYLES
+from app.services.recipe_tags import EASY_STYLE, STYLES
 
 URGENT_DAYS = 3
+
+# --- 쉬운 요리 (2026-10-03) ---
+# 개발 DB 1,152개 분포 확인(식약처 COOKRCP01, 재료·단계 수는 app/models/recipe.py 적재값 그대로):
+#   조리 단계 수: 0단계 1개 / 3단계 51개 / 4단계 4개 / 5단계 52개 / 6단계 1,044개(90.6%) — 최댓값이 6이라
+#     '단계 수 적음'이 거의 변별력이 없다(사실상 상한 없음). 그래도 사용자가 지정한 축이라 조건에는 남기되
+#     실질 기준선은 재료 수가 맡는다.
+#   재료 수 누적: <=7개 18.0%(207) / <=8개 27.0%(311) / <=9개 36.7%(423) / <=10개 47.2%(544).
+#   재료 수<=8 + 단계<=6 으로 311개(27.0%) 선정 — 무작위 15개(국간장 계열 찜·국·볶음 등 단순 조리) 확인,
+#     9~10개 경계 10개(샌드위치·죽 등 재료 조합이 더 많은 요리)와 비교해 과대 포함 없음 확인.
+EASY_MAX_INGREDIENTS = 8
+EASY_MAX_STEPS = 6
+
+
+def is_easy(recipe: Recipe) -> bool:
+    """재료 수·조리 단계 수 기준 '쉬운 요리' 여부 (recipes.tags 에는 저장하지 않고 조회 때 계산)."""
+    return len(recipe.ingredients) <= EASY_MAX_INGREDIENTS and len(recipe.steps or []) <= EASY_MAX_STEPS
+
+
+def _recipe_style_tags(recipe: Recipe) -> list[str]:
+    """분류 칩 집계용: 저장된 tags + 계산된 '쉬운 요리'."""
+    tags = list(recipe.tags or [])
+    if is_easy(recipe):
+        tags.append(EASY_STYLE)
+    return tags
+
+
+def _matches_style(recipe: Recipe, style: str | None) -> bool:
+    if style is None:
+        return True
+    if style == EASY_STYLE:
+        return is_easy(recipe)
+    return style in (recipe.tags or [])
+
+
+def easy_sort_key(s: "Suggestion") -> tuple:
+    """sort=easy: 조리 단계 적은 순 → 재료 수 적은 순 → 더 필요한 재료 적은 순 → 이름."""
+    return (len(s.recipe.steps or []), len(s.recipe.ingredients), len(s.missing), s.recipe.name)
+
+
+# --- 조금 쓰는 양념/고명은 빼도 되는 재료 표시 (2026-10-03) ---
+# 메인 재료(단백질·채소 등)는 절대 포함하지 않는다. 소금은 이미 PANTRY 라 '더 필요' 목록에 아예 안 뜨므로
+# (app/services/ingredients.py PANTRY) 이 목록에 따로 넣지 않는다. 뒤쪽 일치(same_ingredient) 는 쓰지 않고
+# normalize() 결과와 정확히 같을 때만 매칭한다(퍼지 매칭 금지, §2-16 가격 매칭 사고와 같은 이유).
+OPTIONAL_SEASONING_KEYS = frozenset({
+    "후추", "깨", "계피가루", "파슬리", "바질", "로즈마리", "타임", "오레가노", "딜", "민트",
+    "실고추", "월계수잎", "고수", "산초가루", "바닐라향", "바닐라에센스",
+})
+
+_SMALL_AMOUNT_WORDS = re.compile(r"약간|조금|적당량|소량")
+# 0~5g (정수·소수), 분수/정수 + 작은술(큰술은 포함하지 않음 — 큰술은 소량이라 보기 어렵다)
+_SMALL_GRAM = re.compile(r"(?<![0-9])([0-5](?:[.,]\d+)?)\s*(?:g|ml|mL)\b")
+_SMALL_TEASPOON = re.compile(r"(?:[½⅓⅔¼¾⅛]|1\s*/\s*[2-8])\s*작은술")
+
+
+def _is_small_amount(amount: str) -> bool:
+    text = amount.strip()
+    if not text:
+        return False
+    return bool(_SMALL_AMOUNT_WORDS.search(text) or _SMALL_GRAM.search(text) or _SMALL_TEASPOON.search(text))
+
+
+def is_optional_missing(key: str, amount: str) -> bool:
+    """'더 필요' 재료 중 조금만 쓰는 양념/고명이라 빼도 되는지 (이름이 정해진 목록에 있고 양이 적을 때만)."""
+    return key in OPTIONAL_SEASONING_KEYS and _is_small_amount(amount)
 
 
 def build_ingredients(entries: Sequence[str | tuple[str, str]]) -> list[dict[str, Any]]:
@@ -58,6 +123,7 @@ class Missing:
     name: str
     amount: str
     key: str = ""  # 정규화 키 (가격표 조회용)
+    optional: bool = False  # 조금 쓰는 양념/고명이라 빼도 되는 재료 (is_optional_missing)
 
 
 @dataclass(frozen=True)
@@ -97,7 +163,9 @@ def match_recipe(recipe: Recipe, fridge: list[tuple[InventoryItem, str, int | No
             used_items.add(item.id)
             uses.append(FridgeUse(item, days, days is not None and days <= URGENT_DAYS, ingredient.get("amount", "")))
         elif not ingredient.get("pantry"):
-            missing.append(Missing(ingredient["name"], ingredient.get("amount", ""), ingredient["key"]))
+            amount = ingredient.get("amount", "")
+            missing.append(Missing(ingredient["name"], amount, ingredient["key"],
+                                   optional=is_optional_missing(ingredient["key"], amount)))
     return Suggestion(recipe, uses, missing)
 
 
@@ -112,7 +180,7 @@ def candidates(recipes: Sequence[Recipe], items: Sequence[InventoryItem], today:
 def rank(
     recipes: Sequence[Recipe], items: Sequence[InventoryItem], today: date, limit: int, style: str | None = None
 ) -> list[Suggestion]:
-    found = [s for s in candidates(recipes, items, today) if style is None or style in (s.recipe.tags or [])]
+    found = [s for s in candidates(recipes, items, today) if _matches_style(s.recipe, style)]
     found.sort(key=lambda s: (
         len(s.missing),
         -s.urgent_count,
@@ -145,7 +213,7 @@ def style_counts(db: Session, user: User, now: datetime | None = None) -> dict[s
     recipes, items, today = _load(db, user, now)
     counts = {style: 0 for style in STYLES}
     for s in candidates(recipes, items, today):
-        for tag in s.recipe.tags or []:
+        for tag in _recipe_style_tags(s.recipe):
             if tag in counts:
                 counts[tag] += 1
     return counts
@@ -157,7 +225,7 @@ def suggest_with_context(
     """suggest() + 추천 기록용 문맥 수치 (추천 당시 냉장고·후보 규모)."""
     recipes, items, today = _load(db, user, now)
     fridge = _fridge(items, today)
-    found = [s for s in candidates(recipes, items, today) if style is None or style in (s.recipe.tags or [])]
+    found = [s for s in candidates(recipes, items, today) if _matches_style(s.recipe, style)]
     context = {
         "inventory_active_count": len(items),
         "inventory_urgent_count": sum(1 for _, _, days in fridge if days is not None and days <= URGENT_DAYS),
@@ -189,14 +257,20 @@ def candidates_by_mode(
 
 
 def suggest_mode(
-    db: Session, user: User, mode: str, style: str | None = None, now: datetime | None = None
+    db: Session, user: User, mode: str, style: str | None = None, sort: str | None = None,
+    now: datetime | None = None,
 ) -> tuple[list[Suggestion], dict[str, int]]:
-    """모드별 후보 전부(분류 필터 후, 순위 전) + 기록용 문맥 수치. urgent·fridge 는 정렬까지 한다."""
+    """모드별 후보 전부(분류 필터 후, 순위 전) + 기록용 문맥 수치.
+
+    urgent·fridge 는 정렬까지 한다. sort='easy' 는 모드와 무관하게 조리 단계·재료 적은 순으로
+    덮어쓴다 (shop 의 count/price 정렬은 가격표가 필요해 라우트에서 그대로 처리).
+    """
     recipes, items, today = _load(db, user, now)
     fridge = _fridge(items, today)
-    found = [s for s in candidates_by_mode(recipes, items, today, mode)
-             if style is None or style in (s.recipe.tags or [])]
-    if mode == "urgent":
+    found = [s for s in candidates_by_mode(recipes, items, today, mode) if _matches_style(s.recipe, style)]
+    if sort == "easy":
+        found.sort(key=easy_sort_key)
+    elif mode == "urgent":
         found.sort(key=lambda s: (len(s.missing), -s.urgent_count, -len(s.uses),
                                   min(u.days_left for u in s.uses if u.urgent), s.recipe.name))
     elif mode == "fridge":
@@ -213,7 +287,7 @@ def style_counts_mode(db: Session, user: User, mode: str, now: datetime | None =
     recipes, items, today = _load(db, user, now)
     counts = {style: 0 for style in STYLES}
     for s in candidates_by_mode(recipes, items, today, mode):
-        for tag in s.recipe.tags or []:
+        for tag in _recipe_style_tags(s.recipe):
             if tag in counts:
                 counts[tag] += 1
     return counts

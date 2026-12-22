@@ -28,6 +28,7 @@ class MissingIngredient(BaseModel):
     name: str
     amount: str  # 레시피에 쓰는 양
     price: PriceInfo | None  # 구매 단위 가격 (참가격). 가격표에 없는 재료는 None
+    optional: bool  # 조금만 쓰는 양념/고명이라 안 사고 빼도 되는 재료
 
 
 class StyleCount(BaseModel):
@@ -50,8 +51,9 @@ class RecipeSuggestion(BaseModel):
     # 더 사야 할 재료 중 가격을 아는 것만 더한 범위 (원). 가격 아는 재료가 없으면 None
     missing_price_low: int | None
     missing_price_high: int | None
-    missing_unpriced: int  # 가격을 모르는 '더 필요' 재료 수
+    missing_unpriced: int  # 가격을 모르는 '더 필요' 재료 수 (빼도 되는 양념은 세지 않음)
     tags: list[str]
+    easy: bool  # 재료 수·조리 단계 적은 '쉬운 요리' (app/services/recipes.py is_easy)
     attribution: str
     # POST /recipes/suggest 로 받았을 때만: 이 카드의 노출 기록 id (펼침·유튜브·요리했어요에 같이 보낸다)
     recommendation_id: uuid.UUID | None = None

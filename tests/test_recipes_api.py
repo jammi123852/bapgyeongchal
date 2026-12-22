@@ -190,8 +190,48 @@ def test_amounts_in_uses_and_missing(api: TestClient, db: Session) -> None:
     add_item(api, headers, "두부", 1)
     [s] = suggest(api, headers)
     assert s["uses"][0]["amount"] == "100g (1/3모)"
-    assert s["missing"] == [{"name": "애호박", "amount": "50g", "price": None}]  # 된장은 기본 양념, 가격표 비어 있음
+    # 된장은 기본 양념, 가격표 비어 있음. 애호박은 조금 쓰는 양념 목록에 없어 optional 아님
+    assert s["missing"] == [{"name": "애호박", "amount": "50g", "price": None, "optional": False}]
     assert s["missing_price_low"] is None and s["missing_unpriced"] == 1
+
+
+def test_easy_field_filter_and_chip(api: TestClient, db: Session) -> None:
+    add_recipe(db, "두부된장국", ["두부", "된장", "대파", "소금"])  # 4개 → 쉬운 요리
+    add_recipe(db, "잡채", ["두부", "당면", "당근", "시금치", "양파", "표고버섯", "돼지고기", "간장", "설탕", "깨"])  # 10개 → 아님
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    result = suggest(api, headers)
+    by_name = {s["name"]: s for s in result}
+    assert by_name["두부된장국"]["easy"] is True
+    assert by_name["잡채"]["easy"] is False
+
+    easy_only = api.get("/recipes/suggest", params={"style": "쉬운 요리"}, headers=headers).json()
+    assert [s["name"] for s in easy_only] == ["두부된장국"]
+
+    counts = {c["style"]: c["count"] for c in api.get("/recipes/styles", headers=headers).json()}
+    assert counts["쉬운 요리"] == 1
+    assert list(counts)[-1] == "쉬운 요리"  # 앱에 보이는 순서: 맨 끝
+
+
+def test_optional_seasoning_missing(api: TestClient, db: Session) -> None:
+    add_recipe(db, "계란찜", [("두부", "100g"), ("계피가루", "약간"), ("애호박", "50g")])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    [s] = suggest(api, headers)
+    by_name = {m["name"]: m["optional"] for m in s["missing"]}
+    assert by_name["계피가루"] is True  # 조금 쓰는 양념 목록 + 소량 표기 → 빼도 됨
+    assert by_name["애호박"] is False  # 메인 채소
+    assert s["missing_unpriced"] == 1  # 계피가루(optional)는 '가격 모르는 재료' 에서 빠지고 애호박만 셈
+
+
+def test_optional_requires_both_curated_name_and_small_amount(api: TestClient, db: Session) -> None:
+    add_recipe(db, "요리", [("두부", "100g"), ("계피가루", "2큰술"), ("애호박", "약간")])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    [s] = suggest(api, headers)
+    by_name = {m["name"]: m["optional"] for m in s["missing"]}
+    assert by_name["계피가루"] is False  # 목록에는 있지만 양이 많음(2큰술)
+    assert by_name["애호박"] is False  # 양은 적지만 목록에 없는 메인 채소
 
 
 def test_missing_prices_range_alias_and_unpriced(api: TestClient, db: Session) -> None:

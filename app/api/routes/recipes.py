@@ -38,6 +38,7 @@ from app.services.recipes import (
     ALGORITHM_BY_MODE,
     MODES,
     Suggestion,
+    is_easy,
     style_counts,
     style_counts_mode,
     suggest,
@@ -71,8 +72,11 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
     for s in suggestions:
         recipe = s.recipe
         is_youtube = recipe.source == RecipeSource.YOUTUBE
-        missing = [MissingIngredient(name=m.name, amount=m.amount, price=price_of(m.key)) for m in s.missing]
+        missing = [MissingIngredient(name=m.name, amount=m.amount, price=price_of(m.key), optional=m.optional)
+                  for m in s.missing]
         priced = [m.price for m in missing if m.price is not None]
+        # '가격 모르는 재료' 는 빼도 되는 양념(optional)은 세지 않는다 (사지 않아도 되므로).
+        unpriced = sum(1 for m in missing if m.price is None and not m.optional)
         out.append(RecipeSuggestion(
             recipe_id=recipe.id,
             source=recipe.source,
@@ -89,8 +93,9 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
             missing=missing,
             missing_price_low=sum(p.low for p in priced) if priced else None,
             missing_price_high=sum(p.high for p in priced) if priced else None,
-            missing_unpriced=len(missing) - len(priced),
+            missing_unpriced=unpriced,
             tags=recipe.tags or [],
+            easy=is_easy(recipe),
             attribution=ATTRIBUTION[recipe.source],
         ))
     return out
@@ -126,16 +131,20 @@ def suggest_recipes_logged(
     limit: int = Query(default=5, ge=1, le=20),
     style: str | None = Query(default=None, description="분류 칩 (예: 조림). 없으면 전체"),
     mode: str = Query(default="urgent", description="urgent 임박 재료로 / fridge 냉장고 재료로 / shop 조금만 사면"),
-    sort: str = Query(default="count", description="shop 정렬: count 적게 사는 순 / price 싸게 사는 순"),
+    sort: str = Query(
+        default="count",
+        description="shop 정렬: count 적게 사는 순 / price 싸게 사는 순. easy 는 모드와 무관하게 쉬운 요리 순",
+    ),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> RecipeBatch:
     """요리 추천 + 카드마다 순위·feature_snapshot 기록. 화면에 그린 뒤 /batches/{id}/shown 을 부른다."""
     _check_style(style)
-    if mode not in MODES or sort not in ("count", "price"):
+    if mode not in MODES or sort not in ("count", "price", "easy"):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 추천 방식입니다.")
-    found, context = suggest_mode(db, user, mode, style)
-    if mode == "shop":
+    # sort=easy 는 suggest_mode 가 이미 조리 단계·재료 적은 순으로 정렬해 준다 (모드 공통).
+    found, context = suggest_mode(db, user, mode, style, sort=sort if sort == "easy" else None)
+    if mode == "shop" and sort != "easy":
         # 가격은 라우트의 가격표로 알 수 있어 후보 전부를 변환한 뒤 정렬
         paired = sorted(zip(_to_responses(db, found), found, strict=True), key=lambda p: _shop_key(sort)(p[0]))
         responses = [r for r, _ in paired[:limit]]
@@ -144,8 +153,8 @@ def suggest_recipes_logged(
     else:
         suggestions = found[:limit]
         responses = _to_responses(db, suggestions)
-        algorithm = ALGORITHM_BY_MODE[mode]
-    context = {**context, "mode": mode, "sort": sort if mode == "shop" else None}
+        algorithm = f"{ALGORITHM_BY_MODE[mode]}_easy" if sort == "easy" else ALGORITHM_BY_MODE[mode]
+    context = {**context, "mode": mode, "sort": sort if (mode == "shop" or sort == "easy") else None}
     priced = [
         PricedCount(
             priced=sum(1 for m in r.missing if m.price is not None),
