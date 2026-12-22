@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ApiError, DiningType, FoodWarning, Meal, MealFeature, api } from '../api';
+import { formatMonthDayTime } from '../dates';
 import { colors, font, radius, space } from '../theme';
 
 interface Props {
@@ -35,12 +36,13 @@ const FEATURES: { value: MealFeature; label: string }[] = [
 ];
 const DINING_LABEL = Object.fromEntries(DINING.map((d) => [d.value, d.label])) as Record<DiningType, string>;
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+// 여럿 고르는 칩은 checkbox, 하나만 고르는 칩은 radio (스크린리더가 선택 방식을 읽도록)
+function Chip({ label, on, onPress, multi = false }: { label: string; on: boolean; onPress: () => void; multi?: boolean }) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      aria-selected={on}
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={onPress}
       style={[styles.chip, on && styles.chipOn]}
     >
@@ -50,8 +52,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 function when(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return formatMonthDayTime(iso);
 }
 
 export function MealScreen({ token, onClose, onUnauthorized }: Props) {
@@ -187,14 +188,14 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
         )}
 
         <Text style={styles.label}>언제</Text>
-        <View style={styles.chips}>
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="언제">
           {WHEN.map((w) => (
             <Chip key={w.hours} label={w.label} on={hoursAgo === w.hours} onPress={() => setHoursAgo(w.hours)} />
           ))}
         </View>
 
         <Text style={styles.label}>어디서</Text>
-        <View style={styles.chips}>
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="어디서">
           {DINING.map((d) => (
             <Chip key={d.value} label={d.label} on={dining === d.value} onPress={() => setDining(d.value)} />
           ))}
@@ -210,6 +211,7 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
                 label={f.label}
                 on={on}
                 onPress={() => setFeatures(on ? features.filter((x) => x !== f.value) : [...features, f.value])}
+                multi
               />
             );
           })}

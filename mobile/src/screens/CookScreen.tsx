@@ -26,8 +26,8 @@ const SORTS: { value: ShopSort; label: string }[] = [
 ];
 
 const EMPTY_TEXT: Record<RecipeMode, string> = {
-  urgent: '기한이 3일 안으로 남은 재료가 없어요. "냉장고 재료로"에서 지금 만들 수 있는 요리를 볼 수 있어요.',
-  fridge: '냉장고 재료로 만들 수 있는 요리를 찾지 못했어요. 음식 이름을 "두부", "계란"처럼 재료 이름으로 적으면 더 잘 찾아요.',
+  urgent: '기한이 3일 안으로 남은 재료가 없어요. “냉장고 재료로”에서 지금 만들 수 있는 요리를 볼 수 있어요.',
+  fridge: '냉장고 재료로 만들 수 있는 요리를 찾지 못했어요. 음식 이름을 “두부”, “계란”처럼 재료 이름으로 적으면 더 잘 찾아요.',
   shop: '조금만 사면 되는 요리를 찾지 못했어요.',
 };
 
@@ -135,15 +135,15 @@ export function CookScreen({ token, onClose, onUnauthorized }: Props) {
         <Text style={styles.help}>{current.help}</Text>
 
         {mode === 'shop' && (
-          <View style={styles.sorts}>
+          <View style={styles.sorts} accessibilityRole="radiogroup" accessibilityLabel="정렬">
             {SORTS.map((s) => {
               const on = s.value === sort;
               return (
                 <Pressable
                   key={s.value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  aria-selected={on}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  aria-checked={on}
                   onPress={() => setSort(s.value)}
                   style={[styles.sort, on && styles.sortOn]}
                 >

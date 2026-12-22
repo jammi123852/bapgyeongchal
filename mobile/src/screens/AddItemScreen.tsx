@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 
 import { ApiError, FoodKind, FoodNameSuggestion, OcrResult, PhotoInput, SpokenFood, StorageType, api } from '../api';
-import { daysFromToday, isValidIsoDate } from '../dates';
+import { daysFromToday, formatMonthDay, isValidIsoDate } from '../dates';
 import { listenOnce, speechSupported } from '../speech';
 import { colors, radius, space } from '../theme';
 
@@ -182,7 +182,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
     setNameNote(null);
     if (!speechSupported()) {
       // 폰 앱: 키보드에 있는 마이크로 말하면 이름칸에 글자가 들어간다
-      setNameNote('키보드의 마이크 버튼을 누르고 "두부 내일까지"처럼 말해 보세요.');
+      setNameNote('키보드의 마이크 버튼을 누르고 “두부 내일까지”처럼 말해 보세요.');
       nameInput.current?.focus();
       return;
     }
@@ -190,7 +190,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
     try {
       const text = await listenOnce();
       const foods = await api.parseSpeech(token, text);
-      if (foods.length === 0) setNameNote(`"${text}"에서 음식 이름을 찾지 못했어요.`);
+      if (foods.length === 0) setNameNote(`“${text}”에서 음식 이름을 찾지 못했어요.`);
       else if (foods.length === 1) {
         applySpoken(foods[0]);
         setSpoken([]);
@@ -371,10 +371,11 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
           </Text>
         )}
         {nameChoices.length > 0 && (
-          <View style={styles.row} accessibilityLabel="사진에서 읽은 이름">
+          <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="사진에서 읽은 이름">
             {nameChoices.map((c) => (
               <Option
                 key={c}
+                choice
                 label={c}
                 selected={name === c}
                 onPress={() => {
@@ -391,7 +392,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
             {spoken.map((f, i) => (
               <Text key={`${f.name}-${i}`} style={styles.spokenRow}>
                 {f.name}
-                {f.expiry_date ? `, ${f.expiry_date}까지` : ', 기한 모름'}
+                {f.expiry_date ? `, ${formatMonthDay(f.expiry_date)}까지` : ', 기한 모름'}
                 {f.storage_type ? `, ${STORAGE_LABEL[f.storage_type]}` : ''}
               </Text>
             ))}
@@ -405,10 +406,11 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         {(showKind || VAGUE_NAME.test(name)) && (
           <View style={styles.moreBox}>
             <Text style={styles.label}>어떤 음식인가요?</Text>
-            <View style={styles.row}>
+            <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="음식 종류">
               {KIND_OPTIONS.map((o) => (
                 <Option
                   key={o.value}
+                  choice
                   label={o.label}
                   selected={kind === o.value}
                   onPress={() => setKind(kind === o.value ? null : o.value)}
@@ -428,10 +430,11 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         )}
 
         <Text style={styles.label}>보관</Text>
-        <View style={styles.row}>
+        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="보관">
           {STORAGE_OPTIONS.map((o) => (
             <Option
               key={o.value}
+              choice
               label={o.label}
               selected={storage === o.value}
               onPress={() => setStorage(storage === o.value ? null : o.value)}
@@ -440,13 +443,14 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         </View>
 
         <Text style={styles.label}>소비기한</Text>
-        <View style={styles.row}>
+        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="소비기한">
           {EXPIRY_PRESETS.map((p) => {
             const value = daysFromToday(p.offset);
             const selected = expiryText === value;
             return (
               <Option
                 key={p.label}
+                choice
                 label={p.label}
                 selected={selected}
                 onPress={() => pickPreset(p.offset)}
@@ -455,12 +459,14 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
           })}
           {picked?.last_days != null && (
             <Option
+              choice
               label={`지난번처럼 ${picked.last_days}일 뒤`}
               selected={expiryText === daysFromToday(picked.last_days)}
               onPress={() => pickPreset(picked.last_days!)}
             />
           )}
           <Option
+            choice
             label="모름"
             selected={expiryText === '' && expiry === null}
             onPress={() => {
@@ -482,10 +488,11 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
           </Text>
         )}
         {ocrDate !== null && alternatives.length > 0 && (
-          <View style={styles.row}>
+          <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="사진에서 읽은 날짜">
             {[ocrDate, ...alternatives].map((d) => (
               <Option
                 key={d}
+                choice
                 label={d}
                 selected={expiryText === d}
                 onPress={() => {
@@ -517,9 +524,9 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
         {showMore && (
           <View style={styles.moreBox}>
             <Text style={styles.label}>개봉</Text>
-            <View style={styles.row}>
-              <Option label="안 뜯음" selected={!openedToday} onPress={() => setOpenedToday(false)} />
-              <Option label="오늘 뜯음" selected={openedToday} onPress={() => setOpenedToday(true)} />
+            <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="개봉">
+              <Option choice label="안 뜯음" selected={!openedToday} onPress={() => setOpenedToday(false)} />
+              <Option choice label="오늘 뜯음" selected={openedToday} onPress={() => setOpenedToday(true)} />
             </View>
           </View>
         )}
@@ -544,11 +551,25 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
   );
 }
 
-function Option({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+// choice = 여러 값 중 하나를 고르는 칩(radio). 없으면 바로 실행되는 버튼.
+function Option({
+  label,
+  selected,
+  onPress,
+  choice = false,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  choice?: boolean;
+}) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityRole={choice ? 'radio' : 'button'}
+      accessibilityState={choice ? { checked: selected } : { selected }}
+      // react-native-web 0.21 은 accessibilityState 를 DOM 에 옮기지 않는다 → aria-* 를 직접 준다
+      aria-checked={choice ? selected : undefined}
+      aria-selected={choice ? undefined : selected}
       onPress={onPress}
       style={[styles.option, selected && styles.optionSelected]}
     >

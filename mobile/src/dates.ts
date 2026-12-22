@@ -43,3 +43,37 @@ export function daysLeft(expiry: string | null): number | null {
   today.setHours(0, 0, 0, 0);
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
+
+// 화면 표시용 한국어 날짜 (Intl). 'YYYY-MM-DD' 는 현지 날짜로 읽는다(UTC 로 읽으면 하루 밀릴 수 있음).
+const MONTH_DAY = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' });
+const YEAR_MONTH_DAY = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+const MONTH_DAY_TIME = new Intl.DateTimeFormat('ko-KR', {
+  month: 'long',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function parseLocal(value: string): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date(value);
+}
+
+// '2026-10-05' → '10월 5일'
+export function formatMonthDay(value: string): string {
+  return MONTH_DAY.format(parseLocal(value));
+}
+
+// '2026-10-05…' → '2026년 10월 5일'
+export function formatFullDate(value: string): string {
+  return YEAR_MONTH_DAY.format(parseLocal(value));
+}
+
+// ISO 시각 → '10월 5일 08:05'
+export function formatMonthDayTime(value: string): string {
+  return MONTH_DAY_TIME.format(new Date(value));
+}

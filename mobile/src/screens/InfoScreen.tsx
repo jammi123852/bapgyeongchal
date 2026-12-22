@@ -11,6 +11,7 @@ import {
   remindersEnabled,
   remindersSupported,
 } from '../reminders';
+import { formatFullDate } from '../dates';
 import { colors, radius, space } from '../theme';
 import { newDeviceKey, saveDeviceKey, saveToken } from '../tokenStore';
 
@@ -26,6 +27,9 @@ const SOURCES: Source[] = [
     body:
       '사진에서 소비기한을 읽는 모델은 ExpDate 데이터셋으로 학습했어요. ExpDate 는 한국과학기술연구원(KIST)에서 만들었고 ' +
       'CC BY 4.0 라이선스로 공개되어 있어요. 원본 데이터는 앱에 들어 있지 않아요.\n\n' +
+      '변경 사항: 원본 사진과 라벨을 그대로 배포하지 않고, 날짜 영역 찾기 모델(YOLOX)을 학습하는 데 사용했어요. ' +
+      '소비기한 영역 라벨만 골라 학습 형식(COCO)으로 바꾸고, 학습용 사진의 15%를 검증용으로 나눴어요. ' +
+      'KIST 가 이 앱을 보증하는 것은 아니에요.\n\n' +
       'Seker, A. C., & Ahn, S. C. (2022). A generalized framework for recognition of expiration dates on product ' +
       'packages using fully convolutional networks. Expert Systems with Applications, 203, 117310.',
     links: [
@@ -35,7 +39,7 @@ const SOURCES: Source[] = [
   },
   {
     title: '요리 추천 — 식품안전나라 조리식품 레시피',
-    body: '요리 이름, 재료, 조리 순서, 사진은 식품의약품안전처 식품안전나라의 "조리식품의 레시피 DB" 공공데이터를 사용해요.',
+    body: '요리 이름, 재료, 조리 순서, 사진은 식품의약품안전처 식품안전나라의 “조리식품의 레시피 DB” 공공데이터를 사용해요.',
     links: [{ label: '식품안전나라 공공데이터', url: 'https://www.foodsafetykorea.go.kr/api/main.do' }],
   },
   {
@@ -65,17 +69,17 @@ const SOURCES: Source[] = [
 ];
 
 function dateText(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return formatFullDate(iso);
 }
 
 interface Props {
   token: string;
   onClose: () => void;
   onRecovered: (token: string) => void; // 복구 코드로 다른 계정을 이 기기로 옮겨 왔을 때
+  onLicenses: () => void; // 오픈소스 고지 전체 화면
 }
 
-export function InfoScreen({ token, onClose, onRecovered }: Props) {
+export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
   const [reminders, setReminders] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // 복구 코드: 원문은 만든 직후에만 보인다 (서버는 해시만 저장)
@@ -261,6 +265,9 @@ export function InfoScreen({ token, onClose, onRecovered }: Props) {
             )}
           </View>
         ))}
+        <Pressable accessibilityRole="button" onPress={onLicenses} style={styles.secondary}>
+          <Text style={styles.secondaryText}>오픈소스 고지 전체 보기</Text>
+        </Pressable>
         <Text style={styles.version}>밥경찰 v0.1</Text>
       </ScrollView>
     </View>

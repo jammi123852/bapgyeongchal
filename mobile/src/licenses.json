@@ -1,0 +1,1026 @@
+{
+ "generated": "2026-10-02",
+ "app_scope": "앱 묶음(web·ios source map)에 들어간 패키지",
+ "app": [
+  {
+   "name": "@babel/runtime",
+   "version": "7.29.7",
+   "license": "MIT",
+   "text": "d9d8e8cbcb",
+   "repo": null
+  },
+  {
+   "name": "@expo/cli",
+   "version": "57.0.27",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "@react-native/assets-registry",
+   "version": "0.86.3",
+   "license": "MIT",
+   "text": null,
+   "repo": "git+https://github.com/react/react-native.git"
+  },
+  {
+   "name": "@react-native/js-polyfills",
+   "version": "0.86.3",
+   "license": "MIT",
+   "text": null,
+   "repo": "git+https://github.com/react/react-native.git"
+  },
+  {
+   "name": "@react-native/normalize-colors",
+   "version": "0.74.89",
+   "license": "MIT",
+   "text": null,
+   "repo": "https://github.com/facebook/react-native.git"
+  },
+  {
+   "name": "@react-native/normalize-colors",
+   "version": "0.86.3",
+   "license": "MIT",
+   "text": null,
+   "repo": "git+https://github.com/react/react-native.git"
+  },
+  {
+   "name": "@react-native/virtualized-lists",
+   "version": "0.86.3",
+   "license": "MIT",
+   "text": null,
+   "repo": "git+https://github.com/react/react-native.git"
+  },
+  {
+   "name": "@ungap/structured-clone",
+   "version": "1.4.0",
+   "license": "ISC",
+   "text": "62bcce88f9",
+   "repo": null
+  },
+  {
+   "name": "abort-controller",
+   "version": "3.0.0",
+   "license": "MIT",
+   "text": "0f58fd0891",
+   "repo": null
+  },
+  {
+   "name": "badgin",
+   "version": "1.2.3",
+   "license": "MIT",
+   "text": null,
+   "repo": "https://github.com/jaulz/badgin"
+  },
+  {
+   "name": "base64-js",
+   "version": "1.5.1",
+   "license": "MIT",
+   "text": "4fc53fa46e",
+   "repo": null
+  },
+  {
+   "name": "css-in-js-utils",
+   "version": "3.1.0",
+   "license": "MIT",
+   "text": "735a565562",
+   "repo": null
+  },
+  {
+   "name": "event-target-shim",
+   "version": "5.0.1",
+   "license": "MIT",
+   "text": "ca741b1fe1",
+   "repo": null
+  },
+  {
+   "name": "expo",
+   "version": "57.0.25",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-application",
+   "version": "57.0.3",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-asset",
+   "version": "57.0.18",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-constants",
+   "version": "57.0.20",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-crypto",
+   "version": "57.0.3",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-image-picker",
+   "version": "57.0.20",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-modules-core",
+   "version": "57.0.19",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-notifications",
+   "version": "57.0.21",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-secure-store",
+   "version": "57.0.4",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "expo-status-bar",
+   "version": "57.0.1",
+   "license": "MIT",
+   "text": "1edd153387",
+   "repo": null
+  },
+  {
+   "name": "fbjs",
+   "version": "3.0.5",
+   "license": "MIT",
+   "text": "a00371c664",
+   "repo": null
+  },
+  {
+   "name": "flow-enums-runtime",
+   "version": "0.0.6",
+   "license": "MIT",
+   "text": "f58af3a4b7",
+   "repo": null
+  },
+  {
+   "name": "hyphenate-style-name",
+   "version": "1.1.0",
+   "license": "BSD-3-Clause",
+   "text": "5aea877f01",
+   "repo": null
+  },
+  {
+   "name": "inline-style-prefixer",
+   "version": "7.0.1",
+   "license": "MIT",
+   "text": "a8e968179e",
+   "repo": null
+  },
+  {
+   "name": "invariant",
+   "version": "2.2.4",
+   "license": "MIT",
+   "text": "a00371c664",
+   "repo": null
+  },
+  {
+   "name": "memoize-one",
+   "version": "6.0.0",
+   "license": "MIT",
+   "text": "9e6d8f3182",
+   "repo": null
+  },
+  {
+   "name": "memoize-one",
+   "version": "5.2.1",
+   "license": "MIT",
+   "text": "9e6d8f3182",
+   "repo": null
+  },
+  {
+   "name": "nullthrows",
+   "version": "1.1.1",
+   "license": "MIT",
+   "text": "2e22db4095",
+   "repo": null
+  },
+  {
+   "name": "postcss-value-parser",
+   "version": "4.2.0",
+   "license": "MIT",
+   "text": "2f6ead73cd",
+   "repo": null
+  },
+  {
+   "name": "promise",
+   "version": "8.3.0",
+   "license": "MIT",
+   "text": "c10025d9f8",
+   "repo": null
+  },
+  {
+   "name": "promise",
+   "version": "7.3.1",
+   "license": "MIT",
+   "text": "c10025d9f8",
+   "repo": null
+  },
+  {
+   "name": "react",
+   "version": "19.2.3",
+   "license": "MIT",
+   "text": "4790b9ca47",
+   "repo": null
+  },
+  {
+   "name": "react-dom",
+   "version": "19.2.3",
+   "license": "MIT",
+   "text": "4790b9ca47",
+   "repo": null
+  },
+  {
+   "name": "react-native",
+   "version": "0.86.3",
+   "license": "MIT",
+   "text": "4790b9ca47",
+   "repo": null
+  },
+  {
+   "name": "react-native-web",
+   "version": "0.21.3",
+   "license": "MIT",
+   "text": "20e6af160f",
+   "repo": null
+  },
+  {
+   "name": "regenerator-runtime",
+   "version": "0.13.11",
+   "license": "MIT",
+   "text": "dbe5592b82",
+   "repo": null
+  },
+  {
+   "name": "scheduler",
+   "version": "0.27.0",
+   "license": "MIT",
+   "text": "4790b9ca47",
+   "repo": null
+  },
+  {
+   "name": "stacktrace-parser",
+   "version": "0.1.11",
+   "license": "MIT",
+   "text": "c48a6ff1d3",
+   "repo": null
+  },
+  {
+   "name": "styleq",
+   "version": "0.1.3",
+   "license": "MIT",
+   "text": "152146cab1",
+   "repo": null
+  },
+  {
+   "name": "whatwg-fetch",
+   "version": "3.6.20",
+   "license": "MIT",
+   "text": "64dac74e7e",
+   "repo": null
+  },
+  {
+   "name": "whatwg-url-minimum",
+   "version": "0.1.2",
+   "license": "MIT",
+   "text": "32cb58cc8c",
+   "repo": null
+  }
+ ],
+ "server": [
+  {
+   "name": "aiohappyeyeballs",
+   "version": "2.7.1",
+   "license": "PSF-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "aiohttp",
+   "version": "3.14.3",
+   "license": "Apache-2.0 AND MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "aiosignal",
+   "version": "1.4.0",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "aistudio_sdk",
+   "version": "0.3.9",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "alembic",
+   "version": "1.19.1",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "annotated-doc",
+   "version": "0.0.5",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "annotated-types",
+   "version": "0.8.0",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "anyio",
+   "version": "4.14.2",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "anyio",
+   "version": "4.15.1",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "attrs",
+   "version": "26.1.0",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "bce-python-sdk",
+   "version": "0.9.79",
+   "license": "Apache License 2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "bcrypt",
+   "version": "5.0.0",
+   "license": "Apache-2.0",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "beautifulsoup4",
+   "version": "4.15.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "certifi",
+   "version": "2026.7.22",
+   "license": "MPL-2.0",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "cffi",
+   "version": "2.1.1",
+   "license": "MIT-0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "chardet",
+   "version": "7.6.0",
+   "license": "0BSD",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "charset-normalizer",
+   "version": "3.5.1",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "click",
+   "version": "8.4.2",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "click",
+   "version": "8.5.0",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "colorlog",
+   "version": "6.12.0",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "crc32c",
+   "version": "2.9.post0",
+   "license": "GNU Lesser General Public License v2 or later (LGPLv2+)",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "cryptography",
+   "version": "50.0.1",
+   "license": "Apache-2.0 OR BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "dnspython",
+   "version": "2.8.0",
+   "license": "ISC",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "email-validator",
+   "version": "2.3.0",
+   "license": "The Unlicense (Unlicense)",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "fastapi",
+   "version": "0.141.1",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "filelock",
+   "version": "4.0.5",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "flatbuffers",
+   "version": "25.12.19",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "frozenlist",
+   "version": "1.8.0",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "fsspec",
+   "version": "2026.9.0",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "future",
+   "version": "1.0.0",
+   "license": "OSI Approved / MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "gdown",
+   "version": "6.4.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "greenlet",
+   "version": "3.5.5",
+   "license": "MIT AND PSF-2.0",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "h11",
+   "version": "0.16.0",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "hf-xet",
+   "version": "1.6.0",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "httpcore",
+   "version": "1.0.9",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "httpcore2",
+   "version": "2.13.1",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "httptools",
+   "version": "0.8.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "httpx",
+   "version": "0.28.1",
+   "license": "BSD",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "httpx2",
+   "version": "2.13.1",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "huggingface_hub",
+   "version": "2.0.0",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "idna",
+   "version": "3.19",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "idna",
+   "version": "3.20",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "imagesize",
+   "version": "2.0.1",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "iniconfig",
+   "version": "2.3.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "Mako",
+   "version": "1.4.1",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "MarkupSafe",
+   "version": "3.0.3",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "modelscope",
+   "version": "1.40.1",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "modelscope-hub",
+   "version": "0.4.5",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "multidict",
+   "version": "6.9.1",
+   "license": "Apache License 2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "networkx",
+   "version": "3.7",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "numpy",
+   "version": "2.3.5",
+   "license": "BSD",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "onnxruntime",
+   "version": "1.30.0",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "opencv-contrib-python",
+   "version": "4.10.0.84",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "opt-einsum",
+   "version": "3.3.0",
+   "license": "OSI Approved",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "packaging",
+   "version": "26.3",
+   "license": "Apache-2.0 OR BSD-2-Clause",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "paddleocr",
+   "version": "3.7.0",
+   "license": "Apache License 2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "paddlepaddle",
+   "version": "3.3.1",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "paddlex",
+   "version": "3.7.2",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pandas",
+   "version": "3.0.6",
+   "license": "BSD",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pillow",
+   "version": "12.3.0",
+   "license": "MIT-CMU",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pip",
+   "version": "26.2.1",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "pluggy",
+   "version": "1.6.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "prettytable",
+   "version": "3.18.0",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "propcache",
+   "version": "0.5.4",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "protobuf",
+   "version": "7.36.2",
+   "license": "3-Clause BSD License",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "psutil",
+   "version": "7.2.2",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "psycopg",
+   "version": "3.3.4",
+   "license": "LGPL-3.0-only",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "psycopg-binary",
+   "version": "3.3.4",
+   "license": "LGPL-3.0-only",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "py-cpuinfo",
+   "version": "9.0.0",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pyclipper",
+   "version": "1.4.0",
+   "license": "OSI Approved / MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pycparser",
+   "version": "3.0",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pycryptodome",
+   "version": "3.23.0",
+   "license": "BSD / Public Domain",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pydantic",
+   "version": "2.13.4",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "pydantic",
+   "version": "2.13.5",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "pydantic-settings",
+   "version": "2.15.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "pydantic_core",
+   "version": "2.46.4",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "pydantic_core",
+   "version": "2.46.5",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "Pygments",
+   "version": "2.21.0",
+   "license": "BSD-2-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "PyJWT",
+   "version": "2.15.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "pypdfium2",
+   "version": "5.13.0",
+   "license": "BSD-3-Clause, Apache-2.0, dependency licenses",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "PySocks",
+   "version": "1.7.1",
+   "license": "BSD",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "pytest",
+   "version": "9.1.1",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "python-bidi",
+   "version": "0.6.11",
+   "license": "LGPL",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "python-dateutil",
+   "version": "2.9.0.post0",
+   "license": "BSD / Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "python-dotenv",
+   "version": "1.2.3",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "python-multipart",
+   "version": "0.0.32",
+   "license": "Apache-2.0",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "PyYAML",
+   "version": "6.0.3",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "PyYAML",
+   "version": "6.0.2",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "requests",
+   "version": "2.34.2",
+   "license": "Apache-2.0",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "ruamel.yaml",
+   "version": "0.19.1",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "safetensors",
+   "version": "0.8.0",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "setuptools",
+   "version": "84.0.0",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "shapely",
+   "version": "2.1.2",
+   "license": "BSD",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "six",
+   "version": "1.17.0",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "soupsieve",
+   "version": "2.10",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "SQLAlchemy",
+   "version": "2.0.52",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "starlette",
+   "version": "1.6.0",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "starlette",
+   "version": "1.7.0",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "tqdm",
+   "version": "4.70.1",
+   "license": "MPL-2.0 AND MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "truststore",
+   "version": "0.10.4",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "typing-inspection",
+   "version": "0.4.4",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "typing_extensions",
+   "version": "4.16.0",
+   "license": "PSF-2.0",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "ujson",
+   "version": "6.0.0",
+   "license": "BSD-3-Clause AND TCL",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "urllib3",
+   "version": "2.8.0",
+   "license": "MIT",
+   "where": "백엔드 서버, OCR 서버"
+  },
+  {
+   "name": "uvicorn",
+   "version": "0.52.3",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "uvicorn",
+   "version": "0.54.0",
+   "license": "BSD-3-Clause",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "uvloop",
+   "version": "0.22.1",
+   "license": "Apache-2.0 / MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "watchfiles",
+   "version": "1.2.0",
+   "license": "MIT",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "wcwidth",
+   "version": "0.9.1",
+   "license": "MIT",
+   "where": "OCR 서버"
+  },
+  {
+   "name": "websockets",
+   "version": "17.0.1",
+   "license": "BSD-3-Clause",
+   "where": "백엔드 서버"
+  },
+  {
+   "name": "yarl",
+   "version": "1.25.1",
+   "license": "Apache-2.0",
+   "where": "OCR 서버"
+  }
+ ],
+ "models": [
+  {
+   "name": "YOLOX (소스·yolox_s 사전학습 가중치)",
+   "version": "Megvii",
+   "license": "Apache-2.0",
+   "url": "https://github.com/Megvii-BaseDetection/YOLOX"
+  },
+  {
+   "name": "PP-OCRv5_mobile_det, PP-OCRv6_medium_rec, korean_PP-OCRv5_mobile_rec",
+   "version": "PaddleOCR 3.7",
+   "license": "Apache-2.0",
+   "url": "https://github.com/PaddlePaddle/PaddleOCR"
+  },
+  {
+   "name": "PostgreSQL",
+   "version": "16",
+   "license": "PostgreSQL",
+   "url": "https://www.postgresql.org/about/licence/"
+  }
+ ],
+ "texts": {
+  "1edd153387": "The MIT License (MIT)\n\nCopyright (c) 2015-present 650 Industries, Inc. (aka Expo)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "4790b9ca47": "MIT License\n\nCopyright (c) Meta Platforms, Inc. and affiliates.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "20e6af160f": "MIT License\n\nCopyright (c) Nicolas Gallagher.\nCopyright (c) Meta Platforms, Inc. and affiliates.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "c48a6ff1d3": "MIT License\n\nCopyright (c) 2014-2019 Georg Tavonius\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "64dac74e7e": "Copyright (c) 2014-2023 GitHub, Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+  "0f58fd0891": "MIT License\n\nCopyright (c) 2017 Toru Nagashima\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "d9d8e8cbcb": "MIT License\n\nCopyright (c) 2014-present Sebastian McKenzie and other contributors\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+  "62bcce88f9": "ISC License\n\nCopyright (c) 2021, Andrea Giammarchi, @WebReflection\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY\nAND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM\nLOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE\nOR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR\nPERFORMANCE OF THIS SOFTWARE.",
+  "32cb58cc8c": "MIT License\n\nCopyright (c) Phil Pluckthun,\nCopyright (c) 650 Industries, Inc. (aka Expo),\nCopyright (c) Sebastian Mayr\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "a00371c664": "MIT License\n\nCopyright (c) 2013-present, Facebook, Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "a8e968179e": "The MIT License (MIT)\n\nCopyright (c) 2015 Robin Frischmann\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "9e6d8f3182": "MIT License\n\nCopyright (c) 2019 Alexander Reardon\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "2e22db4095": "The MIT License (MIT)\nCopyright (c) 2016 Andres Suarez\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+  "2f6ead73cd": "Copyright (c) Bogdan Chadkin <trysound@yandex.ru>\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the \"Software\"), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.",
+  "152146cab1": "MIT License\n\nCopyright (c) Nicolas Gallagher\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "4fc53fa46e": "The MIT License (MIT)\n\nCopyright (c) 2014 Jameson Little\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.",
+  "f58af3a4b7": "MIT License\n\nCopyright (c) Facebook, Inc. and its affiliates.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "c10025d9f8": "Copyright (c) 2014 Forbes Lindesay\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.",
+  "dbe5592b82": "MIT License\n\nCopyright (c) 2014-present, Facebook, Inc.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "ca741b1fe1": "The MIT License (MIT)\n\nCopyright (c) 2015 Toru Nagashima\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "735a565562": "MIT License\n\nCopyright (c) 2017 Robin Frischmann\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "5aea877f01": "BSD 3-Clause License\n\nCopyright (c) 2015, Espen Hovlandsdal\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* Neither the name of the copyright holder nor the names of its\n  contributors may be used to endorse or promote products derived from\n  this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+ }
+}

@@ -2,20 +2,31 @@
 // 로그인 화면 없음 (2026-09-30): 기기 키로 계정을 자동으로 받는다.
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ApiError, api } from './src/api';
 import { AddItemScreen } from './src/screens/AddItemScreen';
 import { CookScreen } from './src/screens/CookScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { InfoScreen } from './src/screens/InfoScreen';
+import { LicensesScreen } from './src/screens/LicensesScreen';
 import { MealScreen } from './src/screens/MealScreen';
 import { StatsScreen } from './src/screens/StatsScreen';
 import { SymptomScreen } from './src/screens/SymptomScreen';
 import { colors, radius, space } from './src/theme';
 import { clearToken, getOrCreateDeviceKey, loadToken, saveToken } from './src/tokenStore';
 
-type Screen = 'home' | 'add' | 'info' | 'stats' | 'symptom' | 'cook' | 'meal';
+type Screen = 'home' | 'add' | 'info' | 'licenses' | 'stats' | 'symptom' | 'cook' | 'meal';
+
+// 웹: 키보드로 이동할 때 지금 위치가 보이도록 포커스 링을 그린다 (마우스·터치 클릭에는 안 보임).
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const focusStyle = document.createElement('style');
+  focusStyle.textContent =
+    '[role="button"]:focus-visible,[role="radio"]:focus-visible,[role="checkbox"]:focus-visible,' +
+    '[role="tab"]:focus-visible,[role="link"]:focus-visible,input:focus-visible,textarea:focus-visible' +
+    `{outline:2px solid ${colors.primary} !important;outline-offset:2px}`;
+  document.head.appendChild(focusStyle);
+}
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -94,11 +105,14 @@ export default function App() {
     content = <MealScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'stats') {
     content = <StatsScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
+  } else if (screen === 'licenses') {
+    content = <LicensesScreen onClose={() => setScreen('info')} />;
   } else if (screen === 'info') {
     content = (
       <InfoScreen
         token={token}
         onClose={() => setScreen('home')}
+        onLicenses={() => setScreen('licenses')}
         onRecovered={(next) => {
           // 복구 코드로 옮겨 온 계정으로 바꾸고 홈을 새로 불러온다
           setToken(next);

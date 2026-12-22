@@ -1,7 +1,7 @@
 // 홈: 오늘 먼저 먹을 것(상위 3개 + 이유 + 원탭) → 냉장고(냉동실·냉장실·실온·자리 안 정함) → 하단 바(요리하기 · + 음식 추가).
 // 냉장고 칸의 재료를 누르면 시트에서 원탭 처리. 요리 추천은 요리 화면으로 옮김(2026-10-02, DESIGN.md).
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ActionButtons } from '../components/ActionButtons';
 import { FridgeView } from '../components/FridgeView';
@@ -12,6 +12,17 @@ import { rescheduleReminders } from '../reminders';
 import { colors, font, radius, shadow, space } from '../theme';
 
 const REMAINING_LABEL: Record<string, string> = { '0.75': '3/4 남음', '0.50': '절반 남음', '0.25': '1/4 남음' };
+
+// 냉장고 검색: 띄어쓰기·대소문자 무시, 이름과 주재료에서 찾는다.
+function squash(text: string): string {
+  return text.replace(/\s+/g, '').toLowerCase();
+}
+
+function matchesQuery(item: InventoryItem, query: string): boolean {
+  const q = squash(query);
+  if (!q) return true;
+  return [item.custom_name, ...(item.main_ingredients ?? [])].some((t) => squash(t).includes(q));
+}
 
 function remainingLabel(ratio: string | null): string | null {
   if (ratio === null || Number(ratio) >= 1) return null;
@@ -43,6 +54,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   const [picked, setPicked] = useState<{ item: InventoryItem; recommendationId?: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [sheetWarnings, setSheetWarnings] = useState<FoodWarning[]>([]);
+  const [query, setQuery] = useState('');
 
   // 시트를 열면 먹기 전 경고를 확인한다 (실패해도 시트는 그대로)
   useEffect(() => {
@@ -60,6 +72,9 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // 방금 남긴 기록 (되돌리기 버튼용). 다른 기록을 하거나 되돌리면 지운다
+  const [lastAction, setLastAction] = useState<{ itemId: string; actionId: string; name: string } | null>(null);
+  const [undoing, setUndoing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleError = useCallback(
@@ -101,9 +116,11 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   async function act(item: InventoryItem, action: ActionType, remainingRatio?: string, recommendationId?: string) {
     setBusyId(item.id);
     setMessage(null);
+    setLastAction(null);
     try {
-      await api.act(token, item.id, action, { remainingRatio, recommendationId });
+      const done = await api.act(token, item.id, action, { remainingRatio, recommendationId });
       setMessage(`${item.custom_name}: ${ACTION_DONE_TEXT[action]}`);
+      setLastAction({ itemId: item.id, actionId: done.action_id, name: item.custom_name });
       setPicked(null);
       await load();
     } catch (e) {
@@ -113,8 +130,28 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
     }
   }
 
+  async function undo() {
+    if (!lastAction) return;
+    setUndoing(true);
+    try {
+      await api.undoAction(token, lastAction.itemId, lastAction.actionId);
+      setMessage(`${lastAction.name}: 기록을 되돌렸어요`);
+      setLastAction(null);
+      await load();
+    } catch (e) {
+      // 10분이 지났거나 그 뒤에 다른 기록이 있으면 서버가 409 로 이유를 알려준다
+      setLastAction(null);
+      handleError(e);
+    } finally {
+      setUndoing(false);
+    }
+  }
+
   const recommendedIds = new Set(batch?.entries.map((e) => e.item.id) ?? []);
   const rest = items.filter((i) => !recommendedIds.has(i.id));
+  // 검색 중에는 '오늘 먼저 먹을 것'에 올라간 재료까지 포함해 냉장고 전체에서 찾는다
+  const searching = query.trim().length > 0;
+  const found = searching ? items.filter((i) => matchesQuery(i, query)) : [];
 
   return (
     <View style={styles.screen}>
@@ -148,11 +185,6 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
           />
         }
       >
-        {message && (
-          <View style={styles.toast} accessibilityLiveRegion="polite">
-            <Text style={styles.toastText}>{message}</Text>
-          </View>
-        )}
         {error && (
           <View style={styles.errorBox}>
             <Text style={styles.error} accessibilityLiveRegion="assertive" accessibilityRole="alert">
@@ -170,7 +202,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>냉장고가 비어 있어요</Text>
             <Text style={styles.emptySub}>
-              장 본 음식을 아래 "+ 음식 추가"로 넣으면 먼저 먹을 것과 만들 요리를 알려드려요.
+              장 본 음식을 아래 “+ 음식 추가”로 넣으면 먼저 먹을 것과 만들 요리를 알려드려요.
             </Text>
           </View>
         ) : (
@@ -227,17 +259,53 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
             )}
 
             <Text style={styles.sectionTitle}>내 냉장고</Text>
-            {rest.length > 0 ? (
+            <TextInput
+              style={styles.search}
+              placeholder="냉장고에서 찾기 (예: 두부)"
+              placeholderTextColor={colors.sub}
+              accessibilityLabel="냉장고에서 찾기"
+              value={query}
+              onChangeText={setQuery}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+              maxLength={40}
+            />
+            {searching ? (
+              found.length > 0 ? (
+                <FridgeView items={found} onPick={(item) => setPicked({ item })} />
+              ) : (
+                <Text style={styles.emptySub} accessibilityLiveRegion="polite">
+                  “{query.trim()}” 이름의 음식이 냉장고에 없어요.
+                </Text>
+              )
+            ) : rest.length > 0 ? (
               <FridgeView items={rest} onPick={(item) => setPicked({ item })} />
             ) : (
-              <Text style={styles.emptySub}>나머지는 위 "오늘 먼저 먹을 것"에 있어요.</Text>
+              <Text style={styles.emptySub}>나머지는 위 “오늘 먼저 먹을 것”에 있어요.</Text>
             )}
           </>
         )}
-        <View style={{ height: 104 }} />
+        <View style={{ height: message ? 104 + 76 : 104 }} />
       </ScrollView>
 
       <View style={styles.bottomBar}>
+        {/* 기록 결과·되돌리기는 스크롤 위치와 상관없이 보이도록 하단 바 위에 둔다 */}
+        {message && (
+          <View style={[styles.toast, styles.barToast]} accessibilityLiveRegion="polite">
+            <Text style={[styles.toastText, { flex: 1 }]}>{message}</Text>
+            {lastAction && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${lastAction.name} 기록 되돌리기`}
+                disabled={undoing}
+                onPress={undo}
+                style={({ pressed }) => [styles.undo, (pressed || undoing) && { opacity: 0.85 }]}
+              >
+                <Text style={styles.undoText}>{undoing ? '되돌리는 중…' : '되돌리기'}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
         <View style={styles.barInner}>
         {items.length > 0 && (
           <Pressable
@@ -288,7 +356,33 @@ const styles = StyleSheet.create({
   topLink: { fontSize: font.sm, fontWeight: '600', color: colors.text, minHeight: 44, lineHeight: 44 },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   sectionTitle: { fontSize: font.base, fontWeight: '700', color: colors.text },
-  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md },
+  search: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    paddingHorizontal: space.md,
+    fontSize: font.base,
+    color: colors.text,
+  },
+  toast: {
+    backgroundColor: colors.soft,
+    borderRadius: radius.md,
+    padding: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  undo: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  undoText: { fontSize: font.sm, fontWeight: '600', color: colors.primary },
   toastText: { fontSize: font.sm, color: colors.primary },
   error: { fontSize: font.sm, color: colors.danger, flex: 1 },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: space.md },
@@ -351,6 +445,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
+  barToast: { width: '100%', maxWidth: 560 - space.lg * 2, alignSelf: 'center', marginBottom: space.sm },
   barInner: { flexDirection: 'row', gap: space.sm, width: '100%', maxWidth: 560 - space.lg * 2, alignSelf: 'center' },
   barButton: {
     flex: 1,

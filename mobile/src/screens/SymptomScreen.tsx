@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApiError, ProfileItem, SymptomCheck, SymptomLog, SymptomType, api } from '../api';
+import { formatMonthDayTime } from '../dates';
 import { colors, radius, space } from '../theme';
 
 interface Props {
@@ -46,15 +47,16 @@ const LEVEL_STYLE = {
 } as const;
 
 function when(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return formatMonthDayTime(iso);
 }
 
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+// 여럿 고르는 칩은 checkbox, 하나만 고르는 칩은 radio (스크린리더가 선택 방식을 읽도록)
+function Chip({ label, on, onPress, multi = false }: { label: string; on: boolean; onPress: () => void; multi?: boolean }) {
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
+      accessibilityState={{ checked: on }}
+      aria-checked={on}
       onPress={onPress}
       style={[styles.chip, on && styles.chipOn]}
     >
@@ -210,7 +212,7 @@ export function SymptomScreen({ token, onClose, onUnauthorized, onMeal }: Props)
               {when(result.window_start)}부터 {when(result.symptom.occurred_at)}까지 먹은 음식이에요. 위에 있을수록 먼저 확인해 보세요
             </Text>
             {result.suspects.length === 0 ? (
-              <Text style={styles.body}>이 기간에 기록한 음식이 없어요. 냉장고 밖에서 먹은 음식은 "먹은 것 기록"에 남겨 주세요.</Text>
+              <Text style={styles.body}>이 기간에 기록한 음식이 없어요. 냉장고 밖에서 먹은 음식은 “먹은 것 기록”에 남겨 주세요.</Text>
             ) : (
               result.suspects.map((s) => (
                 <View key={s.item_id} style={styles.suspect}>
@@ -260,17 +262,17 @@ export function SymptomScreen({ token, onClose, onUnauthorized, onMeal }: Props)
           <Text style={styles.cardTitle}>어떤 증상이 있나요?</Text>
           <View style={styles.chips}>
             {SYMPTOMS.map((s) => (
-              <Chip key={s.value} label={s.label} on={picked.includes(s.value)} onPress={() => toggle(s.value)} />
+              <Chip key={s.value} label={s.label} on={picked.includes(s.value)} onPress={() => toggle(s.value)} multi />
             ))}
           </View>
           <Text style={styles.label}>언제부터</Text>
-          <View style={styles.chips}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="언제부터">
             {WHEN.map((w) => (
               <Chip key={w.hours} label={w.label} on={hoursAgo === w.hours} onPress={() => setHoursAgo(w.hours)} />
             ))}
           </View>
           <Text style={styles.label}>정도</Text>
-          <View style={styles.chips}>
+          <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="정도">
             {SEVERITY.map((s) => (
               <Chip key={s.value} label={s.label} on={severity === s.value} onPress={() => setSeverity(s.value)} />
             ))}
@@ -313,7 +315,7 @@ export function SymptomScreen({ token, onClose, onUnauthorized, onMeal }: Props)
               <Text style={styles.note}>고르면 먹은 것 기록과 냉장고 재료에서 해당 재료가 보일 때 알려드려요.</Text>
               <View style={styles.chips}>
                 {allergenOptions.map((o) => (
-                  <Chip key={o.code} label={o.label} on={allergens.includes(o.code)} onPress={() => toggleAllergen(o.code)} />
+                  <Chip key={o.code} label={o.label} on={allergens.includes(o.code)} onPress={() => toggleAllergen(o.code)} multi />
                 ))}
               </View>
             </>

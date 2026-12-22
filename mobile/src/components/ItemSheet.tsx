@@ -2,7 +2,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ActionType, FoodWarning, InventoryItem } from '../api';
-import { daysLeft } from '../dates';
+import { daysLeft, formatMonthDay } from '../dates';
 import { colors, font, radius, space } from '../theme';
 import { ActionButtons } from './ActionButtons';
 import { sticker } from './FridgeView';
@@ -51,7 +51,7 @@ export function ItemSheet({ item, busy, warnings = [], onClose, onAction }: Prop
           <Text style={styles.meta}>
             {[
               item.storage_type ? STORAGE_LABEL[item.storage_type] : '자리 안 정함',
-              item.expiry_date ? `기한 ${item.expiry_date}` : null,
+              item.expiry_date ? `기한 ${formatMonthDay(item.expiry_date)}` : null,
               item.opened_date ? `개봉 ${item.opened_date}` : null,
               item.food_kind ? KIND_LABEL[item.food_kind] : null,
               item.main_ingredients?.length ? `주재료 ${item.main_ingredients.join('·')}` : null,

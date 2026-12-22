@@ -325,7 +325,7 @@ export const api = {
     actionType: ActionType,
     options: { remainingRatio?: string; recommendationId?: string } = {},
   ) =>
-    request<unknown>(`/inventory/${itemId}/actions`, {
+    request<{ action_id: string; item: InventoryItem }>(`/inventory/${itemId}/actions`, {
       method: 'POST',
       token,
       body: JSON.stringify({
@@ -334,6 +334,9 @@ export const api = {
         recommendation_id: options.recommendationId ?? null,
       }),
     }),
+  // 원탭 기록 되돌리기: 이 재료의 가장 최근 기록만, 10분 안에만 (서버가 확인)
+  undoAction: (token: string, itemId: string, actionId: string) =>
+    request<InventoryItem>(`/inventory/${itemId}/actions/${actionId}/undo`, { method: 'POST', token }),
   eatFirst: (token: string, limit = 3) =>
     request<EatFirstBatch>(`/eat-first?limit=${limit}`, { method: 'POST', token }),
   parseSpeech: (token: string, text: string) =>
