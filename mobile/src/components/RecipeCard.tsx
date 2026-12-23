@@ -101,9 +101,12 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
               <Text style={styles.shopName}>
                 {m.name}
                 {m.amount ? <Text style={styles.shopAmount}> {m.amount} 필요</Text> : null}
+                {m.buy_hint ? <Text style={styles.shopAmount}>{`\n${m.buy_hint} 사기`}</Text> : null}
               </Text>
               <Text style={styles.shopPrice}>
-                {m.price
+                {m.price && m.cost_low !== null && m.cost_high !== null && /^\s*\d+(\.\d+)?\s*g\s*$/.test(m.price.unit)
+                  ? `필요한 만큼 약 ${priceRange(m.cost_low, m.cost_high)}\n(${m.price.unit} ${priceRange(m.price.low, m.price.high)})`
+                  : m.price
                   ? `${m.price.unit} ${priceRange(m.price.low, m.price.high)}`
                   : m.optional
                     ? '조금만 들어가요. 없으면 빼도 돼요'

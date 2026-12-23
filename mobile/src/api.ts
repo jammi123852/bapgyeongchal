@@ -121,6 +121,9 @@ export interface MissingIngredient {
   amount: string; // 레시피에 쓰는 양
   price: PriceInfo | null; // 구매 단위 가격 (참가격), 모르면 null
   optional: boolean; // 조금만 쓰는 양념·고명 (없으면 빼도 되는 재료)
+  buy_hint: string | null; // 사는 개수 추정 (예: '약 3개 (1개 약 70g)'), 모르면 null
+  cost_low: number | null; // 필요한 만큼 살 때 예상 금액 (무게당 가격이면 필요한 g 에 비례)
+  cost_high: number | null;
 }
 
 export interface StyleCount {
@@ -130,7 +133,7 @@ export interface StyleCount {
 
 export interface RecipeSuggestion {
   recipe_id: string;
-  source: 'FOODSAFETY' | 'YOUTUBE';
+  source: 'FOODSAFETY' | 'YOUTUBE' | 'OWN'; // OWN: 밥경찰 자체 레시피
   name: string;
   category: string | null;
   image_url: string | null;
