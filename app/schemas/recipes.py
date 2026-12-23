@@ -29,6 +29,12 @@ class MissingIngredient(BaseModel):
     amount: str  # 레시피에 쓰는 양
     price: PriceInfo | None  # 구매 단위 가격 (참가격). 가격표에 없는 재료는 None
     optional: bool  # 조금만 쓰는 양념/고명이라 안 사고 빼도 되는 재료
+    # 사는 개수 안내 (예: '약 3개 (1개 약 70g)', app/services/buy_units.py). 가정 추정치 — 모르면 None
+    buy_hint: str | None
+    # 이 레시피에 필요한 만큼 살 때 예상 금액(원). 참가격 단위가 '100g' 처럼 무게당 가격이면 필요한 g 에 비례해
+    # 계산하고(올림, 10원 단위), 봉지·팩 단위 가격이면 한 단위 가격 그대로. 가격 모르면 None
+    cost_low: int | None = None
+    cost_high: int | None = None
 
 
 class StyleCount(BaseModel):

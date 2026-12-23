@@ -94,10 +94,12 @@ class RecipeSource(str, Enum):
     FOODSAFETY: 식품안전나라 조리식품 레시피 (COOKRCP01, 공공데이터)
     YOUTUBE: 유튜브 영상. 영상 설명란·올린 사람 댓글에서 뽑은 재료 이름과 영상 ID 만 저장한다
              (설명란·댓글 원문은 저장하지 않는다).
+    OWN: 밥경찰 자체 제작 레시피 (data/own_recipes/*.json, scripts/import_recipes_own.py).
     """
 
     FOODSAFETY = "FOODSAFETY"
     YOUTUBE = "YOUTUBE"
+    OWN = "OWN"
 
 
 class RecipeEventType(str, Enum):

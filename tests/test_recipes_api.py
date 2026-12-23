@@ -191,7 +191,9 @@ def test_amounts_in_uses_and_missing(api: TestClient, db: Session) -> None:
     [s] = suggest(api, headers)
     assert s["uses"][0]["amount"] == "100g (1/3모)"
     # 된장은 기본 양념, 가격표 비어 있음. 애호박은 조금 쓰는 양념 목록에 없어 optional 아님
-    assert s["missing"] == [{"name": "애호박", "amount": "50g", "price": None, "optional": False}]
+    # buy_hint 는 app/services/buy_units.py 근사치: 애호박 1개 약 300g → 50g 은 올림해 1개
+    assert s["missing"] == [{"name": "애호박", "amount": "50g", "price": None, "optional": False,
+                            "buy_hint": "약 1개 (1개 약 300g)", "cost_low": None, "cost_high": None}]
     assert s["missing_price_low"] is None and s["missing_unpriced"] == 1
 
 
@@ -249,4 +251,9 @@ def test_missing_prices_range_alias_and_unpriced(api: TestClient, db: Session) -
     assert by_name["애호박"] == {"unit": "1개", "low": 1680, "high": 1680, "survey_month": "2026-08"}
     assert by_name["쇠고기"]["low"] == 6900  # '쇠고기' → 가격표 '소고기' (별칭)
     assert by_name["파프리카"] is None  # 가격표에 없음
-    assert (s["missing_price_low"], s["missing_price_high"], s["missing_unpriced"]) == (8580, 18480, 1)
+    costs = {m["name"]: (m["cost_low"], m["cost_high"]) for m in s["missing"]}
+    # 애호박은 '1개' 단위 → 한 개 값 그대로. 소고기는 '100g' 당 가격 → 레시피 50g 만큼(절반, 10원 올림)
+    assert costs["애호박"] == (1680, 1680)
+    assert costs["쇠고기"] == (3450, 8400)
+    assert costs["파프리카"] == (None, None)
+    assert (s["missing_price_low"], s["missing_price_high"], s["missing_unpriced"]) == (1680 + 3450, 1680 + 8400, 1)

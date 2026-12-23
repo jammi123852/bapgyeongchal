@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import re
 import uuid
 
 import sqlalchemy as sa
@@ -24,6 +26,7 @@ from app.schemas.recipes import (
     StyleCount,
 )
 from app.services.actions import ActionError, record_action
+from app.services.buy_units import buy_hint_for, parse_grams
 from app.services.inventory import get_item
 from app.services.price_map import price_key
 from app.services.recipe_tags import STYLES
@@ -50,6 +53,7 @@ router = APIRouter(prefix="/recipes", tags=["recipes"])
 ATTRIBUTION = {
     RecipeSource.FOODSAFETY: "식품의약품안전처 식품안전나라 조리식품 레시피",
     RecipeSource.YOUTUBE: "YouTube",
+    RecipeSource.OWN: "밥경찰 자체 레시피 (팀 작성)",
 }
 
 
@@ -68,13 +72,29 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
             return None
         return PriceInfo(unit=row.unit, low=row.price_low, high=row.price_high, survey_month=row.survey_month)
 
+    def cost_of(price: PriceInfo | None, amount: str) -> tuple[int | None, int | None]:
+        # 무게당 가격('100g' 처럼 숫자+g 만 있는 단위)일 때만 필요한 양에 비례. 나머지는 사는 단위 한 개 값
+        if price is None:
+            return None, None
+        m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*g\s*", price.unit)
+        grams = parse_grams(amount) if m else None
+        if m and grams:
+            per = float(m.group(1))
+            factor = grams / per
+            return (math.ceil(price.low * factor / 10) * 10, math.ceil(price.high * factor / 10) * 10)
+        return price.low, price.high
+
     out = []
     for s in suggestions:
         recipe = s.recipe
         is_youtube = recipe.source == RecipeSource.YOUTUBE
-        missing = [MissingIngredient(name=m.name, amount=m.amount, price=price_of(m.key), optional=m.optional)
-                  for m in s.missing]
-        priced = [m.price for m in missing if m.price is not None]
+        missing = []
+        for m in s.missing:
+            price = price_of(m.key)
+            low, high = cost_of(price, m.amount)
+            missing.append(MissingIngredient(name=m.name, amount=m.amount, price=price, optional=m.optional,
+                                             buy_hint=buy_hint_for(m.key, m.amount), cost_low=low, cost_high=high))
+        priced = [(m.cost_low, m.cost_high) for m in missing if m.cost_low is not None]
         # '가격 모르는 재료' 는 빼도 되는 양념(optional)은 세지 않는다 (사지 않아도 되므로).
         unpriced = sum(1 for m in missing if m.price is None and not m.optional)
         out.append(RecipeSuggestion(
@@ -91,8 +111,8 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
                             amount=u.amount)
                   for u in s.uses],
             missing=missing,
-            missing_price_low=sum(p.low for p in priced) if priced else None,
-            missing_price_high=sum(p.high for p in priced) if priced else None,
+            missing_price_low=sum(lo for lo, _ in priced) if priced else None,
+            missing_price_high=sum(hi for _, hi in priced) if priced else None,
             missing_unpriced=unpriced,
             tags=recipe.tags or [],
             easy=is_easy(recipe),

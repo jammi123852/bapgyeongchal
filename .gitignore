@@ -30,5 +30,6 @@ mobile/.claude/
 .DS_Store
 
 # downloaded datasets
-/data/
+/data/*
+!/data/own_recipes/
 /weights/
