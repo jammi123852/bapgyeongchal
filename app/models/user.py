@@ -42,6 +42,13 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     allergens: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # 시연용 '예시 냉장고' 를 채운 시각 (migration 0018). NULL 이 아니면 실사용 집계(scripts/usage_summary.py)에서 뺀다
     demo_seeded_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # 이웃 나눔 프로필 (migration 0019). 닉네임·동네가 있어야 나눔을 올리거나 채팅할 수 있다.
+    # 좌표는 약 100m 단위(소수 셋째 자리)로 반올림해 저장하고, 다른 사람에게는 거리만 보여준다
+    nickname: Mapped[str | None] = mapped_column(sa.String(20), nullable=True)
+    neighborhood_name: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
+    home_latitude: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
+    home_longitude: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
+    search_radius_km: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False, server_default="3")
     # 사용자 로컬 날짜 기준 집계용 (docs/mvp-v0_1-freeze.md 7-1 #5)
     timezone: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="Asia/Seoul"

@@ -12,11 +12,15 @@ from app.models.recipe import Recipe
 from app.models.recipe_recommendation import RecipeRecommendation, RecipeRecommendationEvent
 from app.models.recommendation import Recommendation
 from app.models.recovery_code_attempt import RecoveryCodeAttempt
+from app.models.share import ChatMessage, ChatRoom, SharePost
 from app.models.symptom_log import SymptomLog
 from app.models.user import User
 from app.models.user_action import UserAction
 
 __all__ = [
+    "ChatMessage",
+    "ChatRoom",
+    "SharePost",
     "IngredientPrice",
     "InventoryItem",
     "InventoryItemEvent",

@@ -4,10 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ApiError, api } from './src/api';
+import { ApiError, InventoryItem, api } from './src/api';
 import { AddItemScreen } from './src/screens/AddItemScreen';
 import { CookScreen } from './src/screens/CookScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ShareScreen } from './src/screens/ShareScreen';
 import { InfoScreen } from './src/screens/InfoScreen';
 import { LicensesScreen } from './src/screens/LicensesScreen';
 import { MealScreen } from './src/screens/MealScreen';
@@ -16,7 +17,7 @@ import { SymptomScreen } from './src/screens/SymptomScreen';
 import { colors, radius, space } from './src/theme';
 import { clearToken, getOrCreateDeviceKey, loadToken, saveToken } from './src/tokenStore';
 
-type Screen = 'home' | 'add' | 'info' | 'licenses' | 'stats' | 'symptom' | 'cook' | 'meal';
+type Screen = 'home' | 'add' | 'info' | 'licenses' | 'stats' | 'symptom' | 'cook' | 'meal' | 'share';
 
 // 웹: 키보드로 이동할 때 지금 위치가 보이도록 포커스 링을 그린다 (마우스·터치 클릭에는 안 보임).
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -35,6 +36,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   // 등록 후 홈을 새로 불러오기 위한 key
   const [homeKey, setHomeKey] = useState(0);
+  // 이웃 나눔을 냉장고 음식 시트에서 열었을 때 그 음식
+  const [shareItem, setShareItem] = useState<InventoryItem | null>(null);
 
   // 기기 키로 새 토큰을 받는다 (첫 실행이면 서버가 계정을 만든다).
   const connectDevice = useCallback(async () => {
@@ -101,6 +104,18 @@ export default function App() {
         onMeal={() => setScreen('meal')}
       />
     );
+  } else if (screen === 'share') {
+    content = (
+      <ShareScreen
+        token={token}
+        fromItem={shareItem}
+        onClose={() => {
+          setShareItem(null);
+          setScreen('home');
+        }}
+        onUnauthorized={reconnect}
+      />
+    );
   } else if (screen === 'meal') {
     content = <MealScreen token={token} onClose={() => setScreen('home')} onUnauthorized={reconnect} />;
   } else if (screen === 'stats') {
@@ -143,6 +158,10 @@ export default function App() {
         onStats={() => setScreen('stats')}
         onSymptom={() => setScreen('symptom')}
         onMeal={() => setScreen('meal')}
+        onShare={(item) => {
+          setShareItem(item);
+          setScreen('share');
+        }}
         onUnauthorized={reconnect}
       />
     );

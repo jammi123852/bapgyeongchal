@@ -156,3 +156,28 @@ class MealFeature(str, Enum):
     LONG_STORED = "LONG_STORED"  # 오래 보관했던 음식
     DOUBTFUL = "DOUBTFUL"  # 상했는지 애매했음
     RAW = "RAW"  # 날것 (회·육회 등)
+
+
+class TradeType(str, Enum):
+    """이웃 나눔 게시물 종류 (이웃냉장고 기능 병합, 2026-11-24)."""
+
+    SHARE = "SHARE"  # 무료 나눔
+    TRADE = "TRADE"  # 물물교환
+    FREE_MEAL = "FREE_MEAL"  # 한끼 나눔 (만든 음식)
+
+
+class SharePostStatus(str, Enum):
+    """나눔 게시물 상태. 소비기한이 지난 ACTIVE·RESERVED 는 응답에서 EXPIRED 로 본다(행은 그대로)."""
+
+    ACTIVE = "ACTIVE"
+    RESERVED = "RESERVED"
+    COMPLETED = "COMPLETED"
+    EXPIRED = "EXPIRED"
+    DELETED = "DELETED"
+
+
+class MeetStatus(str, Enum):
+    """채팅방 거래 약속: 한쪽이 제안 → 상대가 수락."""
+
+    PROPOSED = "PROPOSED"
+    ACCEPTED = "ACCEPTED"

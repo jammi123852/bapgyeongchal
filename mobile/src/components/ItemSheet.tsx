@@ -25,6 +25,7 @@ interface Props {
   reasons?: string; // 먼저 먹을 것으로 고른 이유 (Eat-First 추천에서 연 경우)
   onClose: () => void;
   onAction: (item: InventoryItem, action: ActionType, ratio?: string) => void;
+  onShare?: (item: InventoryItem) => void; // 이웃에게 나눔 (기한이 지나지 않은 음식만)
 }
 
 // 냉장고 칸과 같은 기한 스티커 (기한 표시를 앱 전체에서 하나로)
@@ -38,7 +39,7 @@ export function DayTag({ expiry }: { expiry: string | null }) {
   );
 }
 
-export function ItemSheet({ item, busy, warnings = [], reasons, onClose, onAction }: Props) {
+export function ItemSheet({ item, busy, warnings = [], reasons, onClose, onAction, onShare }: Props) {
   return (
     <Modal visible={item !== null} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
@@ -77,6 +78,17 @@ export function ItemSheet({ item, busy, warnings = [], reasons, onClose, onActio
             expired={(daysLeft(item.expiry_date) ?? 0) < 0}
             onAction={(action, ratio) => onAction(item, action, ratio)}
           />
+          {onShare && (daysLeft(item.expiry_date) ?? 0) >= 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.custom_name} 이웃에게 나눔`}
+              disabled={busy}
+              onPress={() => onShare(item)}
+              style={({ pressed }) => [styles.share, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={styles.shareText}>다 못 먹을 것 같으면 이웃에게 나눔</Text>
+            </Pressable>
+          ) : null}
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
             <Text style={styles.closeText}>닫기</Text>
           </Pressable>
@@ -118,6 +130,16 @@ const styles = StyleSheet.create({
   warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
   meta: { fontSize: font.sm, color: colors.sub },
   reasons: { fontSize: font.sm, color: colors.text, backgroundColor: colors.soon, borderRadius: radius.md, padding: space.md, lineHeight: 20 },
+  share: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+  },
+  shareText: { fontSize: font.sm, fontWeight: '700', color: colors.primary },
   close: { alignSelf: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg, minHeight: 44, justifyContent: 'center' },
   closeText: { fontSize: font.sm, color: colors.sub },
 });

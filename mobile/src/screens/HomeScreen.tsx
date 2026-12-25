@@ -45,6 +45,7 @@ interface Props {
   onStats: () => void;
   onSymptom: () => void;
   onMeal: () => void;
+  onShare: (item: InventoryItem | null) => void; // 이웃 나눔 (냉장고 음식에서 오면 그 음식)
   onUnauthorized: () => void;
 }
 
@@ -55,7 +56,7 @@ const ACTION_DONE_TEXT: Record<ActionType, string> = {
   MARKED_EXPIRED: '기한 지남으로 기록했어요',
 };
 
-export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, onMeal, onUnauthorized }: Props) {
+export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, onMeal, onShare, onUnauthorized }: Props) {
   const [batch, setBatch] = useState<EatFirstBatch | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   // 시트로 연 재료. 오늘 먼저 먹을 것에서 열었으면 그 추천 id 도 같이 기록한다 (귀속)
@@ -328,6 +329,13 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
         )}
         <Pressable
           accessibilityRole="button"
+          onPress={() => onShare(null)}
+          style={({ pressed }) => [styles.barButton, styles.secondary, pressed && { opacity: 0.85 }]}
+        >
+          <Text style={styles.secondaryText}>이웃 나눔</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel="음식 추가"
           onPress={onAdd}
           style={({ pressed }) => [styles.barButton, styles.primary, pressed && { opacity: 0.85 }]}
@@ -344,6 +352,10 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
         reasons={picked?.reasons}
         onClose={() => setPicked(null)}
         onAction={(item, action, ratio) => act(item, action, ratio, picked?.recommendationId)}
+        onShare={(item) => {
+          setPicked(null);
+          onShare(item);
+        }}
       />
     </View>
   );

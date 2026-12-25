@@ -256,6 +256,76 @@ export interface NewItem {
   main_ingredients?: string[] | null;
 }
 
+// --- 이웃 나눔 (친구 프로젝트 이웃냉장고 기능 병합, 2026-11-24) ---
+export type TradeType = 'SHARE' | 'TRADE' | 'FREE_MEAL';
+export type SharePostStatus = 'ACTIVE' | 'RESERVED' | 'COMPLETED' | 'EXPIRED' | 'DELETED';
+export type ShareSort = 'distance' | 'expiry';
+
+export interface ShareProfile {
+  nickname: string | null;
+  neighborhood_name: string | null;
+  has_location: boolean; // 좌표가 있으면 거리로, 없으면 같은 동네 이름으로만 찾는다
+  search_radius_km: number;
+  ready: boolean;
+}
+
+export interface ShareProfileInput {
+  nickname: string;
+  neighborhood_name: string;
+  latitude?: number;
+  longitude?: number;
+  clear_location?: boolean;
+  search_radius_km: number;
+}
+
+export interface SharePost {
+  id: string;
+  item_name: string;
+  description: string | null;
+  expiry_date: string;
+  days_left: number;
+  trade_type: TradeType;
+  status: SharePostStatus;
+  neighborhood_name: string;
+  place_name: string | null;
+  distance_km: number | null; // 둘 다 위치가 있을 때만
+  nickname: string;
+  is_mine: boolean;
+  from_fridge: boolean;
+  created_at: string;
+}
+
+export interface NewSharePost {
+  inventory_item_id?: string;
+  item_name?: string;
+  expiry_date?: string;
+  trade_type: TradeType;
+  description?: string;
+  place_name?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  seq: number;
+  body: string;
+  is_mine: boolean;
+  sent_at: string;
+  read: boolean;
+}
+
+export interface ChatRoom {
+  id: string;
+  post: SharePost;
+  other_nickname: string;
+  i_am_owner: boolean;
+  meet_at: string | null;
+  meet_place: string | null;
+  meet_status: 'PROPOSED' | 'ACCEPTED' | null;
+  meet_proposed_by_me: boolean;
+  last_message: ChatMessage | null;
+  unread_count: number;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -299,6 +369,36 @@ async function request<T>(path: string, init: RequestInit & { token?: string | n
 }
 
 export const api = {
+  // --- 이웃 나눔 ---
+  shareProfile: (token: string) => request<ShareProfile>('/share/me', { token }),
+  updateShareProfile: (token: string, body: ShareProfileInput) =>
+    request<ShareProfile>('/share/me', { method: 'PUT', body: JSON.stringify(body), token }),
+  sharePosts: (token: string, sort: ShareSort, tradeType: TradeType | null) =>
+    request<SharePost[]>(`/share/posts?sort=${sort}${tradeType ? `&trade_type=${tradeType}` : ''}`, { token }),
+  mySharePosts: (token: string) => request<SharePost[]>('/share/posts/mine', { token }),
+  sharePost: (token: string, id: string) => request<SharePost>(`/share/posts/${id}`, { token }),
+  createSharePost: (token: string, body: NewSharePost) =>
+    request<SharePost>('/share/posts', { method: 'POST', body: JSON.stringify(body), token }),
+  setSharePostStatus: (token: string, id: string, status: SharePostStatus) =>
+    request<SharePost>(`/share/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ status }), token }),
+  openChat: (token: string, postId: string) =>
+    request<ChatRoom>(`/share/posts/${postId}/chat`, { method: 'POST', token }),
+  chats: (token: string) => request<ChatRoom[]>('/share/chats', { token }),
+  chat: (token: string, roomId: string) => request<ChatRoom>(`/share/chats/${roomId}`, { token }),
+  chatMessages: (token: string, roomId: string, afterSeq: number) =>
+    request<ChatMessage[]>(`/share/chats/${roomId}/messages?after_seq=${afterSeq}`, { token }),
+  sendChat: (token: string, roomId: string, body: string) =>
+    request<ChatMessage>(`/share/chats/${roomId}/messages`, { method: 'POST', body: JSON.stringify({ body }), token }),
+  markChatRead: (token: string, roomId: string) =>
+    request<void>(`/share/chats/${roomId}/read`, { method: 'POST', token }),
+  proposeMeet: (token: string, roomId: string, meetAt: string, meetPlace: string) =>
+    request<ChatRoom>(`/share/chats/${roomId}/appointment`, {
+      method: 'PUT',
+      body: JSON.stringify({ meet_at: meetAt, meet_place: meetPlace }),
+      token,
+    }),
+  acceptMeet: (token: string, roomId: string) =>
+    request<ChatRoom>(`/share/chats/${roomId}/appointment/accept`, { method: 'POST', token }),
   // 기기 키로 계정 받기 (없으면 서버가 만든다). 로그인 화면 대신 앱 시작 시 호출.
   recoveryCodeStatus: (token: string) =>
     request<{ exists: boolean; created_at: string | null }>('/auth/recovery-code', { token }),
