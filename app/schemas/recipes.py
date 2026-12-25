@@ -35,6 +35,13 @@ class MissingIngredient(BaseModel):
     # 계산하고(올림, 10원 단위), 봉지·팩 단위 가격이면 한 단위 가격 그대로. 가격 모르면 None
     cost_low: int | None = None
     cost_high: int | None = None
+    # 사는 값(cost) 중 이 레시피에 실제로 쓰는 양만큼의 금액(원, 10원 올림). 묶음 단위('1망(1.5kg)', '4kg', '10개')도
+    # 쓰는 비율로 나눈 근사치. 비율을 모르면 cost 와 같다. 가격 모르면 None
+    use_low: int | None = None
+    use_high: int | None = None
+    # 사면 남는 재료일 때: 이 재료 하나만 더 있으면 되는 다른 요리 수와 이름(최대 3개). 남지 않거나 모르면 0 / []
+    leftover_count: int = 0
+    leftover_names: list[str] = Field(default_factory=list)
 
 
 class StyleCount(BaseModel):
@@ -57,6 +64,9 @@ class RecipeSuggestion(BaseModel):
     # 더 사야 할 재료 중 가격을 아는 것만 더한 범위 (원). 가격 아는 재료가 없으면 None
     missing_price_low: int | None
     missing_price_high: int | None
+    # 위 금액 중 이 요리에 실제로 쓰는 양만큼 (MissingIngredient.use_low/high 합). 가격 아는 재료가 없으면 None
+    missing_use_low: int | None = None
+    missing_use_high: int | None = None
     missing_unpriced: int  # 가격을 모르는 '더 필요' 재료 수 (빼도 되는 양념은 세지 않음)
     tags: list[str]
     easy: bool  # 재료 수·조리 단계 적은 '쉬운 요리' (app/services/recipes.py is_easy)

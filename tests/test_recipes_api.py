@@ -191,9 +191,10 @@ def test_amounts_in_uses_and_missing(api: TestClient, db: Session) -> None:
     [s] = suggest(api, headers)
     assert s["uses"][0]["amount"] == "100g (1/3모)"
     # 된장은 기본 양념, 가격표 비어 있음. 애호박은 조금 쓰는 양념 목록에 없어 optional 아님
-    # buy_hint 는 app/services/buy_units.py 근사치: 애호박 1개 약 300g → 50g 은 올림해 1개
+    # buy_hint 는 app/services/buy_units.py 근사치: 애호박 1개 약 300g → 50g 은 한 개의 1/4 미만
     assert s["missing"] == [{"name": "애호박", "amount": "50g", "price": None, "optional": False,
-                            "buy_hint": "약 1개 (1개 약 300g)", "cost_low": None, "cost_high": None}]
+                            "buy_hint": "1개보다 훨씬 적게 필요 (1개 약 300g)", "cost_low": None, "cost_high": None,
+                            "use_low": None, "use_high": None, "leftover_count": 0, "leftover_names": []}]
     assert s["missing_price_low"] is None and s["missing_unpriced"] == 1
 
 
@@ -257,3 +258,28 @@ def test_missing_prices_range_alias_and_unpriced(api: TestClient, db: Session) -
     assert costs["쇠고기"] == (3450, 8400)
     assert costs["파프리카"] == (None, None)
     assert (s["missing_price_low"], s["missing_price_high"], s["missing_unpriced"]) == (1680 + 3450, 1680 + 8400, 1)
+    # 쓰는 만큼: 애호박 1/2개 → 한 개 값의 절반, 소고기는 이미 필요한 g 만큼이라 사는 값과 같다
+    uses = {m["name"]: (m["use_low"], m["use_high"]) for m in s["missing"]}
+    assert uses["애호박"] == (840, 840)
+    assert uses["쇠고기"] == (3450, 8400)
+    assert uses["파프리카"] == (None, None)
+    assert (s["missing_use_low"], s["missing_use_high"]) == (840 + 3450, 840 + 8400)
+
+
+def test_use_cost_for_bundle_units(api: TestClient, db: Session) -> None:
+    db.add_all([
+        IngredientPrice(key="쌀", unit="4kg", price_low=25980, price_high=25980, products=["a"],
+                        observations=5, survey_month="2026-08", source="test"),
+        IngredientPrice(key="파", unit="1단(500~800g)", price_low=3100, price_high=3100, products=["b"],
+                        observations=5, survey_month="2026-08", source="test"),
+    ])
+    add_recipe(db, "두부죽", [("두부", "100g"), ("쌀", "100g"), ("대파", "10g")])
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 1)
+    [s] = suggest(api, headers)
+    by_name = {m["name"]: m for m in s["missing"]}
+    # 사는 값은 묶음 그대로(쌀 4kg 한 포대), 쓰는 만큼은 100g/4kg
+    assert (by_name["쌀"]["cost_low"], by_name["쌀"]["use_low"], by_name["쌀"]["use_high"]) == (25980, 650, 650)
+    # 대파 10g: 800g 단이면 40원, 500g 단이면 70원 (10원 올림)
+    assert (by_name["대파"]["use_low"], by_name["대파"]["use_high"]) == (40, 70)
+    assert (s["missing_price_low"], s["missing_use_low"], s["missing_use_high"]) == (25980 + 3100, 690, 720)

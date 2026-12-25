@@ -283,6 +283,23 @@ def suggest_mode(
     return found, context
 
 
+def leftover_map(db: Session, user: User, now: datetime | None = None) -> dict[str, list[str]]:
+    """재료 키 → '그 재료 하나만 더 있으면 되는 요리' 이름들 (이름순).
+
+    묶음으로 산 재료가 남을 때 이어서 만들 수 있는 요리 안내용. 냉장고 재료(기한 지난 것 제외)를
+    하나 이상 쓰고, 빼도 되는 양념을 뺀 '더 필요' 재료가 딱 그 하나인 요리만 센다.
+    """
+    recipes, items, today = _load(db, user, now)
+    out: dict[str, list[str]] = {}
+    for s in candidates_by_mode(recipes, items, today, "shop"):
+        keys = {m.key for m in s.missing if not m.optional}
+        if len(keys) == 1:
+            out.setdefault(next(iter(keys)), []).append(s.recipe.name)
+    for names in out.values():
+        names.sort()
+    return out
+
+
 def style_counts_mode(db: Session, user: User, mode: str, now: datetime | None = None) -> dict[str, int]:
     recipes, items, today = _load(db, user, now)
     counts = {style: 0 for style in STYLES}

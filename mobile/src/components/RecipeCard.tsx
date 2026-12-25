@@ -20,6 +20,11 @@ function priceRange(low: number, high: number): string {
   return low === high ? `${won(low)}원` : `${won(low)}~${won(high)}원`;
 }
 
+// 사는 값과 쓰는 만큼이 다를 때만 '쓰는 만큼' 을 따로 보여준다
+function useDiffers(low: number | null, high: number | null, useLow: number | null, useHigh: number | null): boolean {
+  return useLow !== null && useHigh !== null && (useLow !== low || useHigh !== high);
+}
+
 function dayText(days: number | null): string {
   if (days === null) return '';
   // 줄바꿈 없는 하이픈(U+2011)으로 'D-' 와 숫자가 다른 줄로 갈라지지 않게
@@ -88,6 +93,9 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
             <Text style={styles.priceLine}>
               장보기 약 {priceRange(recipe.missing_price_low, recipe.missing_price_high)}
               {recipe.missing_unpriced > 0 ? ` + 가격 모르는 재료 ${recipe.missing_unpriced}개` : ''}
+              {useDiffers(recipe.missing_price_low, recipe.missing_price_high, recipe.missing_use_low, recipe.missing_use_high)
+                ? `\n이 요리에 쓰는 만큼은 약 ${priceRange(recipe.missing_use_low as number, recipe.missing_use_high as number)}`
+                : ''}
             </Text>
           )}
         </View>
@@ -101,13 +109,26 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
               <Text style={styles.shopName}>
                 {m.name}
                 {m.amount ? <Text style={styles.shopAmount}> {m.amount} 필요</Text> : null}
-                {m.buy_hint ? <Text style={styles.shopAmount}>{`\n${m.buy_hint} 사기`}</Text> : null}
+                {m.buy_hint ? (
+                  <Text style={styles.shopAmount}>{`\n${m.buy_hint.startsWith('약') ? `${m.buy_hint} 사기` : m.buy_hint}`}</Text>
+                ) : null}
+                {m.leftover_count > 0 ? (
+                  <Text style={styles.shopLeftover}>
+                    {`\n남으면 이것만 있어도 되는 요리 ${m.leftover_count}개: ${m.leftover_names.join(', ')}${
+                      m.leftover_count > m.leftover_names.length ? ' 등' : ''
+                    }`}
+                  </Text>
+                ) : null}
               </Text>
               <Text style={styles.shopPrice}>
                 {m.price && m.cost_low !== null && m.cost_high !== null && /^\s*\d+(\.\d+)?\s*g\s*$/.test(m.price.unit)
                   ? `필요한 만큼 약 ${priceRange(m.cost_low, m.cost_high)}\n(${m.price.unit} ${priceRange(m.price.low, m.price.high)})`
                   : m.price
-                  ? `${m.price.unit} ${priceRange(m.price.low, m.price.high)}`
+                  ? `${m.price.unit} ${priceRange(m.price.low, m.price.high)}${
+                      useDiffers(m.cost_low, m.cost_high, m.use_low, m.use_high)
+                        ? `\n쓰는 만큼 약 ${priceRange(m.use_low as number, m.use_high as number)}`
+                        : ''
+                    }`
                   : m.optional
                     ? '조금만 들어가요. 없으면 빼도 돼요'
                     : '가격 정보 없음'}
@@ -118,6 +139,9 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
             <Text style={styles.shopTotal}>
               약 {priceRange(recipe.missing_price_low, recipe.missing_price_high)}
               {recipe.missing_unpriced > 0 ? ` + 가격 모르는 재료 ${recipe.missing_unpriced}개` : ''}
+              {useDiffers(recipe.missing_price_low, recipe.missing_price_high, recipe.missing_use_low, recipe.missing_use_high)
+                ? `\n이 요리에 쓰는 만큼은 약 ${priceRange(recipe.missing_use_low as number, recipe.missing_use_high as number)}`
+                : ''}
             </Text>
           )}
           {month && (
@@ -239,6 +263,7 @@ const styles = StyleSheet.create({
   shopRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
   shopName: { flex: 1, fontSize: font.sm, color: colors.text },
   shopAmount: { fontSize: font.xs, color: colors.sub },
+  shopLeftover: { fontSize: font.xs, fontWeight: '600', color: colors.primary },
   shopPrice: { fontSize: font.sm, color: colors.text, fontVariant: ['tabular-nums'], textAlign: 'right' },
   shopTotal: { fontSize: font.sm, fontWeight: '700', color: colors.primary, textAlign: 'right' },
   shopNote: { fontSize: font.xs, color: colors.sub },

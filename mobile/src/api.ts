@@ -124,6 +124,10 @@ export interface MissingIngredient {
   buy_hint: string | null; // 사는 개수 추정 (예: '약 3개 (1개 약 70g)'), 모르면 null
   cost_low: number | null; // 필요한 만큼 살 때 예상 금액 (무게당 가격이면 필요한 g 에 비례)
   cost_high: number | null;
+  use_low: number | null; // 사는 값 중 이 요리에 쓰는 양만큼 (묶음 단위도 비율로 나눈 근사치), 모르면 cost 와 같음
+  use_high: number | null;
+  leftover_count: number; // 사면 남는 재료일 때: 이 재료 하나만 더 있으면 되는 다른 요리 수 (없으면 0)
+  leftover_names: string[]; // 그 요리 이름 (최대 3개)
 }
 
 export interface StyleCount {
@@ -145,6 +149,8 @@ export interface RecipeSuggestion {
   missing: MissingIngredient[]; // 더 필요한 재료 (기본 양념 제외)
   missing_price_low: number | null; // 가격 아는 재료만 더한 범위 (원)
   missing_price_high: number | null;
+  missing_use_low: number | null; // 위 금액 중 이 요리에 쓰는 만큼
+  missing_use_high: number | null;
   missing_unpriced: number; // 가격 모르는 '더 필요' 재료 수 (빼도 되는 양념 제외)
   easy: boolean; // 재료 8개 이하 (쉬운 요리)
   tags: string[];
@@ -322,6 +328,8 @@ export const api = {
     }),
   logout: (token: string) => request<void>('/auth/logout', { method: 'POST', token }),
   listItems: (token: string) => request<InventoryItem[]>('/inventory', { token }),
+  // 시연용 예시 냉장고: 음식을 넣은 적 없는 계정에만 (그 밖엔 409)
+  seedDemo: (token: string) => request<InventoryItem[]>('/inventory/demo', { method: 'POST', token }),
   createItem: (token: string, item: NewItem) =>
     request<InventoryItem>('/inventory', { method: 'POST', body: JSON.stringify(item), token }),
   act: (

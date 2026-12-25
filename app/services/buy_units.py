@@ -30,7 +30,7 @@ BUY_UNIT_GRAMS: dict[str, tuple[int, str]] = {
     "고추": (10, "개"),
     "청고추": (10, "개"),
     "계란": (50, "개"),
-    "메추리알": (5, "개"),
+    "메추리알": (10, "개"),
     "두부": (300, "모"),
     "토마토": (150, "개"),
     "방울토마토": (15, "개"),
@@ -48,7 +48,7 @@ BUY_UNIT_GRAMS: dict[str, tuple[int, str]] = {
     "느타리버섯": (150, "봉"),
     "팽이버섯": (150, "봉"),
     "사과": (250, "개"),
-    "배": (400, "개"),
+    "배": (550, "개"),
     "자두": (70, "개"),
     "바나나": (100, "개"),
     "레몬": (100, "개"),
@@ -68,13 +68,16 @@ BUY_UNIT_GRAMS: dict[str, tuple[int, str]] = {
     "비트": (200, "개"),
     "아스파라거스": (20, "개"),
     "대추": (5, "알"),
-    "깻잎": (1, "장"),
+    "깻잎": (2, "장"),
     "새우": (15, "마리"),
     "오징어": (250, "마리"),
     "고등어": (400, "마리"),
     "조기": (300, "마리"),
-    "닭고기": (1000, "마리"),
+    # 닭고기는 넣지 않는다: 가슴살·다리살 팩으로 사는 품목이라 '가슴살 150g → 약 1마리' 같은 틀린 안내가 나온다 (2026-11-12)
 }
+
+# 한 단위의 이 비율보다 적게 필요하면 '약 1통 사기' 대신 조금만 쓴다는 안내로 바꾼다 ('쑥갓 1.3g → 약 1단' 방지)
+SMALL_NEED_RATIO = 0.25
 
 _GRAM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kg|ml|mL|g)(?![a-zA-Z가-힣])")
 
@@ -98,8 +101,82 @@ def buy_hint(key: str, grams: float) -> str | None:
     if info is None or grams <= 0:
         return None
     unit_grams, unit = info
+    if grams < unit_grams * SMALL_NEED_RATIO:
+        return f"1{unit}보다 훨씬 적게 필요 (1{unit} 약 {unit_grams}g)"
     count = max(1, math.ceil(grams / unit_grams))
     return f"약 {count}{unit} (1{unit} 약 {unit_grams}g)"
+
+
+_WEIGHT_UNIT = r"(kg|g|ml|l)"
+_RANGE_RE = re.compile(
+    rf"(\d+(?:\.\d+)?)\s*{_WEIGHT_UNIT}?\s*~\s*(\d+(?:\.\d+)?)\s*{_WEIGHT_UNIT}(?![a-z가-힣])", re.IGNORECASE
+)
+_SINGLE_RE = re.compile(rf"(\d+(?:\.\d+)?)\s*{_WEIGHT_UNIT}(?![a-z가-힣])", re.IGNORECASE)
+_COUNT_WORDS = "개입|개|통|봉지|봉|모|단|마리|포기|캔|알|장"
+_UNIT_COUNT_RE = re.compile(rf"^\s*(\d+)\s*({_COUNT_WORDS})")
+_AMOUNT_COUNT_RE = re.compile(rf"(\d+\s*/\s*\d+|\d+(?:\.\d+)?|½|¼|¾)\s*({_COUNT_WORDS})")
+_FRACTION_CHARS = {"½": 0.5, "¼": 0.25, "¾": 0.75}
+
+
+def _to_grams(value: str, unit: str) -> float:
+    number = float(value)
+    return number * 1000 if unit.lower() in ("kg", "l") else number
+
+
+def unit_weight_range(price_unit: str) -> tuple[float, float] | None:
+    """가격 단위 표기에서 한 단위 무게(g) 범위: '1망(1.5kg)'→(1500,1500), '1단(500~800g)'→(500,800)."""
+    m = _RANGE_RE.search(price_unit or "")
+    if m:
+        low = _to_grams(m.group(1), m.group(2) or m.group(4))
+        high = _to_grams(m.group(3), m.group(4))
+        return (low, high) if 0 < low <= high else None
+    m = _SINGLE_RE.search(price_unit or "")
+    if m:
+        grams = _to_grams(m.group(1), m.group(2))
+        return (grams, grams) if grams > 0 else None
+    return None
+
+
+def _amount_count(amount: str) -> float | None:
+    m = _AMOUNT_COUNT_RE.search(amount or "")
+    if m is None:
+        return None
+    raw = m.group(1).replace(" ", "")
+    if raw in _FRACTION_CHARS:
+        return _FRACTION_CHARS[raw]
+    if "/" in raw:
+        num, den = raw.split("/")
+        return float(num) / float(den) if float(den) else None
+    return float(raw)
+
+
+def use_fraction(key: str, price_unit: str, amount: str) -> tuple[float, float] | None:
+    """레시피에 쓰는 양이 가격 한 단위의 몇 배인지 (최소, 최대). 알 수 없으면 None.
+
+    '쓰는 만큼' 금액 안내용 근사다: 무게가 적힌 단위는 무게로, 개수 단위('10개', '1통')는
+    레시피의 개수 표기나 BUY_UNIT_GRAMS 의 대략 무게로 환산한다. 단위 무게가 범위면
+    무거운 쪽으로 나눈 값이 최소, 가벼운 쪽으로 나눈 값이 최대다.
+    """
+    grams = parse_grams(amount)
+    weights = unit_weight_range(price_unit)
+    if weights is not None:
+        if grams is None:
+            count = _amount_count(amount)
+            info = BUY_UNIT_GRAMS.get(key)
+            if count is None or info is None:
+                return None
+            grams = count * info[0]
+        return grams / weights[1], grams / weights[0]
+    m = _UNIT_COUNT_RE.match(price_unit or "")
+    if m is None:
+        return None
+    per_unit = float(m.group(1))
+    count = _amount_count(amount)
+    if count is None and grams is not None and key in BUY_UNIT_GRAMS:
+        count = grams / BUY_UNIT_GRAMS[key][0]
+    if count is None or per_unit <= 0:
+        return None
+    return count / per_unit, count / per_unit
 
 
 def buy_hint_for(key: str, amount: str) -> str | None:

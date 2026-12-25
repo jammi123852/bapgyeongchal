@@ -26,7 +26,7 @@ from app.schemas.recipes import (
     StyleCount,
 )
 from app.services.actions import ActionError, record_action
-from app.services.buy_units import buy_hint_for, parse_grams
+from app.services.buy_units import BUY_UNIT_GRAMS, buy_hint_for, parse_grams, use_fraction
 from app.services.inventory import get_item
 from app.services.price_map import price_key
 from app.services.recipe_tags import STYLES
@@ -42,6 +42,7 @@ from app.services.recipes import (
     MODES,
     Suggestion,
     is_easy,
+    leftover_map,
     style_counts,
     style_counts_mode,
     suggest,
@@ -62,7 +63,13 @@ def _check_style(style: str | None) -> None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 분류입니다.")
 
 
-def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSuggestion]:
+LEFTOVER_NAMES_MAX = 3
+LEFTOVER_MAX_USE = 0.5  # 산 것의 절반 이하만 쓸 때 '남는 재료' 로 본다
+
+
+def _to_responses(
+    db: Session, suggestions: list[Suggestion], leftovers: dict[str, list[str]] | None = None,
+) -> list[RecipeSuggestion]:
     prices = {p.key: p for p in db.scalars(sa.select(IngredientPrice))}
 
     def price_of(key: str) -> PriceInfo | None:
@@ -84,6 +91,27 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
             return (math.ceil(price.low * factor / 10) * 10, math.ceil(price.high * factor / 10) * 10)
         return price.low, price.high
 
+    def use_of(price: PriceInfo | None, key: str, amount: str, low: int | None, high: int | None,
+               ) -> tuple[int | None, int | None]:
+        # 사는 값(low~high) 중 이 요리에 쓰는 양만큼. 묶음 단위도 쓰는 비율로 나눈다. 비율을 모르면 사는 값 그대로,
+        # 사는 값보다 커지지는 않게 한다 (한 단위보다 많이 쓰는 경우)
+        if price is None or low is None or high is None:
+            return None, None
+        frac = use_fraction(key, price.unit, amount)
+        if frac is None:
+            return low, high
+        use_low = min(low, math.ceil(price.low * frac[0] / 10) * 10)
+        use_high = min(high, math.ceil(price.high * frac[1] / 10) * 10)
+        return use_low, max(use_low, use_high)
+
+    def leaves_rest(price: PriceInfo | None, key: str, amount: str) -> bool:
+        # 사면 절반 넘게 남는가: 가격 단위 기준 쓰는 비율, 없으면 무게표(1개 약 Ng) 기준
+        frac = use_fraction(key, price.unit, amount) if price is not None else None
+        if frac is not None:
+            return frac[1] <= LEFTOVER_MAX_USE
+        grams = parse_grams(amount)
+        return grams is not None and key in BUY_UNIT_GRAMS and grams <= BUY_UNIT_GRAMS[key][0] * LEFTOVER_MAX_USE
+
     out = []
     for s in suggestions:
         recipe = s.recipe
@@ -92,9 +120,17 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
         for m in s.missing:
             price = price_of(m.key)
             low, high = cost_of(price, m.amount)
+            use_low, use_high = use_of(price, m.key, m.amount, low, high)
+            others: list[str] = []
+            if leftovers is not None and not m.optional and leaves_rest(price, m.key, m.amount):
+                others = [n for n in leftovers.get(m.key, []) if n != recipe.name]
             missing.append(MissingIngredient(name=m.name, amount=m.amount, price=price, optional=m.optional,
-                                             buy_hint=buy_hint_for(m.key, m.amount), cost_low=low, cost_high=high))
+                                             buy_hint=buy_hint_for(m.key, m.amount), cost_low=low, cost_high=high,
+                                             use_low=use_low, use_high=use_high,
+                                             leftover_count=len(others),
+                                             leftover_names=others[:LEFTOVER_NAMES_MAX]))
         priced = [(m.cost_low, m.cost_high) for m in missing if m.cost_low is not None]
+        used = [(m.use_low, m.use_high) for m in missing if m.use_low is not None]
         # '가격 모르는 재료' 는 빼도 되는 양념(optional)은 세지 않는다 (사지 않아도 되므로).
         unpriced = sum(1 for m in missing if m.price is None and not m.optional)
         out.append(RecipeSuggestion(
@@ -113,6 +149,8 @@ def _to_responses(db: Session, suggestions: list[Suggestion]) -> list[RecipeSugg
             missing=missing,
             missing_price_low=sum(lo for lo, _ in priced) if priced else None,
             missing_price_high=sum(hi for _, hi in priced) if priced else None,
+            missing_use_low=sum(lo for lo, _ in used) if used else None,
+            missing_use_high=sum(hi for _, hi in used) if used else None,
             missing_unpriced=unpriced,
             tags=recipe.tags or [],
             easy=is_easy(recipe),
@@ -137,11 +175,15 @@ def suggest_recipes(
 
 
 def _shop_key(sort: str):  # noqa: ANN202
-    """조금만 사면: count = 살 재료 수 → 가격 모르는 재료 수 → 가격 / price = 가격 모르는 재료 없는 것 먼저 → 가격 → 수."""
+    """조금만 사면: count = 살 재료 수 → 가격 모르는 재료 수 → 가격 / price = 가격 모르는 재료 적은 것 먼저 → 가격 → 수.
+
+    price 는 '가격 모르는 재료 수'를 먼저 본다: 아는 값만 더한 합계는 모르는 재료가 많을수록 작아져서
+    ('전복내장밥 약 80원 + 가격 모르는 재료 8개') 합계만으로 줄 세우면 싼 요리처럼 보인다.
+    """
     def key(r: RecipeSuggestion) -> tuple:
         low = r.missing_price_low if r.missing_price_low is not None else 10**9
         if sort == "price":
-            return (r.missing_unpriced > 0, low, len(r.missing), r.name)
+            return (r.missing_unpriced, low, len(r.missing), r.name)
         return (len(r.missing), r.missing_unpriced, low, r.name)
     return key
 
@@ -164,15 +206,17 @@ def suggest_recipes_logged(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 추천 방식입니다.")
     # sort=easy 는 suggest_mode 가 이미 조리 단계·재료 적은 순으로 정렬해 준다 (모드 공통).
     found, context = suggest_mode(db, user, mode, style, sort=sort if sort == "easy" else None)
+    leftovers = leftover_map(db, user)
     if mode == "shop" and sort != "easy":
         # 가격은 라우트의 가격표로 알 수 있어 후보 전부를 변환한 뒤 정렬
-        paired = sorted(zip(_to_responses(db, found), found, strict=True), key=lambda p: _shop_key(sort)(p[0]))
+        paired = sorted(zip(_to_responses(db, found, leftovers), found, strict=True),
+                        key=lambda p: _shop_key(sort)(p[0]))
         responses = [r for r, _ in paired[:limit]]
         suggestions = [s for _, s in paired[:limit]]
         algorithm = f"{ALGORITHM_BY_MODE[mode]}_{sort}"
     else:
         suggestions = found[:limit]
-        responses = _to_responses(db, suggestions)
+        responses = _to_responses(db, suggestions, leftovers)
         algorithm = f"{ALGORITHM_BY_MODE[mode]}_easy" if sort == "easy" else ALGORITHM_BY_MODE[mode]
     context = {**context, "mode": mode, "sort": sort if (mode == "shop" or sort == "easy") else None}
     priced = [

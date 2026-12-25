@@ -206,6 +206,23 @@ def test_shop_price_sort(api: TestClient, db: Session) -> None:
     assert by_price == ["두부대파", "두부양파볶음", "두부소고기"]  # 3,000 → 4,000 → 9,000
 
 
+def test_shop_price_sort_fewer_unknown_prices_first(api: TestClient, db: Session) -> None:
+    from app.models import IngredientPrice
+
+    for key, low in (("파", 3000), ("양파", 100)):
+        db.merge(IngredientPrice(key=key, unit="1개", price_low=low, price_high=low, products=[key],
+                                 observations=1, survey_month="2026-08", source="test"))
+    db.flush()
+    add_recipe(db, "두부대파", ["두부", "대파"])  # 3,000원, 모르는 재료 0
+    add_recipe(db, "두부전복양파", ["두부", "양파", "전복", "연근"])  # 아는 값 100원뿐, 모르는 재료 2
+    add_recipe(db, "두부양파연근", ["두부", "양파", "연근"])  # 100원, 모르는 재료 1
+    headers = signup_headers(api)
+    add_item(api, headers, "두부", 10)
+    by_price = [c["name"] for c in post_suggest(api, headers, "?mode=shop&sort=price")["suggestions"]]
+    # 아는 값 합계가 작아도 가격 모르는 재료가 많으면 뒤로
+    assert by_price == ["두부대파", "두부양파연근", "두부전복양파"]
+
+
 def test_sort_easy_any_mode(api: TestClient, db: Session) -> None:
     add_recipe(db, "두부조림(재료많음)", ["두부", "간장", "대파", "양파", "당근", "감자", "고추", "설탕", "참기름", "깨"])
     add_recipe(db, "두부구이(쉬움)", ["두부", "소금"])
