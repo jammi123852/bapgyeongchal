@@ -22,6 +22,7 @@ from app.schemas.inventory import (
 )
 from app.services import inventory as inventory_service
 from app.services.actions import ActionError, record_action, undo_action
+from app.services.demo import DemoNotAllowed, seed_demo
 
 router = APIRouter(prefix="/inventory", tags=["inventory"])
 
@@ -47,6 +48,21 @@ def create_item(
     item = inventory_service.create_item(db, user, body.model_dump())
     db.commit()
     return item
+
+
+@router.post("/demo", response_model=list[InventoryItemResponse], status_code=status.HTTP_201_CREATED)
+def create_demo_items(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[InventoryItem]:
+    """시연용 예시 냉장고. 재고 기록이 한 번도 없던 계정에만 넣는다 (실사용 기록과 섞이지 않게)."""
+    try:
+        items = seed_demo(db, user)
+    except DemoNotAllowed:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="이미 음식을 넣은 적이 있는 냉장고에는 예시를 채울 수 없어요.") from None
+    db.commit()
+    return items
 
 
 @router.get("", response_model=list[InventoryItemResponse])

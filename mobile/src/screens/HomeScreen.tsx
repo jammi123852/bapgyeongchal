@@ -81,6 +81,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   }, [picked, token]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // 방금 남긴 기록 (되돌리기 버튼용). 다른 기록을 하거나 되돌리면 지운다
   const [lastAction, setLastAction] = useState<{ itemId: string; actionId: string; name: string } | null>(null);
@@ -111,6 +112,19 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
       setLoading(false);
     }
   }, [token, handleError]);
+
+  // 시연용: 빈 냉장고에 예시 재료를 한 번에 넣는다 (음식을 넣은 적 없는 계정에서만 서버가 허용)
+  const fillDemo = useCallback(async () => {
+    setSeeding(true);
+    try {
+      await api.seedDemo(token);
+      await load();
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setSeeding(false);
+    }
+  }, [token, load, handleError]);
 
   useEffect(() => {
     load();
@@ -233,6 +247,11 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
                 : items.length === 0
                   ? '냉장고가 비어 있어요. 아래 “+ 음식 추가”로 장 본 음식을 넣어 보세요.'
                   : undefined
+            }
+            emptyAction={
+              !searching && items.length === 0
+                ? { label: seeding ? '채우는 중…' : '예시 재료로 채워 보기', onPress: fillDemo, disabled: seeding }
+                : undefined
             }
             header={
               <View style={styles.fridgeTop}>

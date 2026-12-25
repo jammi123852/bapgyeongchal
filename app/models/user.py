@@ -40,6 +40,8 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     symptom_consent_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     # 알레르기 재료 (사용자가 고름, 식약처 표시 대상 기준 코드 목록, migration 0014). 먹기 전 경고에만 쓴다
     allergens: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    # 시연용 '예시 냉장고' 를 채운 시각 (migration 0018). NULL 이 아니면 실사용 집계(scripts/usage_summary.py)에서 뺀다
+    demo_seeded_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     # 사용자 로컬 날짜 기준 집계용 (docs/mvp-v0_1-freeze.md 7-1 #5)
     timezone: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="Asia/Seoul"

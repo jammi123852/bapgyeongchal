@@ -120,9 +120,10 @@ interface Props {
   header?: ReactNode; // 냉장고 윗면(이름·찾기)
   minHeight?: number; // 화면을 채울 냉장고 몸체 최소 높이
   emptyNote?: string; // 몸체 안이 비었을 때 문구
+  emptyAction?: { label: string; onPress: () => void; disabled?: boolean }; // 빈 냉장고 안 보조 버튼 (예시로 채우기)
 }
 
-export function FridgeView({ items, onPick, ranks = {}, header, minHeight, emptyNote }: Props) {
+export function FridgeView({ items, onPick, ranks = {}, header, minHeight, emptyNote, emptyAction }: Props) {
   const freezer = items.filter((i) => i.storage_type === 'FREEZER');
   const fridge = items.filter((i) => i.storage_type === 'FRIDGE');
   const pantry = items.filter((i) => i.storage_type === 'PANTRY');
@@ -149,6 +150,17 @@ export function FridgeView({ items, onPick, ranks = {}, header, minHeight, empty
           </View>
           <Shelves items={fridge} zoneTitle="냉장실" minShelves={MIN_FRIDGE_SHELVES} glass ranks={ranks} onPick={onPick} />
           {inside === 0 && emptyNote ? <Text style={styles.emptyNote}>{emptyNote}</Text> : null}
+          {inside === 0 && emptyAction ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !!emptyAction.disabled }}
+              disabled={emptyAction.disabled}
+              onPress={emptyAction.onPress}
+              style={[styles.emptyAction, emptyAction.disabled && styles.emptyActionBusy]}
+            >
+              <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       {/* 냉장고 다리 */}
@@ -265,6 +277,16 @@ const styles = StyleSheet.create({
   noDate: { fontSize: font.xs, color: colors.sub },
   partial: { fontSize: font.xs, color: colors.sub, fontVariant: ['tabular-nums'] },
   emptyNote: { fontSize: font.sm, color: colors.sub, textAlign: 'center', paddingVertical: space.sm },
+  emptyAction: {
+    alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.soft,
+  },
+  emptyActionBusy: { opacity: 0.5 },
+  emptyActionText: { fontSize: font.sm, fontWeight: '600', color: colors.primary },
   pantry: {
     backgroundColor: colors.pantry,
     borderRadius: radius.lg,
