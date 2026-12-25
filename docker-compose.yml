@@ -14,7 +14,8 @@ services:
       TZ: UTC
       PGTZ: UTC
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # 이 PC 안에서만 접속 (127.0.0.1). 주소를 빼면 같은 와이파이·네트워크의 다른 기기도 DB 에 붙을 수 있다
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
