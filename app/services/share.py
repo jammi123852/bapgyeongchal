@@ -55,6 +55,25 @@ def distance_between(viewer: User, post: SharePost) -> float | None:
     return haversine_km(viewer.home_latitude, viewer.home_longitude, post.latitude, post.longitude)  # type: ignore[arg-type]
 
 
+# 거래 후기 (원작 이웃냉장고와 같은 목록·같은 점수)
+RATING_LABEL = {2: "최고예요", 1: "좋아요", -1: "별로예요"}
+POSITIVE_PRAISES = ("시간 약속을 잘 지켜요", "친절하고 매너가 좋아요", "응답이 빨라요", "상품 상태가 설명과 같아요",
+                    "나눔이 정성스러워요")
+NEGATIVE_PRAISES = ("약속 시간을 안 지켜요", "불친절해요", "응답이 느려요", "상품 상태가 설명과 달라요")
+MANNER_START = 36.5
+MANNER_STEP = {2: 0.2, 1: 0.1, -1: -0.3}
+
+
+def manner_temperature(ratings: list[int]) -> float:
+    """36.5도에서 시작, 최고예요 +0.2 / 좋아요 +0.1 / 별로예요 -0.3, 0~99 사이."""
+    value = MANNER_START + sum(MANNER_STEP[r] for r in ratings)
+    return round(min(99.0, max(0.0, value)), 1)
+
+
+def allowed_praises(rating: int) -> tuple[str, ...]:
+    return POSITIVE_PRAISES if rating > 0 else NEGATIVE_PRAISES
+
+
 def visible_to(viewer: User, post: SharePost, km: float | None) -> bool:
     """목록에 보일 게시물인가 (반경·동네 조건만; 상태·기한은 따로 거른다)."""
     if km is not None:

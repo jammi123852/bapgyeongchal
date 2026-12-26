@@ -12,6 +12,7 @@ import uuid
 from datetime import date, datetime
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.enums import MeetStatus, SharePostStatus, TradeType
@@ -43,6 +44,46 @@ class SharePost(TimestampMixin, Base):
     latitude: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(sa.Float, nullable=True)
     place_name: Mapped[str | None] = mapped_column(sa.String(80), nullable=True)  # 만날 공공장소 (예: OO역 2번 출구)
+    # 나눔 완료 때 올린 사람이 고른 받은 사람 (후기 대상). 채팅 밖에서 나눴으면 비어 있다 (migration 0020)
+    completed_with: Mapped[uuid.UUID | None] = mapped_column(
+        sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # 사진 파일 이름 (무작위 32자 + .jpg/.png). 메타데이터(위치 등)는 저장 전에 지운다
+    photo_name: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
+
+
+class SharePostLike(Base):
+    """찜 (관심 목록)."""
+
+    __tablename__ = "share_post_likes"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    post_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("share_posts.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+    )
+
+
+class ShareReview(Base):
+    """거래 후기: 나눔 완료 뒤 두 사람이 서로 한 번씩. rating 2 최고예요 / 1 좋아요 / -1 별로예요."""
+
+    __tablename__ = "share_reviews"
+    __table_args__ = (
+        sa.UniqueConstraint("post_id", "reviewer_id", name="uq_share_reviews_post_reviewer"),
+        sa.CheckConstraint("rating IN (-1, 1, 2)", name="rating_value"),
+        sa.CheckConstraint("reviewer_id <> reviewee_id", name="not_self"),
+        sa.Index("ix_share_reviews_reviewee", "reviewee_id"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    post_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("share_posts.id", ondelete="CASCADE"), nullable=False)
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    reviewee_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    rating: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False)
+    praises: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=sa.text("'[]'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(
+        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+    )
 
 
 class ChatRoom(Base):

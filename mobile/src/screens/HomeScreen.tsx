@@ -83,6 +83,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
+  const [shareBadge, setShareBadge] = useState(0); // 이웃 나눔: 안 읽은 채팅 + 남길 후기 + 새 후기
   const [message, setMessage] = useState<string | null>(null);
   // 방금 남긴 기록 (되돌리기 버튼용). 다른 기록을 하거나 되돌리면 지운다
   const [lastAction, setLastAction] = useState<{ itemId: string; actionId: string; name: string } | null>(null);
@@ -107,6 +108,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
       setBatch(nextBatch);
       setItems(nextItems);
       rescheduleReminders(token).catch(() => undefined); // 켜져 있을 때만, 실패해도 홈은 그대로
+      api.shareBadges(token).then((b) => setShareBadge(b.total)).catch(() => undefined);
     } catch (e) {
       handleError(e);
     } finally {
@@ -329,10 +331,11 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
         )}
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={shareBadge > 0 ? `이웃 나눔, 확인할 것 ${shareBadge}개` : '이웃 나눔'}
           onPress={() => onShare(null)}
           style={({ pressed }) => [styles.barButton, styles.secondary, pressed && { opacity: 0.85 }]}
         >
-          <Text style={styles.secondaryText}>이웃 나눔</Text>
+          <Text style={styles.secondaryText}>{shareBadge > 0 ? `이웃 나눔 ${shareBadge}` : '이웃 나눔'}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

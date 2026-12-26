@@ -56,6 +56,7 @@ def test_haversine_and_shown_distance() -> None:
 def test_profile_required_and_rounded(api: TestClient) -> None:
     headers = device(api)
     me = api.get("/share/me", headers=headers).json()
+    assert me.pop("user_id")
     assert me == {"nickname": None, "neighborhood_name": None, "has_location": False, "search_radius_km": 3,
                   "ready": False}
     assert api.post("/share/posts", json={"item_name": "두부", "expiry_date": local_today().isoformat()},

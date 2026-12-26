@@ -262,6 +262,7 @@ export type SharePostStatus = 'ACTIVE' | 'RESERVED' | 'COMPLETED' | 'EXPIRED' | 
 export type ShareSort = 'distance' | 'expiry';
 
 export interface ShareProfile {
+  user_id: string;
   nickname: string | null;
   neighborhood_name: string | null;
   has_location: boolean; // 좌표가 있으면 거리로, 없으면 같은 동네 이름으로만 찾는다
@@ -293,6 +294,10 @@ export interface SharePost {
   is_mine: boolean;
   from_fridge: boolean;
   created_at: string;
+  owner_id: string;
+  liked: boolean;
+  like_count: number;
+  photo_url: string | null; // API_URL 뒤에 붙이는 경로
 }
 
 export interface NewSharePost {
@@ -317,6 +322,7 @@ export interface ChatRoom {
   id: string;
   post: SharePost;
   other_nickname: string;
+  other_user_id: string;
   i_am_owner: boolean;
   meet_at: string | null;
   meet_place: string | null;
@@ -324,6 +330,48 @@ export interface ChatRoom {
   meet_proposed_by_me: boolean;
   last_message: ChatMessage | null;
   unread_count: number;
+}
+
+export interface PendingReview {
+  post_id: string;
+  item_name: string;
+  partner_nickname: string;
+  i_was_owner: boolean;
+}
+
+export interface ReceivedReview {
+  rating: number;
+  rating_label: string;
+  praises: string[];
+  item_name: string;
+  reviewer_nickname: string;
+  created_at: string;
+  is_new: boolean;
+}
+
+export interface NeighborProfile {
+  user_id: string;
+  nickname: string;
+  neighborhood_name: string | null;
+  manner_temperature: number;
+  review_count: number;
+  completed_count: number;
+  active_count: number;
+  praises: { praise: string; count: number }[];
+  is_me: boolean;
+}
+
+export interface ShareBadges {
+  unread_chats: number;
+  pending_reviews: number;
+  new_reviews: number;
+  total: number;
+}
+
+export interface ReviewOptions {
+  ratings: Record<string, string>;
+  positive: string[];
+  negative: string[];
 }
 
 export class ApiError extends Error {
@@ -379,8 +427,37 @@ export const api = {
   sharePost: (token: string, id: string) => request<SharePost>(`/share/posts/${id}`, { token }),
   createSharePost: (token: string, body: NewSharePost) =>
     request<SharePost>('/share/posts', { method: 'POST', body: JSON.stringify(body), token }),
-  setSharePostStatus: (token: string, id: string, status: SharePostStatus) =>
-    request<SharePost>(`/share/posts/${id}`, { method: 'PATCH', body: JSON.stringify({ status }), token }),
+  setSharePostStatus: (token: string, id: string, status: SharePostStatus, completedRoomId: string | null = null) =>
+    request<SharePost>(`/share/posts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, ...(completedRoomId ? { completed_room_id: completedRoomId } : {}) }),
+      token,
+    }),
+  likedSharePosts: (token: string) => request<SharePost[]>('/share/posts/liked', { token }),
+  likeSharePost: (token: string, id: string, like: boolean) =>
+    request<SharePost>(`/share/posts/${id}/like`, { method: like ? 'PUT' : 'DELETE', token }),
+  uploadSharePhoto: (token: string, id: string, photo: PhotoInput) => {
+    const form = new FormData();
+    const type = photo.mimeType ?? 'image/jpeg';
+    const name = photo.fileName ?? 'photo.jpg';
+    if (photo.file) form.append('image', photo.file, name);
+    else form.append('image', { uri: photo.uri, name, type } as unknown as Blob);
+    return request<SharePost>(`/share/posts/${id}/photo`, { method: 'POST', body: form, token });
+  },
+  reviewOptions: (token: string) => request<ReviewOptions>('/share/reviews/options', { token }),
+  pendingReviews: (token: string) => request<PendingReview[]>('/share/reviews/pending', { token }),
+  createReview: (token: string, postId: string, rating: number, praises: string[]) =>
+    request<PendingReview>('/share/reviews', {
+      method: 'POST',
+      body: JSON.stringify({ post_id: postId, rating, praises }),
+      token,
+    }),
+  receivedReviews: (token: string, userId: string | null = null) =>
+    request<ReceivedReview[]>(`/share/reviews/received${userId ? `?user_id=${userId}` : ''}`, { token }),
+  markReviewsSeen: (token: string) => request<void>('/share/reviews/seen', { method: 'POST', token }),
+  neighborProfile: (token: string, userId: string) =>
+    request<NeighborProfile>(`/share/users/${userId}/profile`, { token }),
+  shareBadges: (token: string) => request<ShareBadges>('/share/badges', { token }),
   openChat: (token: string, postId: string) =>
     request<ChatRoom>(`/share/posts/${postId}/chat`, { method: 'POST', token }),
   chats: (token: string) => request<ChatRoom[]>('/share/chats', { token }),

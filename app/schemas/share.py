@@ -20,6 +20,7 @@ def _strip(value: str | None) -> str | None:
 
 
 class ShareProfile(BaseModel):
+    user_id: uuid.UUID
     nickname: str | None
     neighborhood_name: str | None
     has_location: bool  # 좌표가 있으면 거리로, 없으면 같은 동네 이름으로만 찾는다
@@ -68,6 +69,8 @@ class SharePostCreate(BaseModel):
 
 class SharePostStatusUpdate(BaseModel):
     status: SharePostStatus
+    # 나눔 완료일 때 받은 사람이 있는 채팅방 (후기 대상). 없으면 채팅 밖에서 나눈 것으로 본다
+    completed_room_id: uuid.UUID | None = None
 
 
 class SharePostOut(BaseModel):
@@ -85,6 +88,10 @@ class SharePostOut(BaseModel):
     is_mine: bool
     from_fridge: bool
     created_at: datetime
+    owner_id: uuid.UUID  # 이웃 프로필 보기용 (좌표·이메일은 없음)
+    liked: bool = False
+    like_count: int = 0
+    photo_url: str | None = None  # 서버 주소 뒤에 붙이는 경로 (/share/photos/...)
 
 
 class ChatMessageOut(BaseModel):
@@ -100,6 +107,7 @@ class ChatRoomOut(BaseModel):
     id: uuid.UUID
     post: SharePostOut
     other_nickname: str
+    other_user_id: uuid.UUID
     i_am_owner: bool
     meet_at: datetime | None
     meet_place: str | None
@@ -132,3 +140,56 @@ class AppointmentRequest(BaseModel):
         if cleaned is None:
             raise ValueError("만날 장소를 입력해 주세요.")
         return cleaned
+
+
+class ReviewCreate(BaseModel):
+    post_id: uuid.UUID
+    rating: int  # 2 최고예요 / 1 좋아요 / -1 별로예요
+    praises: list[str] = Field(default_factory=list, max_length=5)
+
+
+class PendingReviewOut(BaseModel):
+    post_id: uuid.UUID
+    item_name: str
+    partner_nickname: str
+    i_was_owner: bool
+
+
+class ReceivedReviewOut(BaseModel):
+    rating: int
+    rating_label: str
+    praises: list[str]
+    item_name: str
+    reviewer_nickname: str
+    created_at: datetime
+    is_new: bool
+
+
+class PraiseCount(BaseModel):
+    praise: str
+    count: int
+
+
+class NeighborProfileOut(BaseModel):
+    user_id: uuid.UUID
+    nickname: str
+    neighborhood_name: str | None
+    manner_temperature: float
+    review_count: int
+    completed_count: int  # 나눔 완료한 게시물
+    active_count: int  # 지금 나눔 중·예약 중
+    praises: list[PraiseCount]  # 좋은 평가에서 받은 칭찬, 많은 순
+    is_me: bool
+
+
+class ShareBadges(BaseModel):
+    unread_chats: int
+    pending_reviews: int
+    new_reviews: int
+    total: int
+
+
+class ReviewOptions(BaseModel):
+    ratings: dict[int, str]
+    positive: list[str]
+    negative: list[str]

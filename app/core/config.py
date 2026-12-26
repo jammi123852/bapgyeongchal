@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     # OCR 서버 (ocr_service/, 별도 venv). 사진 → 소비기한 후보.
     ocr_service_url: str = "http://127.0.0.1:8001"
     ocr_timeout_seconds: float = 60.0
+    # 이웃 나눔 사진 저장 폴더 (git 제외 data/ 아래). 비우면 프로젝트 루트의 data/share_photos
+    share_photo_dir: str = ""
 
     # 레시피 수집 (scripts/import_recipes_*.py 만 사용, 앱 요청 경로에서는 부르지 않는다).
     # 둘 다 무료 키. 값은 .env 에만 둔다.

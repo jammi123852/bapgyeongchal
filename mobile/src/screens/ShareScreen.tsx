@@ -1,9 +1,11 @@
-// 이웃 나눔: 동네 나눔 목록 · 내 나눔 · 채팅 (친구 프로젝트 이웃냉장고 기능을 밥경찰에 합침, 2026-11-24).
+// 이웃 나눔: 동네 나눔 · 찜 · 내 나눔(매너 온도·후기) · 채팅 (친구 프로젝트 이웃냉장고 기능을 밥경찰에 합침, 2026-11-24).
 // 원작: https://github.com/minu2246/NeighborFridge — 같은 흐름을 밥경찰 서버(/share/*)와 디자인(DESIGN.md)으로 다시 만들었다.
 // 위치는 집 주소 대신 동네 이름과 대략적인 거리만 보여 준다. 소비기한이 지난 음식은 올릴 수 없고 목록에서도 빠진다.
+import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,10 +17,16 @@ import {
 } from 'react-native';
 
 import {
+  API_URL,
   ApiError,
   ChatMessage,
   ChatRoom,
   InventoryItem,
+  NeighborProfile,
+  PendingReview,
+  PhotoInput,
+  ReceivedReview,
+  ReviewOptions,
   SharePost,
   SharePostStatus,
   ShareProfile,
@@ -37,9 +45,12 @@ interface Props {
   onUnauthorized: () => void;
 }
 
-type Tab = 'near' | 'mine' | 'chats';
+type Tab = 'near' | 'liked' | 'mine' | 'chats';
 type Overlay =
   | { kind: 'profile' }
+  | { kind: 'complete'; post: SharePost }
+  | { kind: 'review'; pending: PendingReview }
+  | { kind: 'neighbor'; userId: string; back: { kind: 'detail'; post: SharePost } | null }
   | { kind: 'compose'; item: InventoryItem | null }
   | { kind: 'detail'; post: SharePost }
   | { kind: 'room'; roomId: string }
@@ -83,6 +94,20 @@ function objectParticle(word: string): string {
   return '을(를)';
 }
 
+function photoUri(post: SharePost): string | null {
+  return post.photo_url ? `${API_URL}${post.photo_url}` : null;
+}
+
+// 사진 한 장 고르기 (앨범). 취소하면 null
+async function pickPhoto(): Promise<PhotoInput | null> {
+  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) throw new ApiError(0, '사진 접근 권한이 필요해요.');
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+  if (picked.canceled || !picked.assets?.[0]) return null;
+  const a = picked.assets[0];
+  return { uri: a.uri, mimeType: a.mimeType, fileName: a.fileName, file: a.file ?? null };
+}
+
 function errorText(e: unknown, fallback: string): string {
   return e instanceof ApiError ? e.message : fallback;
 }
@@ -95,6 +120,10 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
   const [trade, setTrade] = useState<TradeType | null>(null);
   const [posts, setPosts] = useState<SharePost[]>([]);
   const [mine, setMine] = useState<SharePost[]>([]);
+  const [liked, setLiked] = useState<SharePost[]>([]);
+  const [pending, setPending] = useState<PendingReview[]>([]);
+  const [me, setMe] = useState<NeighborProfile | null>(null);
+  const [newReviews, setNewReviews] = useState(0);
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,20 +141,27 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
   const loadLists = useCallback(async () => {
     setError(null);
     try {
-      const [near, own, chats] = await Promise.all([
+      const [near, own, chats, likes, todo, badges] = await Promise.all([
         api.sharePosts(token, sort, trade),
         api.mySharePosts(token),
         api.chats(token),
+        api.likedSharePosts(token),
+        api.pendingReviews(token),
+        api.shareBadges(token),
       ]);
       setPosts(near);
       setMine(own);
       setRooms(chats);
+      setLiked(likes);
+      setPending(todo);
+      setNewReviews(badges.new_reviews);
+      if (profile?.user_id) setMe(await api.neighborProfile(token, profile.user_id));
     } catch (e) {
       fail(e, '나눔 목록을 불러오지 못했어요.');
     } finally {
       setLoading(false);
     }
-  }, [token, sort, trade, fail]);
+  }, [token, sort, trade, fail, profile?.user_id]);
 
   // 처음: 프로필 확인 → 없으면 프로필부터, 있으면 목록 (냉장고에서 왔으면 바로 올리기)
   useEffect(() => {
@@ -167,6 +203,17 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
     if (profile?.ready) loadLists();
   }
 
+  // 목록의 사본 대신 최신 상태로 연다 (그사이 찜·상태가 바뀌었을 수 있다)
+  async function openDetail(post: SharePost) {
+    setOverlay({ kind: 'detail', post });
+    try {
+      const fresh = await api.sharePost(token, post.id);
+      setOverlay((cur) => (cur?.kind === 'detail' && cur.post.id === post.id ? { kind: 'detail', post: fresh } : cur));
+    } catch (e) {
+      fail(e, '나눔을 불러오지 못했어요.');
+    }
+  }
+
   async function openChat(post: SharePost) {
     try {
       const room = await api.openChat(token, post.id);
@@ -176,11 +223,40 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
     }
   }
 
-  async function setStatus(post: SharePost, status: SharePostStatus) {
+  async function toggleLike(post: SharePost) {
     try {
-      const updated = await api.setSharePostStatus(token, post.id, status);
+      const updated = await api.likeSharePost(token, post.id, !post.liked);
+      if (overlay?.kind === 'detail') setOverlay({ kind: 'detail', post: updated });
+      loadLists();
+    } catch (e) {
+      fail(e, '찜하지 못했어요.');
+    }
+  }
+
+  async function addPhoto(post: SharePost) {
+    setError(null);
+    try {
+      const photo = await pickPhoto();
+      if (!photo) return;
+      const updated = await api.uploadSharePhoto(token, post.id, photo);
+      setOverlay({ kind: 'detail', post: updated });
+      setMessage('사진을 올렸어요. 사진 속 위치 정보는 지우고 저장했어요.');
+    } catch (e) {
+      fail(e, '사진을 올리지 못했어요.');
+    }
+  }
+
+  async function setStatus(post: SharePost, status: SharePostStatus, completedRoomId: string | null = null) {
+    // 나눔 완료는 먼저 받은 사람을 고른다 (후기 대상)
+    if (status === 'COMPLETED' && overlay?.kind !== 'complete') {
+      setOverlay({ kind: 'complete', post });
+      return;
+    }
+    try {
+      const updated = await api.setSharePostStatus(token, post.id, status, completedRoomId);
       setMessage(`${updated.item_name}: ${STATUS_LABEL[updated.status]}`);
       if (overlay?.kind === 'detail') setOverlay({ kind: 'detail', post: updated });
+      if (overlay?.kind === 'complete') setOverlay(null);
       loadLists();
     } catch (e) {
       fail(e, '상태를 바꾸지 못했어요.');
@@ -204,6 +280,55 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
             setOverlay(null);
           }
         }}
+        onUnauthorized={onUnauthorized}
+      />
+    );
+  }
+  if (overlay?.kind === 'complete') {
+    const post = overlay.post;
+    const partners = rooms.filter((r) => r.post.id === post.id);
+    return (
+      <View style={styles.screen}>
+        <TopBar title="누구에게 나눴나요?" left="취소" onLeft={() => setOverlay({ kind: 'detail', post })} />
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text style={styles.help}>고른 이웃과 서로 후기를 남길 수 있어요. 후기는 매너 온도에 반영돼요.</Text>
+          {partners.map((r) => (
+            <Pressable key={r.id} accessibilityRole="button" onPress={() => setStatus(post, 'COMPLETED', r.id)} style={styles.card}>
+              <Text style={styles.rowName}>{r.other_nickname}</Text>
+              <Text style={styles.meta} numberOfLines={1}>
+                {r.last_message ? r.last_message.body : '메시지 없음'}
+              </Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" onPress={() => setStatus(post, 'COMPLETED', null)} style={styles.secondary}>
+            <Text style={styles.secondaryText}>채팅 밖에서 나눴어요 (후기 없음)</Text>
+          </Pressable>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+        </ScrollView>
+      </View>
+    );
+  }
+  if (overlay?.kind === 'review') {
+    return (
+      <ReviewForm
+        token={token}
+        pending={overlay.pending}
+        onCancel={closeOverlay}
+        onDone={(p) => {
+          setMessage(`${p.partner_nickname}님에게 후기를 남겼어요.`);
+          closeOverlay();
+        }}
+        onUnauthorized={onUnauthorized}
+      />
+    );
+  }
+  if (overlay?.kind === 'neighbor') {
+    const back = overlay.back;
+    return (
+      <NeighborView
+        token={token}
+        userId={overlay.userId}
+        onBack={() => (back ? setOverlay(back) : closeOverlay())}
         onUnauthorized={onUnauthorized}
       />
     );
@@ -233,12 +358,24 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
       <View style={styles.screen}>
         <TopBar title="나눔 자세히" left="목록" onLeft={closeOverlay} />
         <ScrollView contentContainerStyle={styles.content}>
+          {photoUri(post) ? (
+            <Image source={{ uri: photoUri(post)! }} style={styles.photo} accessibilityLabel={`${post.item_name} 사진`} />
+          ) : null}
           <View style={styles.card}>
             <View style={styles.rowHead}>
               <Text style={styles.detailName}>{post.item_name}</Text>
               <DayTag expiry={post.expiry_date} />
             </View>
             <Text style={styles.meta}>{placeLine(post)}</Text>
+            {!post.is_mine ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setOverlay({ kind: 'neighbor', userId: post.owner_id, back: { kind: 'detail', post } })}
+                style={styles.linkButton}
+              >
+                <Text style={styles.link}>{post.nickname}님 프로필·매너 온도 보기</Text>
+              </Pressable>
+            ) : null}
             <Text style={styles.meta}>
               {STATUS_LABEL[post.status]}
               {post.from_fridge ? ' · 냉장고에서 올림' : ''}
@@ -248,11 +385,29 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {post.is_mine ? (
-            <OwnerButtons post={post} onStatus={setStatus} />
+            <>
+              <OwnerButtons post={post} onStatus={setStatus} />
+              {open ? (
+                <Pressable accessibilityRole="button" onPress={() => addPhoto(post)} style={styles.secondary}>
+                  <Text style={styles.secondaryText}>{post.photo_url ? '사진 바꾸기' : '사진 올리기'}</Text>
+                </Pressable>
+              ) : null}
+              {post.like_count > 0 ? <Text style={styles.meta}>찜한 이웃 {post.like_count}명</Text> : null}
+            </>
           ) : open ? (
-            <Pressable accessibilityRole="button" onPress={() => openChat(post)} style={styles.primary}>
-              <Text style={styles.primaryText}>채팅으로 물어보기</Text>
-            </Pressable>
+            <View style={styles.buttonRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: post.liked }}
+                onPress={() => toggleLike(post)}
+                style={[styles.secondary, styles.likeButton, post.liked && styles.likeOn]}
+              >
+                <Text style={[styles.secondaryText, post.liked && styles.likeOnText]}>{post.liked ? '찜함' : '찜하기'}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => openChat(post)} style={[styles.primary, styles.flex]}>
+                <Text style={styles.primaryText}>채팅으로 물어보기</Text>
+              </Pressable>
+            </View>
           ) : (
             <Text style={styles.empty}>이미 끝났거나 기한이 지난 나눔이에요.</Text>
           )}
@@ -266,7 +421,8 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
   }
 
   // --- 탭 화면 ---
-  const list = tab === 'near' ? posts : tab === 'mine' ? mine : [];
+  const list = tab === 'near' ? posts : tab === 'liked' ? liked : tab === 'mine' ? mine : [];
+  const mineBadge = pending.length + newReviews;
   return (
     <View style={styles.screen}>
       <TopBar title="이웃 나눔" left="닫기" onLeft={onClose} right="동네" onRight={() => setOverlay({ kind: 'profile' })} />
@@ -280,8 +436,9 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
         <View style={styles.tabs} accessibilityRole="tablist">
           {(
             [
-              ['near', '동네 나눔'],
-              ['mine', '내 나눔'],
+              ['near', '동네'],
+              ['liked', '찜'],
+              ['mine', mineBadge > 0 ? `내 나눔 ${mineBadge}` : '내 나눔'],
               ['chats', unread > 0 ? `채팅 ${unread}` : '채팅'],
             ] as [Tab, string][]
           ).map(([value, label]) => {
@@ -292,8 +449,19 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 aria-selected={on}
-                accessibilityLabel={value === 'chats' && unread > 0 ? `채팅, 새 메시지 ${unread}개` : label}
-                onPress={() => setTab(value)}
+                accessibilityLabel={
+                  value === 'chats' && unread > 0
+                    ? `채팅, 새 메시지 ${unread}개`
+                    : value === 'mine' && mineBadge > 0
+                      ? `내 나눔, 확인할 후기 ${mineBadge}개`
+                      : value === 'near'
+                        ? '동네 나눔'
+                        : label
+                }
+                onPress={() => {
+                  setTab(value);
+                  if (value !== tab) loadLists();
+                }}
                 style={[styles.tab, on && styles.tabOn]}
               >
                 <Text style={[styles.tabText, on && styles.tabTextOn]}>{label}</Text>
@@ -327,9 +495,40 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
           </>
         )}
         {tab === 'mine' && (
-          <Pressable accessibilityRole="button" onPress={() => setOverlay({ kind: 'compose', item: null })} style={styles.secondary}>
-            <Text style={styles.secondaryText}>+ 나눔 올리기</Text>
-          </Pressable>
+          <>
+            {me ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`내 매너 온도 ${me.manner_temperature}도, 받은 후기 ${me.review_count}개${newReviews ? `, 새 후기 ${newReviews}개` : ''}`}
+                onPress={() => setOverlay({ kind: 'neighbor', userId: me.user_id, back: null })}
+                style={styles.card}
+              >
+                <View style={styles.rowHead}>
+                  <Text style={styles.rowName}>매너 온도 {me.manner_temperature}°</Text>
+                  {newReviews > 0 ? <Text style={styles.badge}>새 후기 {newReviews}</Text> : null}
+                </View>
+                <Text style={styles.meta}>
+                  받은 후기 {me.review_count}개 · 나눔 완료 {me.completed_count}번 · 눌러서 후기 보기
+                </Text>
+              </Pressable>
+            ) : null}
+            {pending.map((p) => (
+              <Pressable
+                key={p.post_id}
+                accessibilityRole="button"
+                onPress={() => setOverlay({ kind: 'review', pending: p })}
+                style={[styles.card, styles.todoCard]}
+              >
+                <Text style={styles.rowName}>후기 남기기: {p.item_name}</Text>
+                <Text style={styles.meta}>
+                  {p.partner_nickname}님{p.i_was_owner ? '에게 나눴어요' : '에게 받았어요'}
+                </Text>
+              </Pressable>
+            ))}
+            <Pressable accessibilityRole="button" onPress={() => setOverlay({ kind: 'compose', item: null })} style={styles.secondary}>
+              <Text style={styles.secondaryText}>+ 나눔 올리기</Text>
+            </Pressable>
+          </>
         )}
 
         {loading ? (
@@ -368,7 +567,9 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
           <Text style={styles.empty}>
             {tab === 'near'
               ? '지금 동네에 올라온 나눔이 없어요. 냉장고에서 남을 것 같은 음식을 먼저 올려 보세요.'
-              : '올린 나눔이 없어요. 냉장고 음식을 누르고 “이웃에게 나눔”을 고르거나 위 버튼으로 올려요.'}
+              : tab === 'liked'
+                ? '찜한 나눔이 없어요. 나눔을 열고 “찜하기”를 누르면 여기에 모여요.'
+                : '올린 나눔이 없어요. 냉장고 음식을 누르고 “이웃에게 나눔”을 고르거나 위 버튼으로 올려요.'}
           </Text>
         ) : (
           list.map((post) => (
@@ -376,15 +577,26 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
               key={post.id}
               accessibilityRole="button"
               accessibilityLabel={`${post.item_name}, ${placeLine(post)}, ${STATUS_LABEL[post.status]}`}
-              onPress={() => setOverlay({ kind: 'detail', post })}
+              onPress={() => openDetail(post)}
               style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
             >
-              <View style={styles.rowHead}>
-                <Text style={styles.rowName}>{post.item_name}</Text>
-                <DayTag expiry={post.expiry_date} />
+              <View style={styles.cardRow}>
+                {photoUri(post) ? <Image source={{ uri: photoUri(post)! }} style={styles.thumb} accessibilityLabel="" /> : null}
+                <View style={[styles.flex, { gap: space.xs }]}>
+                  <View style={styles.rowHead}>
+                    <Text style={styles.rowName}>{post.item_name}</Text>
+                    <DayTag expiry={post.expiry_date} />
+                  </View>
+                  <Text style={styles.meta}>{placeLine(post)}</Text>
+                  {post.status !== 'ACTIVE' || post.like_count > 0 ? (
+                    <Text style={styles.statusText}>
+                      {[post.status !== 'ACTIVE' ? STATUS_LABEL[post.status] : null, post.like_count > 0 ? `찜 ${post.like_count}` : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-              <Text style={styles.meta}>{placeLine(post)}</Text>
-              {post.status !== 'ACTIVE' ? <Text style={styles.statusText}>{STATUS_LABEL[post.status]}</Text> : null}
             </Pressable>
           ))
         )}
@@ -626,8 +838,19 @@ function ComposeForm({
   const [trade, setTrade] = useState<TradeType>('SHARE');
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState<PhotoInput | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function choosePhoto() {
+    setError(null);
+    try {
+      const picked = await pickPhoto();
+      if (picked) setPhoto(picked);
+    } catch (e) {
+      setError(errorText(e, '사진을 고르지 못했어요.'));
+    }
+  }
 
   async function submit() {
     if (!name.trim()) return setError('음식 이름을 입력해 주세요.');
@@ -644,7 +867,16 @@ function ComposeForm({
         ...(place.trim() ? { place_name: place.trim() } : {}),
         ...(description.trim() ? { description: description.trim() } : {}),
       });
-      onDone(post);
+      let done = post;
+      if (photo) {
+        try {
+          done = await api.uploadSharePhoto(token, post.id, photo);
+        } catch (e) {
+          // 글은 올라갔으니 사진만 실패를 알린다 (내 나눔에서 다시 올릴 수 있다)
+          setError(`글은 올렸지만 사진은 못 올렸어요: ${errorText(e, '다시 시도해 주세요.')}`);
+        }
+      }
+      onDone(done);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) onUnauthorized();
       else setError(errorText(e, '올리지 못했어요.'));
@@ -695,11 +927,210 @@ function ComposeForm({
             placeholder="예: 반 모 남았어요. 오늘 저녁에 가능해요."
           />
         </Field>
+        <Field label="사진 (선택)" hint="JPG·PNG 한 장. 사진 속 위치 정보는 지우고 저장해요">
+          <View style={styles.buttonRow}>
+            {photo ? <Image source={{ uri: photo.uri }} style={styles.thumb} accessibilityLabel="고른 사진" /> : null}
+            <Pressable accessibilityRole="button" onPress={choosePhoto} style={[styles.secondary, styles.flex]}>
+              <Text style={styles.secondaryText}>{photo ? '사진 바꾸기' : '사진 고르기'}</Text>
+            </Pressable>
+            {photo ? (
+              <Pressable accessibilityRole="button" onPress={() => setPhoto(null)} style={styles.ghost}>
+                <Text style={styles.ghostText}>빼기</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </Field>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable accessibilityRole="button" onPress={submit} disabled={saving} style={[styles.primary, saving && { opacity: 0.85 }]}>
           <Text style={styles.primaryText}>{saving ? '올리는 중…' : '이웃에게 올리기'}</Text>
         </Pressable>
       </ScrollView>
+    </View>
+  );
+}
+
+// --- 거래 후기 ---
+
+function ReviewForm({
+  token,
+  pending,
+  onCancel,
+  onDone,
+  onUnauthorized,
+}: {
+  token: string;
+  pending: PendingReview;
+  onCancel: () => void;
+  onDone: (p: PendingReview) => void;
+  onUnauthorized: () => void;
+}) {
+  const [options, setOptions] = useState<ReviewOptions | null>(null);
+  const [rating, setRating] = useState<number | null>(null);
+  const [praises, setPraises] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.reviewOptions(token).then(setOptions).catch((e) => setError(errorText(e, '후기 항목을 불러오지 못했어요.')));
+  }, [token]);
+
+  const choices = rating === null || !options ? [] : rating > 0 ? options.positive : options.negative;
+
+  async function submit() {
+    if (rating === null) return setError('평가를 골라 주세요.');
+    setSaving(true);
+    setError(null);
+    try {
+      onDone(await api.createReview(token, pending.post_id, rating, praises));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onUnauthorized();
+      else setError(errorText(e, '후기를 남기지 못했어요.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View style={styles.screen}>
+      <TopBar title="거래 후기" left="취소" onLeft={onCancel} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.help}>
+          {pending.partner_nickname}님과의 “{pending.item_name}” 거래는 어땠나요? 상대의 매너 온도에 반영돼요.
+        </Text>
+        {options ? (
+          <ChipRow
+            label="평가"
+            options={[2, 1, -1].map((value) => ({
+              key: String(value),
+              label: options.ratings[String(value)],
+              on: rating === value,
+              press: () => {
+                setRating(value);
+                setPraises([]);
+              },
+            }))}
+          />
+        ) : (
+          <ActivityIndicator color={colors.primary} accessibilityLabel="불러오는 중" />
+        )}
+        {choices.length > 0 && (
+          <Field label={rating !== null && rating > 0 ? '좋았던 점 (여러 개 가능)' : '아쉬웠던 점 (여러 개 가능)'}>
+            <View style={styles.chips}>
+              {choices.map((c) => {
+                const on = praises.includes(c);
+                return (
+                  <Pressable
+                    key={c}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    aria-checked={on}
+                    onPress={() => setPraises((prev) => (on ? prev.filter((x) => x !== c) : [...prev, c]))}
+                    style={[styles.chip, on && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{c}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Field>
+        )}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={submit} disabled={saving} style={[styles.primary, saving && { opacity: 0.85 }]}>
+          <Text style={styles.primaryText}>{saving ? '남기는 중…' : '후기 남기기'}</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
+
+// --- 이웃 프로필 (나 포함) ---
+
+function NeighborView({
+  token,
+  userId,
+  onBack,
+  onUnauthorized,
+}: {
+  token: string;
+  userId: string;
+  onBack: () => void;
+  onUnauthorized: () => void;
+}) {
+  const [profile, setProfile] = useState<NeighborProfile | null>(null);
+  const [reviews, setReviews] = useState<ReceivedReview[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([api.neighborProfile(token, userId), api.receivedReviews(token, userId)])
+      .then(([p, r]) => {
+        setProfile(p);
+        setReviews(r);
+        // 내 프로필을 열었으면 새 후기를 본 것으로 표시 (화면의 "새 후기" 표시는 이번엔 그대로 보여 준다)
+        if (p.is_me && r.some((x) => x.is_new)) api.markReviewsSeen(token).catch(() => undefined);
+      })
+      .catch((e) => {
+        if (e instanceof ApiError && e.status === 401) onUnauthorized();
+        else setError(errorText(e, '프로필을 불러오지 못했어요.'));
+      });
+  }, [token, userId, onUnauthorized]);
+
+  return (
+    <View style={styles.screen}>
+      <TopBar title={profile ? (profile.is_me ? '내 매너 온도' : `${profile.nickname}님`) : '이웃'} left="뒤로" onLeft={onBack} />
+      <ScrollView contentContainerStyle={styles.content}>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {!profile && !error ? <ActivityIndicator color={colors.primary} accessibilityLabel="불러오는 중" /> : null}
+        {profile && (
+          <>
+            <View style={styles.card}>
+              <Text style={styles.detailName}>{profile.nickname}</Text>
+              <Text style={styles.meta}>{profile.neighborhood_name ?? '동네 미정'}</Text>
+              <View style={styles.statRow}>
+                <Stat label="매너 온도" value={`${profile.manner_temperature}°`} />
+                <Stat label="받은 후기" value={`${profile.review_count}`} />
+                <Stat label="나눔 완료" value={`${profile.completed_count}`} />
+                <Stat label="나눔 중" value={`${profile.active_count}`} />
+              </View>
+              <Text style={styles.note}>매너 온도는 36.5°에서 시작해 후기로 오르내려요 (최고예요 +0.2, 좋아요 +0.1, 별로예요 −0.3).</Text>
+            </View>
+            {profile.praises.length > 0 && (
+              <View style={styles.card}>
+                <Text style={styles.label}>받은 칭찬</Text>
+                {profile.praises.map((p) => (
+                  <Text key={p.praise} style={styles.body}>
+                    {p.praise} <Text style={styles.meta}>{p.count}</Text>
+                  </Text>
+                ))}
+              </View>
+            )}
+            <Text style={styles.label}>받은 후기</Text>
+            {reviews.length === 0 ? <Text style={styles.empty}>아직 받은 후기가 없어요.</Text> : null}
+            {reviews.map((r, i) => (
+              <View key={`${r.created_at}-${i}`} style={styles.card}>
+                <View style={styles.rowHead}>
+                  <Text style={styles.rowName}>
+                    {r.rating_label} · {r.item_name}
+                  </Text>
+                  {r.is_new ? <Text style={styles.badge}>새 후기</Text> : null}
+                </View>
+                <Text style={styles.meta}>
+                  {r.reviewer_nickname} · {formatMonthDayTime(r.created_at)}
+                </Text>
+                {r.praises.length > 0 ? <Text style={styles.body}>{r.praises.join(', ')}</Text> : null}
+              </View>
+            ))}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
@@ -1027,6 +1458,19 @@ const styles = StyleSheet.create({
   bubbleOther: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   bubbleText: { fontSize: font.base, color: colors.text, lineHeight: 22 },
   bubbleTime: { fontSize: font.xs, color: colors.sub },
+  photo: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.interior },
+  thumb: { width: 56, height: 56, borderRadius: radius.sm, backgroundColor: colors.interior },
+  cardRow: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
+  linkButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { fontSize: font.sm, fontWeight: '600', color: colors.primary, textDecorationLine: 'underline' },
+  likeButton: { minWidth: 96 },
+  likeOn: { backgroundColor: colors.soft },
+  likeOnText: { color: colors.primary },
+  todoCard: { borderColor: colors.primary, backgroundColor: colors.soft },
+  statRow: { flexDirection: 'row', gap: space.sm, paddingVertical: space.sm },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statValue: { fontSize: font.lg, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  statLabel: { fontSize: font.xs, color: colors.sub },
   composer: {
     flexDirection: 'row',
     gap: space.sm,
