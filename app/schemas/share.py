@@ -26,6 +26,7 @@ class ShareProfile(BaseModel):
     has_location: bool  # 좌표가 있으면 거리로, 없으면 같은 동네 이름으로만 찾는다
     search_radius_km: int
     ready: bool  # 닉네임·동네가 있어 나눔·채팅을 할 수 있는가
+    notify_reviews: bool = True  # 새 후기 배지 받기
 
 
 class ShareProfileUpdate(BaseModel):
@@ -36,6 +37,7 @@ class ShareProfileUpdate(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     clear_location: bool = False  # true 면 저장된 좌표를 지운다
     search_radius_km: int = 3
+    notify_reviews: bool = True
 
     @field_validator("nickname", "neighborhood_name")
     @classmethod
@@ -60,6 +62,11 @@ class SharePostCreate(BaseModel):
     trade_type: TradeType = TradeType.SHARE
     description: str | None = Field(default=None, max_length=500)
     place_name: str | None = Field(default=None, max_length=80)
+    weight_grams: int | None = Field(default=None, ge=1, le=100_000)  # 선택: 탄소 절감 추정용
+    allergens: list[str] = Field(default_factory=list, max_length=19)  # 식약처 알레르기 코드 (EGG, MILK …)
+    # 이번 나눔만 다른 곳에서 만날 때 '지금 위치' (없으면 내 동네 위치). 약 100m 단위로 저장
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     @field_validator("item_name", "description", "place_name")
     @classmethod
@@ -92,6 +99,10 @@ class SharePostOut(BaseModel):
     liked: bool = False
     like_count: int = 0
     photo_url: str | None = None  # 서버 주소 뒤에 붙이는 경로 (/share/photos/...)
+    weight_grams: int | None = None
+    allergens: list[str] = Field(default_factory=list)  # 표시 이름 (예: '대두')
+    # 보는 사람이 고른 알레르기와 겹치는 것 (게시물 알레르기 표시 + 음식 이름 단어). 내 게시물이면 빈 목록
+    allergen_warning: list[str] = Field(default_factory=list)
 
 
 class ChatMessageOut(BaseModel):
@@ -180,6 +191,9 @@ class NeighborProfileOut(BaseModel):
     active_count: int  # 지금 나눔 중·예약 중
     praises: list[PraiseCount]  # 좋은 평가에서 받은 칭찬, 많은 순
     is_me: bool
+    chat_partner_count: int = 0  # 메시지를 주고받은 이웃 수
+    shared_kg: float = 0.0  # 무게를 적은 나눔 완료 게시물의 합
+    carbon_saved_kg: float = 0.0  # 추정치 (services/share.CARBON_KG_PER_KG)
 
 
 class ShareBadges(BaseModel):
@@ -193,3 +207,15 @@ class ReviewOptions(BaseModel):
     ratings: dict[int, str]
     positive: list[str]
     negative: list[str]
+
+
+class LabelReadOut(BaseModel):
+    """포장지 사진 → 나눔 자동 입력값 (규칙 기반, 사용자가 확인한 뒤 올린다)."""
+
+    item_name: str | None
+    expiry_date: date | None
+    weight_text: str | None
+    weight_grams: int | None
+    allergens: list[str]  # 식약처 코드
+    allergen_labels: list[str]
+    allergen_label_found: bool  # false 면 '알레르기 없음'이 아니라 '확인 못 함'

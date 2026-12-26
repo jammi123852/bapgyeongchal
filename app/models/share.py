@@ -24,6 +24,7 @@ class SharePost(TimestampMixin, Base):
     __table_args__ = (
         sa.Index("ix_share_posts_status_expiry", "status", "expiry_date"),
         sa.Index("ix_share_posts_neighborhood", "neighborhood_name"),
+        sa.CheckConstraint("weight_grams IS NULL OR weight_grams > 0", name="weight_positive"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -50,6 +51,9 @@ class SharePost(TimestampMixin, Base):
     )
     # 사진 파일 이름 (무작위 32자 + .jpg/.png). 메타데이터(위치 등)는 저장 전에 지운다
     photo_name: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
+    # 무게(g, 선택) — 나눔 완료한 무게로 탄소 절감을 추정한다. 알레르기 표시(식약처 코드, 포장지에서 읽거나 직접 고름)
+    weight_grams: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    allergens: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=sa.text("'[]'::jsonb"))
 
 
 class SharePostLike(Base):

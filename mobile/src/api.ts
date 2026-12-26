@@ -268,6 +268,7 @@ export interface ShareProfile {
   has_location: boolean; // 좌표가 있으면 거리로, 없으면 같은 동네 이름으로만 찾는다
   search_radius_km: number;
   ready: boolean;
+  notify_reviews: boolean; // 새 후기 배지 받기
 }
 
 export interface ShareProfileInput {
@@ -277,6 +278,7 @@ export interface ShareProfileInput {
   longitude?: number;
   clear_location?: boolean;
   search_radius_km: number;
+  notify_reviews?: boolean;
 }
 
 export interface SharePost {
@@ -298,6 +300,9 @@ export interface SharePost {
   liked: boolean;
   like_count: number;
   photo_url: string | null; // API_URL 뒤에 붙이는 경로
+  weight_grams: number | null;
+  allergens: string[]; // 표시 이름 (예: '대두')
+  allergen_warning: string[]; // 내가 고른 알레르기와 겹치는 것
 }
 
 export interface NewSharePost {
@@ -307,6 +312,20 @@ export interface NewSharePost {
   trade_type: TradeType;
   description?: string;
   place_name?: string;
+  weight_grams?: number;
+  allergens?: string[]; // 식약처 알레르기 코드
+  latitude?: number; // 이번 나눔만 '지금 위치'에서
+  longitude?: number;
+}
+
+export interface LabelRead {
+  item_name: string | null;
+  expiry_date: string | null;
+  weight_text: string | null;
+  weight_grams: number | null;
+  allergens: string[]; // 코드
+  allergen_labels: string[];
+  allergen_label_found: boolean; // false = 표시를 못 찾음 (없다는 뜻 아님)
 }
 
 export interface ChatMessage {
@@ -359,6 +378,9 @@ export interface NeighborProfile {
   active_count: number;
   praises: { praise: string; count: number }[];
   is_me: boolean;
+  chat_partner_count: number;
+  shared_kg: number;
+  carbon_saved_kg: number; // 추정치
 }
 
 export interface ShareBadges {
@@ -458,6 +480,15 @@ export const api = {
   neighborProfile: (token: string, userId: string) =>
     request<NeighborProfile>(`/share/users/${userId}/profile`, { token }),
   shareBadges: (token: string) => request<ShareBadges>('/share/badges', { token }),
+  readShareLabel: (token: string, photo: PhotoInput) => {
+    const form = new FormData();
+    const type = photo.mimeType ?? 'image/jpeg';
+    const name = photo.fileName ?? 'photo.jpg';
+    if (photo.file) form.append('image', photo.file, name);
+    else form.append('image', { uri: photo.uri, name, type } as unknown as Blob);
+    return request<LabelRead>('/share/label', { method: 'POST', body: form, token });
+  },
+  deleteShareData: (token: string) => request<void>('/share/me', { method: 'DELETE', token }),
   openChat: (token: string, postId: string) =>
     request<ChatRoom>(`/share/posts/${postId}/chat`, { method: 'POST', token }),
   chats: (token: string) => request<ChatRoom[]>('/share/chats', { token }),

@@ -70,6 +70,11 @@ def manner_temperature(ratings: list[int]) -> float:
     return round(min(99.0, max(0.0, value)), 1)
 
 
+# 탄소 절감 추정 계수 (kgCO2e / 버리지 않은 음식 1kg). 원작 이웃냉장고 코드의 값과 근거 표기를 그대로 따름:
+# "FAO(2013) Food Wastage Footprint 의 식품 폐기 1kg 당 온실가스 추정(전 지구 평균, 근사치)". 원문 대조는 하지 않았다.
+CARBON_KG_PER_KG = 2.5
+
+
 def allowed_praises(rating: int) -> tuple[str, ...]:
     return POSITIVE_PRAISES if rating > 0 else NEGATIVE_PRAISES
 

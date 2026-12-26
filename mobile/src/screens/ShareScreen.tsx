@@ -270,6 +270,16 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
         token={token}
         profile={profile}
         onCancel={profile?.ready ? closeOverlay : onClose}
+        onDeleted={(p) => {
+          setProfile(p);
+          setPosts([]);
+          setMine([]);
+          setRooms([]);
+          setLiked([]);
+          setPending([]);
+          setMe(null);
+          setMessage('나눔 기록을 모두 지웠어요.');
+        }}
         onSaved={(p) => {
           setProfile(p);
           setMessage('나눔 프로필을 저장했어요.');
@@ -381,8 +391,17 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
               {post.from_fridge ? ' · 냉장고에서 올림' : ''}
             </Text>
             {post.place_name ? <Text style={styles.body}>만날 곳: {post.place_name}</Text> : null}
+            {post.weight_grams ? <Text style={styles.meta}>무게 약 {post.weight_grams}g</Text> : null}
+            {post.allergens.length ? <Text style={styles.meta}>알레르기 표시: {post.allergens.join(', ')}</Text> : null}
             {post.description ? <Text style={styles.body}>{post.description}</Text> : null}
           </View>
+          {post.allergen_warning.length ? (
+            <View style={styles.warnBox} accessibilityLiveRegion="polite">
+              <Text style={styles.warnText}>
+                내가 고른 알레르기({post.allergen_warning.join(', ')})가 들어 있을 수 있어요. 받기 전에 포장지를 꼭 확인해 주세요.
+              </Text>
+            </View>
+          ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {post.is_mine ? (
             <>
@@ -425,7 +444,7 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
   const mineBadge = pending.length + newReviews;
   return (
     <View style={styles.screen}>
-      <TopBar title="이웃 나눔" left="닫기" onLeft={onClose} right="동네" onRight={() => setOverlay({ kind: 'profile' })} />
+      <TopBar title="이웃 나눔" left="닫기" onLeft={onClose} right="설정" onRight={() => setOverlay({ kind: 'profile' })} />
       <ScrollView contentContainerStyle={styles.content}>
         {profile?.ready && (
           <Text style={styles.help}>
@@ -588,6 +607,9 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
                     <DayTag expiry={post.expiry_date} />
                   </View>
                   <Text style={styles.meta}>{placeLine(post)}</Text>
+                  {post.allergen_warning.length ? (
+                    <Text style={styles.warnLine}>내 알레르기 확인: {post.allergen_warning.join(', ')}</Text>
+                  ) : null}
                   {post.status !== 'ACTIVE' || post.like_count > 0 ? (
                     <Text style={styles.statusText}>
                       {[post.status !== 'ACTIVE' ? STATUS_LABEL[post.status] : null, post.like_count > 0 ? `찜 ${post.like_count}` : null]
@@ -707,14 +729,18 @@ function ProfileForm({
   profile,
   onCancel,
   onSaved,
+  onDeleted,
   onUnauthorized,
 }: {
   token: string;
   profile: ShareProfile | null;
   onCancel: () => void;
   onSaved: (p: ShareProfile) => void;
+  onDeleted: (p: ShareProfile) => void;
   onUnauthorized: () => void;
 }) {
+  const [notify, setNotify] = useState(profile?.notify_reviews ?? true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [nickname, setNickname] = useState(profile?.nickname ?? '');
   const [town, setTown] = useState(profile?.neighborhood_name ?? '');
   const [radiusKm, setRadiusKm] = useState(profile?.search_radius_km ?? 3);
@@ -754,6 +780,7 @@ function ProfileForm({
         nickname: nickname.trim(),
         neighborhood_name: town.trim(),
         search_radius_km: radiusKm,
+        notify_reviews: notify,
         ...(coords ?? {}),
         ...(clearLocation && !coords ? { clear_location: true } : {}),
       });
@@ -768,7 +795,7 @@ function ProfileForm({
 
   return (
     <View style={styles.screen}>
-      <TopBar title="나눔 프로필" left="취소" onLeft={onCancel} />
+      <TopBar title="나눔 설정" left="취소" onLeft={onCancel} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.help}>이웃에게 보일 닉네임과 동네예요. 집 주소는 저장하지 않고, 이웃에게는 대략적인 거리만 보여요.</Text>
         <Field label="닉네임" hint="2~20자">
@@ -809,10 +836,46 @@ function ProfileForm({
             />
           </Field>
         )}
+        <Field label="알림">
+          <View style={styles.buttonRow}>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: notify }}
+              aria-checked={notify}
+              onPress={() => setNotify((v) => !v)}
+              style={[styles.chip, notify && styles.chipOn]}
+            >
+              <Text style={[styles.chipText, notify && styles.chipTextOn]}>새 후기 알림 배지 받기</Text>
+            </Pressable>
+          </View>
+        </Field>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable accessibilityRole="button" onPress={save} disabled={saving} style={[styles.primary, saving && { opacity: 0.85 }]}>
           <Text style={styles.primaryText}>{saving ? '저장 중…' : '저장'}</Text>
         </Pressable>
+        {profile?.ready ? (
+          <View style={styles.dangerZone}>
+            <Text style={styles.meta}>
+              내 나눔·채팅·찜·후기와 나눔 프로필을 모두 지워요. 냉장고·식사 기록은 그대로예요. 되돌릴 수 없어요.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                if (!confirmDelete) return setConfirmDelete(true);
+                try {
+                  await api.deleteShareData(token);
+                  onDeleted(await api.shareProfile(token));
+                } catch (e) {
+                  if (e instanceof ApiError && e.status === 401) onUnauthorized();
+                  else setError(errorText(e, '지우지 못했어요.'));
+                }
+              }}
+              style={styles.ghost}
+            >
+              <Text style={styles.dangerText}>{confirmDelete ? '한 번 더 누르면 모두 지워요' : '나눔 기록 모두 지우기'}</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -839,8 +902,66 @@ function ComposeForm({
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<PhotoInput | null>(null);
+  const [weight, setWeight] = useState('');
+  const [allergens, setAllergens] = useState<string[]>([]);
+  const [allergenOptions, setAllergenOptions] = useState<{ code: string; label: string }[]>([]);
+  const [here, setHere] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [reading, setReading] = useState(false);
+  const [labelNote, setLabelNote] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const canLocate = typeof navigator !== 'undefined' && !!navigator.geolocation;
+
+  useEffect(() => {
+    api.allergenOptions().then(setAllergenOptions).catch(() => undefined);
+  }, []);
+
+  // 포장지 사진 → 이름·소비기한·내용량·알레르기 표시 (칸만 채우고, 올리기는 사용자가 확인한 뒤)
+  async function readLabel() {
+    setError(null);
+    setLabelNote(null);
+    try {
+      const picked = await pickPhoto();
+      if (!picked) return;
+      setReading(true);
+      const r = await api.readShareLabel(token, picked);
+      const filled: string[] = [];
+      if (r.item_name) {
+        setName(r.item_name);
+        filled.push('이름');
+      }
+      if (r.expiry_date) {
+        setExpiry(r.expiry_date);
+        filled.push('소비기한');
+      }
+      if (r.weight_grams) {
+        setWeight(String(r.weight_grams));
+        filled.push(`내용량 ${r.weight_text}`);
+      }
+      if (r.allergens.length) setAllergens(r.allergens);
+      const allergenText = r.allergen_label_found
+        ? r.allergen_labels.length
+          ? `알레르기 표시: ${r.allergen_labels.join(', ')}`
+          : '알레르기 표시는 읽었지만 해당 성분을 찾지 못했어요'
+        : '알레르기 표시를 찾지 못했어요 (없다는 뜻은 아니에요)';
+      setLabelNote(
+        `${filled.length ? `채운 칸: ${filled.join(', ')}.` : '읽어 낸 값이 없어요.'} ${allergenText}. 올리기 전에 꼭 확인해 주세요.`,
+      );
+    } catch (e) {
+      setLabelNote(errorText(e, '사진을 읽지 못했어요. 직접 입력해 주세요.'));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function locateHere() {
+    if (!canLocate) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setHere({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      () => setError('위치를 확인하지 못했어요. 내 동네 위치로 올려요.'),
+      { enableHighAccuracy: false, timeout: 10000 },
+    );
+  }
 
   async function choosePhoto() {
     setError(null);
@@ -856,6 +977,10 @@ function ComposeForm({
     if (!name.trim()) return setError('음식 이름을 입력해 주세요.');
     if (!isValidIsoDate(expiry)) return setError('소비기한을 2026-11-30 처럼 입력하거나 아래에서 골라 주세요.');
     if (expiry < daysFromToday(0)) return setError('소비기한이 지난 음식은 나눌 수 없어요.');
+    const grams = weight.trim() ? Number(weight.trim()) : null;
+    if (grams !== null && (!Number.isInteger(grams) || grams < 1 || grams > 100000)) {
+      return setError('무게는 g 단위 숫자로 입력해 주세요. 예: 300');
+    }
     setSaving(true);
     setError(null);
     try {
@@ -866,6 +991,9 @@ function ComposeForm({
         trade_type: trade,
         ...(place.trim() ? { place_name: place.trim() } : {}),
         ...(description.trim() ? { description: description.trim() } : {}),
+        ...(grams !== null ? { weight_grams: grams } : {}),
+        ...(allergens.length ? { allergens } : {}),
+        ...(here ?? {}),
       });
       let done = post;
       if (photo) {
@@ -890,6 +1018,14 @@ function ComposeForm({
       <TopBar title="나눔 올리기" left="취소" onLeft={onCancel} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {item ? <Text style={styles.help}>냉장고의 “{item.custom_name}”{objectParticle(item.custom_name)} 이웃에게 올려요. 냉장고 기록은 그대로예요.</Text> : null}
+        <Pressable accessibilityRole="button" onPress={readLabel} disabled={reading} style={[styles.secondary, reading && { opacity: 0.85 }]}>
+          <Text style={styles.secondaryText}>{reading ? '포장지 읽는 중…' : '포장지 사진으로 채우기'}</Text>
+        </Pressable>
+        {labelNote ? (
+          <View style={styles.toast} accessibilityLiveRegion="polite">
+            <Text style={styles.toastText}>{labelNote}</Text>
+          </View>
+        ) : null}
         <Field label="음식 이름">
           <TextInput value={name} onChangeText={setName} maxLength={60} style={styles.input} placeholder="예: 두부 반 모" />
         </Field>
@@ -917,6 +1053,45 @@ function ComposeForm({
         <Field label="만날 곳 (선택)" hint="집 주소 대신 역·편의점 앞처럼 공공장소를 적어 주세요">
           <TextInput value={place} onChangeText={setPlace} maxLength={80} style={styles.input} placeholder="예: 망원역 2번 출구" />
         </Field>
+        {canLocate ? (
+          <Field label="거리 기준 (선택)" hint="켜면 이번 나눔만 지금 있는 곳에서 거리를 재요 (약 100m 단위)">
+            <View style={styles.buttonRow}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: here !== null }}
+                aria-checked={here !== null}
+                onPress={() => (here ? setHere(null) : locateHere())}
+                style={[styles.chip, here !== null && styles.chipOn]}
+              >
+                <Text style={[styles.chipText, here !== null && styles.chipTextOn]}>이번엔 지금 위치 기준으로</Text>
+              </Pressable>
+            </View>
+          </Field>
+        ) : null}
+        <Field label="무게 (선택, g)" hint="나눔 완료한 무게로 줄인 탄소를 어림해요">
+          <TextInput value={weight} onChangeText={setWeight} maxLength={6} keyboardType="number-pad" style={styles.input} placeholder="예: 300" />
+        </Field>
+        {allergenOptions.length > 0 && (
+          <Field label="알레르기 표시 (선택)" hint="포장지에 적힌 성분을 골라 주세요. 받는 이웃이 확인해요">
+            <View style={styles.chips}>
+              {allergenOptions.map((o) => {
+                const on = allergens.includes(o.code);
+                return (
+                  <Pressable
+                    key={o.code}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    aria-checked={on}
+                    onPress={() => setAllergens((prev) => (on ? prev.filter((x) => x !== o.code) : [...prev, o.code]))}
+                    style={[styles.chip, on && styles.chipOn]}
+                  >
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Field>
+        )}
         <Field label="설명 (선택)">
           <TextInput
             value={description}
@@ -1091,6 +1266,10 @@ function NeighborView({
                 <Stat label="나눔 완료" value={`${profile.completed_count}`} />
                 <Stat label="나눔 중" value={`${profile.active_count}`} />
               </View>
+              <Text style={styles.meta}>
+                대화한 이웃 {profile.chat_partner_count}명
+                {profile.shared_kg > 0 ? ` · 나눈 음식 약 ${profile.shared_kg}kg · 줄인 탄소 약 ${profile.carbon_saved_kg}kg(추정)` : ''}
+              </Text>
               <Text style={styles.note}>매너 온도는 36.5°에서 시작해 후기로 오르내려요 (최고예요 +0.2, 좋아요 +0.1, 별로예요 −0.3).</Text>
             </View>
             {profile.praises.length > 0 && (
@@ -1424,6 +1603,10 @@ const styles = StyleSheet.create({
   secondaryText: { color: colors.primary, fontSize: font.base, fontWeight: '700' },
   ghost: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
   ghostText: { fontSize: font.sm, fontWeight: '600', color: colors.sub },
+  dangerZone: { gap: space.xs, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
+  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md },
+  warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
+  warnLine: { fontSize: font.xs, fontWeight: '600', color: colors.warn },
   dangerText: { fontSize: font.sm, fontWeight: '600', color: colors.danger },
   field: { gap: space.xs },
   label: { fontSize: font.sm, fontWeight: '600', color: colors.text },

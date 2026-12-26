@@ -10,7 +10,7 @@ v0.1 이후 추가(2026-09-30): 사진 → 소비기한 OCR(아래 6-1), 임박 
 '이 요리 했어요' 원탭, 음식 이름 자동완성, 냉장고 성적표, 매일 아침 알림(폰 로컬 알림, 기본 꺼짐), 출처 정보 화면,
 요리 추천 노출·펼침·유튜브·요리했어요 기록(Eat-First 와 같은 로깅 계약), 복구 코드로 기기 옮기기.
 2026-10-02: 식후 불편감 기록(별도 동의) → 그 전 3일 안에 먹은 음식 중 확인해 볼 만한 음식(기한·종류·내 기록 반복, 진단 아님).
-2026-11-24: **이웃 나눔** — 팀원 프로젝트 [이웃냉장고(NeighborFridge)](https://github.com/minu2246/NeighborFridge, 만든 사람: minu2246)의 핵심 기능(나눔 게시물·동네 거리 조회·1:1 채팅·거래 약속)을 밥경찰 서버·앱으로 옮겨 합쳤습니다. 냉장고 음식에서 바로 이웃에게 나눔을 올릴 수 있습니다. 2단계(같은 날): 거래 후기·매너 온도·받은 칭찬, 찜, 사진(위치 등 메타데이터는 지우고 저장), 앱 안 알림 배지. 탄소 절감·푸시 알림·포장지 사진 자동 입력은 옮기지 않았습니다.
+2026-11-24: **이웃 나눔** — 팀원 프로젝트 [이웃냉장고(NeighborFridge)](https://github.com/minu2246/NeighborFridge, 만든 사람: minu2246)의 핵심 기능(나눔 게시물·동네 거리 조회·1:1 채팅·거래 약속)을 밥경찰 서버·앱으로 옮겨 합쳤습니다. 냉장고 음식에서 바로 이웃에게 나눔을 올릴 수 있습니다. 2단계(같은 날): 거래 후기·매너 온도·받은 칭찬, 찜, 사진(위치 등 메타데이터는 지우고 저장), 앱 안 알림 배지. 3단계(같은 날): 포장지 사진으로 이름·소비기한·내용량·알레르기 표시 채우기(원작 규칙·시험 사례 그대로 이식), 무게와 탄소 절감 추정, 내 알레르기와 겹치면 경고, 이번 나눔만 지금 위치 기준, 새 후기 배지 끄기, 나눔 기록 모두 지우기. 원작의 이메일·소셜 로그인은 기기 자동 계정 방식과 맞지 않아 옮기지 않았고, 푸시 알림은 원작에도 구현돼 있지 않습니다.
 바코드 / 회수제품은 **구현되어 있지 않습니다.**
 
 | 기능 | API |
@@ -33,6 +33,8 @@ v0.1 이후 추가(2026-09-30): 사진 → 소비기한 OCR(아래 6-1), 임박 
 | 1:1 채팅 (새 메시지 폴링·읽음) · 거래 약속 제안/수락 | `POST /share/posts/{id}/chat`, `GET /share/chats`, `GET/POST /share/chats/{id}/messages`, `POST /share/chats/{id}/read`, `PUT /share/chats/{id}/appointment`, `POST /share/chats/{id}/appointment/accept` |
 | 찜 · 찜한 나눔 목록 / 사진 1장(JPG·PNG 5MB, 메타데이터 제거) | `PUT/DELETE /share/posts/{id}/like`, `GET /share/posts/liked`, `POST /share/posts/{id}/photo`, `GET /share/photos/{name}` |
 | 거래 후기(나눔 완료 때 받은 사람 지정) · 매너 온도 · 이웃 프로필 · 알림 배지 | `PATCH /share/posts/{id}`(`completed_room_id`), `GET /share/reviews/{options,pending,received}`, `POST /share/reviews`, `POST /share/reviews/seen`, `GET /share/users/{id}/profile`, `GET /share/badges` |
+| 포장지 사진 → 나눔 칸 채우기 (OCR 서버 /name 글자 + 규칙 해석, 사진 저장 안 함) | `POST /share/label` |
+| 나눔 기록 모두 지우기 (냉장고·식사 기록은 유지) | `DELETE /share/me` |
 | 식후 불편감 기록 + 3일 내 확인해 볼 음식 (별도 동의, 끄면 전부 삭제, 진단 아님) | `GET/POST/DELETE /symptoms/consent`, `POST/GET /symptoms`, `GET /symptoms/{id}/check`, `DELETE /symptoms/{id}` |
 
 데이터 적재 (한 번, 무료 공공데이터):

@@ -58,7 +58,7 @@ def test_profile_required_and_rounded(api: TestClient) -> None:
     me = api.get("/share/me", headers=headers).json()
     assert me.pop("user_id")
     assert me == {"nickname": None, "neighborhood_name": None, "has_location": False, "search_radius_km": 3,
-                  "ready": False}
+                  "ready": False, "notify_reviews": True}
     assert api.post("/share/posts", json={"item_name": "두부", "expiry_date": local_today().isoformat()},
                     headers=headers).status_code == 409
     assert api.get("/share/posts", headers=headers).status_code == 409

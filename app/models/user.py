@@ -51,6 +51,8 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     search_radius_km: Mapped[int] = mapped_column(sa.SmallInteger, nullable=False, server_default="3")
     # 받은 후기를 마지막으로 본 시각 (새 후기 배지용, migration 0020)
     share_reviews_seen_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # 새 후기 배지 받기 (끄면 배지에서 뺀다, migration 0021)
+    share_notify_reviews: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.true())
     # 사용자 로컬 날짜 기준 집계용 (docs/mvp-v0_1-freeze.md 7-1 #5)
     timezone: Mapped[str] = mapped_column(
         sa.Text, nullable=False, server_default="Asia/Seoul"

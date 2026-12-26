@@ -28,6 +28,7 @@ from app.schemas.share import (
     PraiseCount,
     ReceivedReviewOut,
     ReviewCreate,
+    LabelReadOut,
     ReviewOptions,
     ShareBadges,
     SharePostCreate,
@@ -52,6 +53,10 @@ from app.services.share import (
     visible_to,
 )
 from app.services.share_photos import NAME_PATTERN, PhotoError, delete_photo, photo_dir, save_photo
+from app.services.food_knowledge import ALLERGENS as ALLERGEN_INFO
+from app.services.food_knowledge import allergens_in
+from app.services.label_parser import parse_label
+from app.services.share import CARBON_KG_PER_KG
 
 router = APIRouter(prefix="/share", tags=["share"])
 
@@ -76,6 +81,7 @@ def _profile(user: User) -> ShareProfile:
         has_location=user.home_latitude is not None and user.home_longitude is not None,
         search_radius_km=user.search_radius_km,
         ready=profile_ready(user),
+        notify_reviews=user.share_notify_reviews,
     )
 
 
@@ -103,7 +109,18 @@ def _post_out(db: Session, viewer: User, post: SharePost, owner: User | None = N
         like_count=db.scalar(sa.select(sa.func.count()).select_from(SharePostLike)
                              .where(SharePostLike.post_id == post.id)) or 0,
         photo_url=f"/share/photos/{post.photo_name}" if post.photo_name else None,
+        weight_grams=post.weight_grams,
+        allergens=[ALLERGEN_INFO[code][0] for code in post.allergens if code in ALLERGEN_INFO],
+        allergen_warning=_allergen_warning(viewer, post),
     )
+
+
+def _allergen_warning(viewer: User, post: SharePost) -> list[str]:
+    """보는 사람이 고른 알레르기 중 이 나눔에 들어 있을 수 있는 것 (표시 + 이름 단어). 판정이 아니라 확인 안내."""
+    if post.user_id == viewer.id or not viewer.allergens:
+        return []
+    codes = set(post.allergens) | set(allergens_in(f"{post.item_name} {post.description or ''}"))
+    return [ALLERGEN_INFO[c][0] for c in ALLERGEN_INFO if c in codes and c in viewer.allergens]
 
 
 def _get_post(db: Session, viewer: User, post_id: uuid.UUID) -> SharePost:
@@ -127,6 +144,7 @@ def update_profile(
     user.nickname = body.nickname
     user.neighborhood_name = body.neighborhood_name
     user.search_radius_km = body.search_radius_km
+    user.share_notify_reviews = body.notify_reviews
     if body.clear_location:
         user.home_latitude = user.home_longitude = None
     elif body.latitude is not None and body.longitude is not None:
@@ -156,10 +174,17 @@ def create_post(
     if expiry < local_today(user):
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                             detail="소비기한이 지난 음식은 나눌 수 없어요.")
+    unknown = [code for code in body.allergens if code not in ALLERGEN_INFO]
+    if unknown:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="알 수 없는 알레르기 항목이 있어요.")
+    here = body.latitude is not None and body.longitude is not None
     post = SharePost(
         user_id=user.id, inventory_item_id=body.inventory_item_id, item_name=item_name, description=body.description,
         expiry_date=expiry, trade_type=body.trade_type, neighborhood_name=user.neighborhood_name,  # type: ignore[arg-type]
-        latitude=user.home_latitude, longitude=user.home_longitude, place_name=body.place_name,
+        latitude=round_coord(body.latitude) if here else user.home_latitude,
+        longitude=round_coord(body.longitude) if here else user.home_longitude,
+        place_name=body.place_name, weight_grams=body.weight_grams,
+        allergens=[code for code in ALLERGEN_INFO if code in set(body.allergens)],
     )
     db.add(post)
     db.flush()
@@ -559,6 +584,11 @@ def neighbor_profile(
                 counts[p] = counts.get(p, 0) + 1
     today = local_today(user)
     posts = list(db.scalars(sa.select(SharePost).where(SharePost.user_id == target.id)))
+    shared_g = sum(p.weight_grams or 0 for p in posts if p.status == SharePostStatus.COMPLETED)
+    talked = sa.exists().where(ChatMessage.room_id == ChatRoom.id)
+    rooms = db.execute(sa.select(ChatRoom.owner_id, ChatRoom.requester_id).where(
+        sa.or_(ChatRoom.owner_id == target.id, ChatRoom.requester_id == target.id), talked)).all()
+    partners = len({r if o == target.id else o for o, r in rooms})
     return NeighborProfileOut(
         user_id=target.id,
         nickname=target.nickname or "이웃",
@@ -569,6 +599,9 @@ def neighbor_profile(
         active_count=sum(1 for p in posts if effective_status(p, today) in OPEN_STATUSES),
         praises=[PraiseCount(praise=k, count=v) for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))],
         is_me=target.id == user.id,
+        chat_partner_count=partners,
+        shared_kg=round(shared_g / 1000, 2),
+        carbon_saved_kg=round(shared_g / 1000 * CARBON_KG_PER_KG, 2),
     )
 
 
@@ -586,5 +619,50 @@ def badges(user: User = Depends(get_current_user), db: Session = Depends(get_db)
     new_query = sa.select(sa.func.count()).select_from(ShareReview).where(ShareReview.reviewee_id == user.id)
     if user.share_reviews_seen_at is not None:
         new_query = new_query.where(ShareReview.created_at > user.share_reviews_seen_at)
-    new = db.scalar(new_query) or 0
+    new = (db.scalar(new_query) or 0) if user.share_notify_reviews else 0
     return ShareBadges(unread_chats=unread, pending_reviews=pending, new_reviews=new, total=unread + pending + new)
+
+
+# --- 포장지 사진 → 자동 입력 ---
+
+@router.post("/label", response_model=LabelReadOut)
+async def read_label(image: UploadFile = File(...), user: User = Depends(get_current_user)) -> LabelReadOut:
+    """포장지 사진의 글자(OCR 서버 /name)를 규칙으로 해석해 이름·소비기한·내용량·알레르기 표시를 돌려준다.
+
+    자동으로 올리지 않는다 — 앱이 칸만 채우고 사용자가 확인한 뒤 올린다. 사진은 저장하지 않는다.
+    """
+    from app.api.routes.ocr import _forward
+
+    result = await _forward(image, "/name", "사진 읽기 서버에 연결할 수 없어요. 직접 입력해 주세요.")
+    info = parse_label("\n".join(result.get("lines", [])))
+    expiry = None
+    if info.expiry_date and info.expiry_date >= local_today(user).isoformat():
+        expiry = info.expiry_date  # 이미 지난 날짜는 채우지 않는다 (지난 음식은 올릴 수 없음)
+    return LabelReadOut(
+        item_name=info.item_name, expiry_date=expiry, weight_text=info.weight_text,
+        weight_grams=int(info.weight_grams) if info.weight_grams else None,
+        allergens=info.allergen_codes, allergen_labels=info.allergens, allergen_label_found=info.allergen_label_found,
+    )
+
+
+# --- 나눔 기록 지우기 (원작의 회원 탈퇴: 이웃 나눔 데이터 완전 삭제) ---
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_share_data(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+    """내 나눔 게시물(사진·채팅·찜·후기 포함), 내가 연 채팅, 내가 쓰거나 받은 후기, 찜, 나눔 프로필을 지운다.
+    냉장고·식사 기록은 그대로 둔다. 되돌릴 수 없다."""
+    mine = list(db.scalars(sa.select(SharePost).where(SharePost.user_id == user.id)))
+    for post in mine:
+        delete_photo(post.photo_name)
+    db.execute(sa.delete(ShareReview).where(sa.or_(ShareReview.reviewer_id == user.id, ShareReview.reviewee_id == user.id)))
+    db.execute(sa.delete(SharePostLike).where(SharePostLike.user_id == user.id))
+    db.execute(sa.delete(ChatRoom).where(ChatRoom.requester_id == user.id))  # 메시지는 함께 지워진다
+    db.execute(sa.delete(SharePost).where(SharePost.user_id == user.id))  # 방·메시지·찜·후기도 함께
+    db.execute(sa.update(SharePost).where(SharePost.completed_with == user.id).values(completed_with=None))
+    user.nickname = user.neighborhood_name = None
+    user.home_latitude = user.home_longitude = None
+    user.search_radius_km = 3
+    user.share_reviews_seen_at = None
+    user.share_notify_reviews = True
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
