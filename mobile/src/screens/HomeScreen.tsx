@@ -18,7 +18,8 @@ import { ItemSheet } from '../components/ItemSheet';
 import { ActionType, ApiError, EatFirstBatch, FoodWarning, InventoryItem, api } from '../api';
 import { IS_DEMO } from '../demo/server';
 import { rescheduleReminders } from '../reminders';
-import { colors, font, radius, shadow, space } from '../theme';
+import { daysLeft } from '../dates';
+import { colors, font, pop, radius, space, stroke } from '../theme';
 
 const REMAINING_LABEL: Record<string, string> = { '0.75': '3/4 남음', '0.50': '절반 남음', '0.25': '1/4 남음' };
 
@@ -186,6 +187,32 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
     };
   }
   const searching = query.trim().length > 0;
+  // 냉장고 문 메모지: 이틀 안에 끝나는 것 / 이미 지난 것
+  const soonCount = items.filter((i) => {
+    const d = daysLeft(i.expiry_date);
+    return d !== null && d >= 0 && d <= 2;
+  }).length;
+  const overCount = items.filter((i) => {
+    const d = daysLeft(i.expiry_date);
+    return d !== null && d < 0;
+  }).length;
+  const memo =
+    items.length > 0 && !searching ? (
+      <View style={styles.memo} accessibilityRole="text">
+        <View style={styles.pin} accessible={false} />
+        {soonCount > 0 ? (
+          <>
+            <Text style={styles.memoBig}>{soonCount}개</Text>
+            <Text style={styles.memoMain}>이틀 안에 끝나요</Text>
+          </>
+        ) : (
+          <Text style={styles.memoMain}>이틀 안에 끝나는 건 없어요</Text>
+        )}
+        <Text style={styles.memoSub}>
+          지난 것 <Text style={overCount > 0 ? styles.memoOver : undefined}>{overCount}개</Text> · 전체 {items.length}개
+        </Text>
+      </View>
+    ) : undefined;
   const shown = searching ? items.filter((i) => matchesQuery(i, query)) : items;
   // 화면을 채우는 냉장고 높이 (위 막대·아래 버튼 바를 뺀 나머지)
   const fridgeMinHeight = Math.max(420, windowHeight - 96 - 92 - space.md);
@@ -245,6 +272,7 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
             ranks={ranks}
             onPick={openItem}
             minHeight={fridgeMinHeight}
+            memo={memo}
             emptyNote={
               searching
                 ? `“${query.trim()}” 이름의 음식이 냉장고에 없어요.`
@@ -293,9 +321,6 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
                     autoFocus
                     maxLength={40}
                   />
-                )}
-                {!searching && batch && batch.entries.length > 0 && (
-                  <Text style={styles.firstHint}>“먼저” 딱지부터 드세요. 누르면 이유가 보여요.</Text>
                 )}
               </View>
             }
@@ -380,9 +405,36 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  brand: { fontSize: font.lg, fontWeight: '700', color: colors.primary },
+  brand: { fontSize: font.lg + 2, fontWeight: '800', color: colors.primary, letterSpacing: -0.4 },
   topLinks: { flexDirection: 'row', gap: space.md },
-  topLink: { fontSize: font.sm, fontWeight: '600', color: colors.text, minHeight: 44, lineHeight: 44 },
+  topLink: { fontSize: font.sm, fontWeight: '600', color: colors.sub, minHeight: 44, lineHeight: 44 },
+  memo: {
+    backgroundColor: colors.memo,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.md + 2,
+    paddingTop: space.md,
+    paddingBottom: space.sm + 2,
+    transform: [{ rotate: '-2deg' }],
+    marginTop: space.sm,
+    ...pop,
+  },
+  pin: {
+    position: 'absolute',
+    top: -10,
+    alignSelf: 'center',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.pin,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+  },
+  memoMain: { fontSize: font.sm + 1, fontWeight: '700', color: colors.text, lineHeight: 22 },
+  memoBig: { fontSize: font.xxl, lineHeight: 32, color: colors.text, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  memoSub: { marginTop: 2, fontSize: font.xs + 1, color: colors.memoInk, fontVariant: ['tabular-nums'] },
+  memoOver: { color: colors.danger, fontWeight: '800' },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   sectionTitle: { fontSize: font.base, fontWeight: '700', color: colors.text },
   count: { fontSize: font.sm, fontWeight: '400', color: colors.sub, fontVariant: ['tabular-nums'] },
@@ -392,9 +444,9 @@ const styles = StyleSheet.create({
     minHeight: 36,
     justifyContent: 'center',
     paddingHorizontal: space.md,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: radius.pill,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     backgroundColor: colors.surface,
   },
   findText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
@@ -484,21 +536,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.xl,
-    backgroundColor: colors.bg,
-    borderTopWidth: 1,
+    backgroundColor: 'rgba(244,241,234,0.96)',
+    borderTopWidth: stroke.thin,
     borderTopColor: colors.line,
   },
   barToast: { width: '100%', maxWidth: 560 - space.lg * 2, alignSelf: 'center', marginBottom: space.sm },
   barInner: { flexDirection: 'row', gap: space.sm, width: '100%', maxWidth: 560 - space.lg * 2, alignSelf: 'center' },
   barButton: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: radius.md,
+    minHeight: 50,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
   },
-  primary: { backgroundColor: colors.primary, ...shadow },
-  primaryText: { color: colors.primaryText, fontSize: font.base, fontWeight: '700' },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  secondaryText: { color: colors.primary, fontSize: font.base, fontWeight: '700' },
+  primary: { backgroundColor: colors.primary, flex: 1.25, ...pop },
+  primaryText: { color: colors.primaryText, fontSize: font.base, fontWeight: '800' },
+  secondary: { backgroundColor: colors.surface },
+  secondaryText: { color: colors.text, fontSize: font.base, fontWeight: '700' },
 });

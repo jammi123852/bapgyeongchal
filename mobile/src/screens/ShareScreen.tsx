@@ -36,7 +36,7 @@ import {
 } from '../api';
 import { DayTag } from '../components/ItemSheet';
 import { daysFromToday, formatMonthDayTime, isValidIsoDate } from '../dates';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, pillBase, pop, radius, space, stroke } from '../theme';
 
 interface Props {
   token: string;
@@ -301,7 +301,6 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
       <View style={styles.screen}>
         <TopBar title="누구에게 나눴나요?" left="취소" onLeft={() => setOverlay({ kind: 'detail', post })} />
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.help}>고른 이웃과 서로 후기를 남길 수 있어요. 후기는 매너 온도에 반영돼요.</Text>
           {partners.map((r) => (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => setStatus(post, 'COMPLETED', r.id)} style={styles.card}>
               <Text style={styles.rowName}>{r.other_nickname}</Text>
@@ -430,10 +429,11 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
           ) : (
             <Text style={styles.empty}>이미 끝났거나 기한이 지난 나눔이에요.</Text>
           )}
-          <Text style={styles.note}>
-            처음 만날 때는 집 대신 역·편의점 앞처럼 사람이 많은 곳에서 만나요. 받은 음식은 상태와 기한을 직접 확인해
-            주세요.
-          </Text>
+          <View style={styles.safety}>
+            <Text style={styles.safetyText}>
+              처음 만날 때는 역·편의점 앞처럼 사람이 많은 곳에서 만나요. 받은 음식은 상태와 기한을 직접 확인해 주세요.
+            </Text>
+          </View>
         </ScrollView>
       </View>
     );
@@ -449,7 +449,7 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
         {profile?.ready && (
           <Text style={styles.help}>
             {profile.nickname} · {profile.neighborhood_name}
-            {profile.has_location ? ` · 반경 ${profile.search_radius_km}km` : ' · 같은 동네 이름으로 찾아요'}
+            {profile.has_location ? ` · 반경 ${profile.search_radius_km}km` : ''}
           </Text>
         )}
         <View style={styles.tabs} accessibilityRole="tablist">
@@ -622,7 +622,6 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
             </Pressable>
           ))
         )}
-        <Text style={styles.source}>이웃 나눔 기능은 팀원 프로젝트 “이웃냉장고”(minu2246)를 합친 것이에요.</Text>
       </ScrollView>
     </View>
   );
@@ -652,11 +651,11 @@ function TopBar({
         {title}
       </Text>
       {right && onRight ? (
-        <Pressable accessibilityRole="button" onPress={onRight} style={[styles.barButton, { alignItems: 'flex-end' }]}>
+        <Pressable accessibilityRole="button" onPress={onRight} style={styles.barButton}>
           <Text style={styles.barText}>{right}</Text>
         </Pressable>
       ) : (
-        <View style={styles.barButton} />
+        <View style={styles.barSpacer} />
       )}
     </View>
   );
@@ -797,17 +796,15 @@ function ProfileForm({
     <View style={styles.screen}>
       <TopBar title="나눔 설정" left="취소" onLeft={onCancel} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.help}>이웃에게 보일 닉네임과 동네예요. 집 주소는 저장하지 않고, 이웃에게는 대략적인 거리만 보여요.</Text>
-        <Field label="닉네임" hint="2~20자">
+        <Text style={styles.body}>집 주소는 저장하지 않고, 이웃에게는 대략적인 거리만 보여요.</Text>
+        <Field label="닉네임">
           <TextInput value={nickname} onChangeText={setNickname} maxLength={20} style={styles.input} placeholder="예: 망원동두부" />
         </Field>
-        <Field label="동네 이름" hint="위치를 쓰지 않으면 이 이름이 같은 이웃끼리 보여요">
+        <Field label="동네 이름">
           <TextInput value={town} onChangeText={setTown} maxLength={40} style={styles.input} placeholder="예: 망원동" />
         </Field>
         <Field label="내 위치 (선택)">
-          <Text style={styles.meta}>
-            {hasLocation ? '위치를 쓰고 있어요 (약 100m 단위로만 저장)' : '위치 없이 같은 동네 이름으로 찾아요'}
-          </Text>
+          {hasLocation ? <Text style={styles.meta}>위치 사용 중 (약 100m 단위)</Text> : null}
           <View style={styles.buttonRow}>
             {canLocate ? (
               <Pressable accessibilityRole="button" onPress={locate} disabled={locating} style={[styles.secondary, styles.flex]}>
@@ -1017,7 +1014,7 @@ function ComposeForm({
     <View style={styles.screen}>
       <TopBar title="나눔 올리기" left="취소" onLeft={onCancel} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {item ? <Text style={styles.help}>냉장고의 “{item.custom_name}”{objectParticle(item.custom_name)} 이웃에게 올려요. 냉장고 기록은 그대로예요.</Text> : null}
+        {item ? <Text style={styles.help}>냉장고의 “{item.custom_name}”{objectParticle(item.custom_name)} 이웃에게 올려요.</Text> : null}
         <Pressable accessibilityRole="button" onPress={readLabel} disabled={reading} style={[styles.secondary, reading && { opacity: 0.85 }]}>
           <Text style={styles.secondaryText}>{reading ? '포장지 읽는 중…' : '포장지 사진으로 채우기'}</Text>
         </Pressable>
@@ -1029,7 +1026,7 @@ function ComposeForm({
         <Field label="음식 이름">
           <TextInput value={name} onChangeText={setName} maxLength={60} style={styles.input} placeholder="예: 두부 반 모" />
         </Field>
-        <Field label="소비기한" hint="지난 음식은 올릴 수 없어요">
+        <Field label="소비기한">
           <TextInput value={expiry} onChangeText={setExpiry} maxLength={10} style={styles.input} placeholder="2026-11-30" />
           <ChipRow
             label="소비기한 빠르게 고르기"
@@ -1039,7 +1036,7 @@ function ComposeForm({
             })}
           />
         </Field>
-        <Field label="종류" hint={TRADE_HELP[trade]}>
+        <Field label="종류">
           <ChipRow
             label="종류"
             options={(['SHARE', 'TRADE', 'FREE_MEAL'] as TradeType[]).map((t) => ({
@@ -1068,7 +1065,7 @@ function ComposeForm({
             </View>
           </Field>
         ) : null}
-        <Field label="무게 (선택, g)" hint="나눔 완료한 무게로 줄인 탄소를 어림해요">
+        <Field label="무게 (선택, g)">
           <TextInput value={weight} onChangeText={setWeight} maxLength={6} keyboardType="number-pad" style={styles.input} placeholder="예: 300" />
         </Field>
         {allergenOptions.length > 0 && (
@@ -1102,7 +1099,7 @@ function ComposeForm({
             placeholder="예: 반 모 남았어요. 오늘 저녁에 가능해요."
           />
         </Field>
-        <Field label="사진 (선택)" hint="JPG·PNG 한 장. 사진 속 위치 정보는 지우고 저장해요">
+        <Field label="사진 (선택)" hint="사진 속 위치 정보는 지우고 저장해요">
           <View style={styles.buttonRow}>
             {photo ? <Image source={{ uri: photo.uri }} style={styles.thumb} accessibilityLabel="고른 사진" /> : null}
             <Pressable accessibilityRole="button" onPress={choosePhoto} style={[styles.secondary, styles.flex]}>
@@ -1170,7 +1167,7 @@ function ReviewForm({
       <TopBar title="거래 후기" left="취소" onLeft={onCancel} />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.help}>
-          {pending.partner_nickname}님과의 “{pending.item_name}” 거래는 어땠나요? 상대의 매너 온도에 반영돼요.
+          {pending.partner_nickname}님과의 “{pending.item_name}” 거래는 어땠나요?
         </Text>
         {options ? (
           <ChipRow
@@ -1270,7 +1267,6 @@ function NeighborView({
                 대화한 이웃 {profile.chat_partner_count}명
                 {profile.shared_kg > 0 ? ` · 나눈 음식 약 ${profile.shared_kg}kg · 줄인 탄소 약 ${profile.carbon_saved_kg}kg(추정)` : ''}
               </Text>
-              <Text style={styles.note}>매너 온도는 36.5°에서 시작해 후기로 오르내려요 (최고예요 +0.2, 좋아요 +0.1, 별로예요 −0.3).</Text>
             </View>
             {profile.praises.length > 0 && (
               <View style={styles.card}>
@@ -1499,7 +1495,7 @@ function ChatRoomView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 }, // 웹 입력칸의 기본 최소 폭 때문에 옆 버튼이 밀리지 않게
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1511,17 +1507,20 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  barButton: { minHeight: 44, minWidth: 56, justifyContent: 'center' },
-  barText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  title: { fontSize: font.lg, fontWeight: '700', color: colors.text },
+  barButton: { ...pillBase, minHeight: 38, minWidth: 56, paddingHorizontal: space.md },
+  barText: { fontSize: font.sm, fontWeight: '700', color: colors.text },
+  barSpacer: { minWidth: 56 },
+  safety: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, borderWidth: stroke.thin, borderColor: colors.warn },
+  safetyText: { fontSize: font.sm, color: colors.warn, lineHeight: 21, fontWeight: '600' },
+  title: { fontSize: font.lg + 1, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: space.lg },
   help: { fontSize: font.sm, color: colors.sub, lineHeight: 20 },
   tabs: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     padding: space.xs,
     gap: space.xs,
   },
@@ -1534,24 +1533,26 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.md,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     backgroundColor: colors.surface,
     justifyContent: 'center',
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  chipOn: { borderColor: colors.outline, backgroundColor: colors.primary },
   chipText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
   chipTextOn: { color: colors.primaryText },
+  // 동네 게시판에 붙인 쪽지
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     padding: space.md,
     gap: space.xs,
+    ...pop,
   },
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
-  rowName: { fontSize: font.base, fontWeight: '700', color: colors.text, flex: 1 },
+  rowName: { fontSize: font.base, fontWeight: '800', color: colors.text, flex: 1 },
   detailName: { fontSize: font.xl, fontWeight: '700', color: colors.text, flex: 1 },
   meta: { fontSize: font.sm, color: colors.sub, lineHeight: 20 },
   body: { fontSize: font.base, color: colors.text, lineHeight: 23 },
@@ -1561,12 +1562,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primaryText,
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     paddingHorizontal: space.sm,
     paddingVertical: 2,
     overflow: 'hidden',
   },
-  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md },
+  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md, borderWidth: stroke.thin, borderColor: colors.outline },
   toastText: { fontSize: font.sm, color: colors.primary },
   error: { fontSize: font.sm, color: colors.danger },
   empty: { fontSize: font.sm, color: colors.sub, lineHeight: 21, paddingVertical: space.lg },
@@ -1575,16 +1579,22 @@ const styles = StyleSheet.create({
   buttonRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   primary: {
     minHeight: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
   },
   smallPrimary: {
     minHeight: 44,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.lg,
@@ -1594,8 +1604,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.md,
@@ -1610,11 +1620,11 @@ const styles = StyleSheet.create({
   dangerText: { fontSize: font.sm, fontWeight: '600', color: colors.danger },
   field: { gap: space.xs },
   label: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  hint: { fontSize: font.xs, color: colors.sub },
+  hint: { fontSize: font.sm, color: colors.text, lineHeight: 20 },
   input: {
     minHeight: 44,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     paddingHorizontal: space.md,
@@ -1638,7 +1648,7 @@ const styles = StyleSheet.create({
   messages: { paddingTop: space.md },
   bubble: { maxWidth: '80%', borderRadius: radius.md, padding: space.md, gap: space.xs },
   bubbleMine: { alignSelf: 'flex-end', backgroundColor: colors.soft },
-  bubbleOther: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+  bubbleOther: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: stroke.thin, borderColor: colors.outline },
   bubbleText: { fontSize: font.base, color: colors.text, lineHeight: 22 },
   bubbleTime: { fontSize: font.xs, color: colors.sub },
   photo: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: colors.interior },

@@ -27,6 +27,14 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     '[role="tab"]:focus-visible,[role="link"]:focus-visible,input:focus-visible,textarea:focus-visible' +
     `{outline:2px solid ${colors.primary} !important;outline-offset:2px}`;
   document.head.appendChild(focusStyle);
+  // 글꼴: Wanted Sans 가변 글꼴(OFL-1.1, public/fonts). 상대 경로라 체험판(/bapgyeongchal/)에서도 같은 파일을 찾는다.
+  // :not(#_) 로 react-native-web 의 기본 글꼴 클래스보다 우선한다. 시트(Modal)는 #root 밖에 그려져 body 전체에 건다. 폰 앱(iOS·Android)은 시스템 글꼴 그대로.
+  const fontStyle = document.createElement('style');
+  fontStyle.textContent =
+    "@font-face{font-family:'Wanted Sans';src:url('fonts/WantedSansVariable.ttf') format('truetype');" +
+    'font-weight:100 1000;font-display:swap}' +
+    "html body *:not(#_){font-family:'Wanted Sans',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}";
+  document.head.appendChild(fontStyle);
 }
 
 export default function App() {

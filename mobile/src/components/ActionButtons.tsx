@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ActionType } from '../api';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, pillBase, pillOn, pop, space } from '../theme';
 
 const PARTIAL_PRESETS: { label: string; ratio: string }[] = [
   { label: '3/4 남음', ratio: '0.75' },
@@ -114,18 +114,13 @@ function Chip({ label, onPress, primary, subtle, disabled, accessibilityLabel }:
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.xs, marginTop: space.md },
   chip: {
+    ...pillBase,
     flex: 1,
-    minHeight: 44,
+    minHeight: 46,
     paddingHorizontal: space.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
   },
-  chipPrimary: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipPrimary: { ...pillOn, ...pop },
   chipSubtle: { borderColor: 'transparent', backgroundColor: 'transparent' },
-  chipText: { fontSize: font.sm, color: colors.text, fontWeight: '600' },
+  chipText: { fontSize: font.sm, color: colors.text, fontWeight: '700' },
   chipTextPrimary: { color: colors.primaryText },
 });

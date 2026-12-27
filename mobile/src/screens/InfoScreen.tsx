@@ -13,7 +13,7 @@ import {
   remindersSupported,
 } from '../reminders';
 import { formatFullDate } from '../dates';
-import { colors, radius, space } from '../theme';
+import { colors, pillBase, pop, radius, space, stroke } from '../theme';
 import { newDeviceKey, saveDeviceKey, saveToken } from '../tokenStore';
 
 interface Source {
@@ -52,6 +52,11 @@ const SOURCES: Source[] = [
     links: [{ label: '공공데이터포털', url: 'https://www.data.go.kr/data/15083256/fileData.do' }],
   },
   {
+    title: '이웃 나눔 — 팀원 프로젝트 “이웃냉장고”',
+    body: '이웃 나눔 기능은 팀원 minu2246 의 프로젝트 “이웃냉장고”를 밥경찰 서버와 앱으로 다시 만들어 합친 것이에요.',
+    links: [],
+  },
+  {
     title: '유튜브 영상 보기',
     body: '요리 카드의 영상 버튼은 유튜브 검색 결과(조회수 순)를 열어요. 유튜브 데이터를 앱에 저장하지 않아요.',
     links: [],
@@ -61,9 +66,11 @@ const SOURCES: Source[] = [
     body:
       '날짜 영역 찾기: YOLOX (Apache-2.0, Megvii)\n' +
       '글자 읽기: PaddleOCR (Apache-2.0, PaddlePaddle)\n' +
-      '앱: Expo · React Native (MIT)',
+      '앱: Expo · React Native (MIT)\n' +
+      '글꼴(웹): Wanted Sans (SIL Open Font License 1.1, Wanted Lab)',
     links: [
       { label: 'YOLOX', url: 'https://github.com/Megvii-BaseDetection/YOLOX' },
+      { label: 'Wanted Sans', url: 'https://github.com/wanteddev/wanted-sans' },
       { label: 'PaddleOCR', url: 'https://github.com/PaddlePaddle/PaddleOCR' },
     ],
   },
@@ -145,7 +152,7 @@ export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
         <Text style={styles.title}>정보</Text>
@@ -306,10 +313,11 @@ const styles = StyleSheet.create({
     paddingTop: space.xl + space.md,
     paddingBottom: space.md,
   },
-  close: { fontSize: 15, color: colors.sub },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  close: { fontSize: 14, fontWeight: '700', color: colors.text },
+  closeButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
+  heading: { fontSize: 17, fontWeight: '800', color: colors.text, alignSelf: 'flex-start', backgroundColor: colors.memo, paddingHorizontal: space.sm, borderRadius: radius.sm, overflow: 'hidden' },
   demoReset: {
     minHeight: 44,
     borderRadius: radius.md,
@@ -324,8 +332,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: space.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     gap: space.sm,
   },
   cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -333,14 +342,17 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   link: { fontSize: 14, color: colors.primary, fontWeight: '600', textDecorationLine: 'underline' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  note: { fontSize: 13, color: colors.sub },
+  note: { fontSize: 14, color: colors.text, lineHeight: 21 },
   version: { fontSize: 12, color: colors.sub, textAlign: 'center' },
   codeBox: { backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.md, gap: space.xs },
   code: { fontSize: 20, fontWeight: '700', letterSpacing: 1, color: colors.text, fontFamily: 'monospace' },
   primary: {
     alignSelf: 'flex-start',
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
@@ -348,8 +360,8 @@ const styles = StyleSheet.create({
   secondary: {
     alignSelf: 'flex-start',
     borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.sm,
+    borderColor: colors.outline,
+    borderRadius: radius.pill,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
@@ -359,8 +371,8 @@ const styles = StyleSheet.create({
   cancel: { fontSize: 14, color: colors.sub },
   error: { fontSize: 13, color: colors.danger },
   input: {
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,

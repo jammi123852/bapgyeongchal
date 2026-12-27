@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RecipeEventType, RecipeSuggestion } from '../api';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, ink, paper, pillBase, pillOn, radius, space, stroke } from '../theme';
 
 // 유튜브 검색 결과를 '조회수 순 + 동영상만'(sp=CAMSAhAB)으로 연다. API 를 쓰지 않고 아무것도 저장하지 않는다.
 // (2026-09-30 확인: 이 정렬로 '두부조림 레시피' 결과가 조회수 1621만 → 1279만 → 814만 … 내림차순)
@@ -66,6 +66,8 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
 
   return (
     <View style={styles.card}>
+      {/* 레시피 카드 윗단 색 띠 (장식) */}
+      <View style={styles.band} accessible={false} />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -218,7 +220,7 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
           </View>
         </View>
       )}
-      {recipe.source !== 'FOODSAFETY' && (
+      {recipe.source !== 'FOODSAFETY' && recipe.source !== 'OWN' && (
         <Text style={styles.source}>
           출처: {recipe.attribution}
           {recipe.channel_title ? `, ${recipe.channel_title}` : ''}
@@ -229,36 +231,29 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // 레시피 카드: 종이 카드 + 왼쪽 위 접힌 색 띠
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
+    ...paper,
     padding: space.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    paddingTop: space.md + 4,
     gap: space.sm,
+    overflow: 'hidden',
   },
+  band: { position: 'absolute', top: 0, left: 0, right: 0, height: 6, backgroundColor: colors.lidCalm, borderBottomWidth: stroke.thin, borderBottomColor: colors.outline },
   head: { flexDirection: 'row', gap: space.md },
-  thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: colors.soft },
+  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.soft, ...ink },
   body: { flex: 1, gap: space.xs },
-  name: { fontSize: font.base, fontWeight: '700', color: colors.text },
-  easy: { fontSize: font.xs, fontWeight: '700', color: colors.primary },
+  name: { fontSize: font.base + 1, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  easy: { fontSize: font.xs, fontWeight: '800', color: colors.primary },
   priceLine: { fontSize: font.sm, fontWeight: '600', color: colors.primary, fontVariant: ['tabular-nums'] },
   line: { fontSize: font.sm, color: colors.text },
   label: { color: colors.sub, fontWeight: '600' },
   steps: { gap: space.xs, paddingTop: space.xs },
   step: { fontSize: font.sm, color: colors.text, lineHeight: 20 },
-  video: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
+  video: { ...pillBase, ...pillOn, alignSelf: 'flex-start' },
   videoText: { color: colors.primaryText, fontSize: font.sm, fontWeight: '700' },
-  source: { fontSize: font.xs, color: colors.sub },
-  shop: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm },
+  source: { fontSize: font.sm, color: colors.text },
+  shop: { gap: space.xs, borderTopWidth: stroke.thin, borderTopColor: colors.line, borderStyle: 'dashed', paddingTop: space.sm },
   shopTitle: { fontSize: font.sm, fontWeight: '700', color: colors.text },
   shopRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
   shopName: { flex: 1, fontSize: font.sm, color: colors.text },
@@ -267,32 +262,15 @@ const styles = StyleSheet.create({
   shopPrice: { fontSize: font.sm, color: colors.text, fontVariant: ['tabular-nums'], textAlign: 'right' },
   shopTotal: { fontSize: font.sm, fontWeight: '700', color: colors.primary, textAlign: 'right' },
   shopNote: { fontSize: font.xs, color: colors.sub },
-  cooked: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
+  cooked: { ...pillBase, alignSelf: 'flex-start' },
   cookedText: { color: colors.primary, fontSize: font.sm, fontWeight: '700' },
-  confirm: { gap: space.sm, backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.md },
+  confirm: { gap: space.sm, backgroundColor: colors.memo, borderRadius: radius.md, padding: space.md, ...ink },
   confirmTitle: { fontSize: font.sm, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.md,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.soft },
-  chipText: { fontSize: font.sm, color: colors.sub },
-  chipTextOn: { color: colors.primary, fontWeight: '700' },
+  chip: { ...pillBase },
+  chipOn: { ...pillOn },
+  chipText: { fontSize: font.sm, color: colors.text, fontWeight: '600' },
+  chipTextOn: { color: colors.primaryText, fontWeight: '700' },
   cancel: { paddingHorizontal: space.md, minHeight: 44, justifyContent: 'center' },
   cancelText: { fontSize: font.sm, color: colors.sub },
 });

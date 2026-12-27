@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import licenses from '../licenses.json';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, pillBase, radius, space, stroke } from '../theme';
 
 interface AppRow {
   name: string;
@@ -57,7 +57,7 @@ export function LicensesScreen({ onClose }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
         <Text style={styles.title}>오픈소스 고지</Text>
@@ -147,17 +147,18 @@ const styles = StyleSheet.create({
     paddingTop: space.xl + space.md,
     paddingBottom: space.md,
   },
-  close: { fontSize: 15, color: colors.sub },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  close: { fontSize: 14, fontWeight: '700', color: colors.text },
+  closeButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   heading: { fontSize: 17, fontWeight: '700', color: colors.text },
-  note: { fontSize: 13, color: colors.sub, lineHeight: 19 },
+  note: { fontSize: 14, color: colors.text, lineHeight: 21 },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
   },
   row: { paddingVertical: space.sm, gap: space.xs },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.line },

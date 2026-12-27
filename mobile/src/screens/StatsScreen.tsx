@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApiError, MonthSummary, api } from '../api';
-import { colors, radius, space } from '../theme';
+import { colors, ink, paper, pillBase, radius, space, stroke } from '../theme';
 
 interface Props {
   token: string;
@@ -61,11 +61,11 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
   return (
     <View style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
         <Text style={styles.title}>냉장고 성적표</Text>
-        <View style={{ width: 32 }} />
+        <View style={{ width: 56 }} />
       </View>
       {!current ? (
         error ? <Text style={styles.error}>{error}</Text> : <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />
@@ -87,13 +87,19 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
             </Pressable>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>다 먹은 비율</Text>
+          <View style={[styles.card, styles.report]}>
+            {/* 성적표 종이: 윗단 제목 줄 + 도장 */}
+            <View style={styles.reportHead}>
+              <Text style={styles.reportTitle}>{monthLabel(current.month)} 냉장고 성적</Text>
+              <Text style={styles.cardLabel}>다 먹은 비율</Text>
+            </View>
             {rate == null ? (
               <Text style={styles.empty}>아직 기록이 없어요. 다 먹음·버림을 누르면 여기에 쌓여요.</Text>
             ) : (
               <>
-                <Text style={styles.big}>{Math.round(rate * 100)}%</Text>
+                <View style={styles.stamp}>
+                  <Text style={styles.big}>{Math.round(rate * 100)}%</Text>
+                </View>
                 {diff !== null && (
                   <Text style={styles.sub}>
                     {monthLabel(previous!.month)}보다 {diff === 0 ? '그대로예요' : `${Math.abs(diff)}%p ${diff > 0 ? '올랐어요' : '내려갔어요'}`}
@@ -120,7 +126,7 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
               <Text style={styles.cardLabel}>버린 음식</Text>
               {current.waste_value_low !== null && current.waste_value_high !== null && (
                 <Text style={styles.line}>
-                  값으로 치면 약 {current.waste_value_low === current.waste_value_high
+                  참가격 기준 추정 약 {current.waste_value_low === current.waste_value_high
                     ? `${won(current.waste_value_low)}원`
                     : `${won(current.waste_value_low)}~${won(current.waste_value_high)}원`}
                   {current.waste_unpriced > 0 ? ` + 가격 모르는 음식 ${current.waste_unpriced}개` : ''}
@@ -128,9 +134,6 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
               )}
               <Text style={styles.line}>
                 자주 버린 음식: {current.wasted_top.map((w) => `${w.name} ${w.count}번`).join(', ')}
-              </Text>
-              <Text style={styles.note}>
-                값은 참가격(한국소비자원) 구매 단위 가격으로 추정했어요. 버린 양은 반영하지 않았어요.
               </Text>
             </View>
           )}
@@ -159,19 +162,47 @@ const styles = StyleSheet.create({
     paddingTop: space.xl + space.md,
     paddingBottom: space.md,
   },
-  close: { fontSize: 15, color: colors.sub },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  closeButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  close: { fontSize: 14, fontWeight: '700', color: colors.text },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg },
-  arrow: { fontSize: 28, color: colors.primary, paddingHorizontal: space.sm },
-  month: { fontSize: 17, fontWeight: '700', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.sm },
+  arrow: { fontSize: 24, lineHeight: 26, color: colors.text, width: 40, height: 40, textAlign: 'center', textAlignVertical: 'center', paddingTop: 5, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.surface, ...ink },
+  month: { fontSize: 19, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
+  card: { ...paper, padding: space.lg, gap: space.sm },
+  report: { paddingTop: 0, overflow: 'hidden', backgroundColor: '#FFFDF6' },
+  reportHead: {
+    marginHorizontal: -space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    marginBottom: space.sm,
+    backgroundColor: colors.soft,
+    borderBottomWidth: stroke.thin,
+    borderBottomColor: colors.outline,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reportTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  // 도장: 빨간 인주가 아니라 숲녹색 둥근 도장 (점수는 칭찬도 꾸중도 아닌 기록)
+  stamp: {
+    alignSelf: 'center',
+    width: 128,
+    height: 128,
+    borderRadius: 64,
+    borderWidth: 4,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-8deg' }],
+    marginVertical: space.sm,
+  },
   cardLabel: { fontSize: 14, fontWeight: '700', color: colors.sub },
-  big: { fontSize: 40, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] },
+  big: { fontSize: 34, fontWeight: '800', color: colors.primary, fontVariant: ['tabular-nums'] },
   sub: { fontSize: 14, color: colors.text },
   empty: { fontSize: 14, color: colors.sub, lineHeight: 20 },
-  counts: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
-  count: { alignItems: 'center', flex: 1 },
+  counts: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm, borderRadius: radius.md, overflow: 'hidden', ...ink },
+  count: { alignItems: 'center', flex: 1, paddingVertical: space.sm, borderRightWidth: 1, borderRightColor: colors.line, backgroundColor: colors.surface },
   countN: { fontSize: 20, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
   countLabel: { fontSize: 12, color: colors.sub },
   line: { fontSize: 14, color: colors.text, lineHeight: 20 },

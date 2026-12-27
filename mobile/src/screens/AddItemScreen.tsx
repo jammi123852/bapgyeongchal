@@ -18,7 +18,7 @@ import {
 import { ApiError, FoodKind, FoodNameSuggestion, OcrResult, PhotoInput, SpokenFood, StorageType, api } from '../api';
 import { daysFromToday, formatMonthDay, isValidIsoDate } from '../dates';
 import { listenOnce, speechSupported } from '../speech';
-import { colors, radius, space } from '../theme';
+import { colors, pillBase, pop, radius, space, stroke } from '../theme';
 
 interface Props {
   token: string;
@@ -309,6 +309,7 @@ export function AddItemScreen({ token, onDone, onCancel }: Props) {
             accessibilityRole="button"
             onPress={() => (name.trim() || expiryText.trim() || spoken.length > 0) && !confirmClose ? setConfirmClose(true) : onCancel()}
             hitSlop={12}
+            style={styles.cancelButton}
           >
             <Text style={styles.cancel}>닫기</Text>
           </Pressable>
@@ -588,14 +589,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: space.md,
   },
-  cancel: { color: colors.sub, fontSize: 16 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  cancel: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  cancelButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   label: { fontSize: 14, fontWeight: '600', color: colors.sub, marginTop: space.md },
   input: {
     minHeight: 48,
     borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     backgroundColor: colors.card,
     paddingHorizontal: space.md,
     fontSize: 16,
@@ -606,12 +608,12 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.md,
     justifyContent: 'center',
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: radius.pill,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     backgroundColor: colors.card,
   },
-  optionSelected: { backgroundColor: colors.soft, borderColor: colors.primary },
+  optionSelected: { backgroundColor: colors.soft, borderColor: colors.outline },
   suggest: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -619,8 +621,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.md,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     backgroundColor: colors.card,
   },
   suggestMine: { borderColor: colors.primary },
@@ -640,8 +642,11 @@ const styles = StyleSheet.create({
   },
   save: {
     minHeight: 52,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: space.lg,

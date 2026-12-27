@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ActionType, FoodWarning, InventoryItem } from '../api';
 import { daysLeft, formatMonthDay } from '../dates';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, ink, pillBase, radius, space, stroke } from '../theme';
 import { ActionButtons } from './ActionButtons';
 import { sticker } from './FridgeView';
 
@@ -45,6 +45,8 @@ export function ItemSheet({ item, busy, warnings = [], reasons, onClose, onActio
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="닫기" />
       {item && (
         <View style={styles.sheet} accessibilityViewIsModal>
+          {/* 용기 뚜껑 색 띠: 냉장고 칸의 뚜껑과 같은 기한 색 */}
+          <View style={[styles.lid, { backgroundColor: sticker(item.expiry_date)?.lid ?? colors.lidNone }]} accessible={false} />
           <View style={styles.grip} />
           <View style={styles.head}>
             <Text style={styles.name}>{item.custom_name}</Text>
@@ -102,8 +104,12 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(29,36,32,0.35)' },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: radius.lg + 4,
+    borderTopRightRadius: radius.lg + 4,
+    borderWidth: stroke.bold,
+    borderBottomWidth: 0,
+    borderColor: colors.outline,
+    overflow: 'hidden',
     paddingHorizontal: space.lg,
     paddingTop: space.sm,
     paddingBottom: space.xxl,
@@ -112,33 +118,26 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  grip: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line },
+  lid: { position: 'absolute', top: 0, left: 0, right: 0, height: 14, borderBottomWidth: stroke.thin, borderBottomColor: colors.outline },
+  grip: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.outline, opacity: 0.35, marginTop: space.md },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
-  name: { fontSize: font.xl, fontWeight: '700', color: colors.text, flex: 1 },
+  name: { fontSize: font.xl + 1, fontWeight: '800', color: colors.text, flex: 1, letterSpacing: -0.4 },
   tag: {
     fontSize: font.xs,
-    fontWeight: '600',
-    borderRadius: radius.sm,
-    paddingHorizontal: space.xs + 2,
+    fontWeight: '700',
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
     paddingVertical: 2,
     overflow: 'hidden',
     fontVariant: ['tabular-nums'],
   },
   tagPlain: { paddingHorizontal: 0, fontSize: font.sm },
   noDate: { fontSize: font.sm, color: colors.sub },
-  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs },
+  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs, borderWidth: stroke.thin, borderColor: colors.warn },
   warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
   meta: { fontSize: font.sm, color: colors.sub },
-  reasons: { fontSize: font.sm, color: colors.text, backgroundColor: colors.soon, borderRadius: radius.md, padding: space.md, lineHeight: 20 },
-  share: {
-    minHeight: 44,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.md,
-  },
+  reasons: { fontSize: font.sm, color: colors.text, backgroundColor: colors.memo, borderRadius: radius.md, padding: space.md, lineHeight: 20, overflow: 'hidden', ...ink },
+  share: { ...pillBase, minHeight: 46, backgroundColor: colors.soft },
   shareText: { fontSize: font.sm, fontWeight: '700', color: colors.primary },
   close: { alignSelf: 'center', paddingVertical: space.sm, paddingHorizontal: space.lg, minHeight: 44, justifyContent: 'center' },
   closeText: { fontSize: font.sm, color: colors.sub },

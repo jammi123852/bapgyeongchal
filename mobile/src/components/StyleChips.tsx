@@ -2,7 +2,7 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import type { StyleCount } from '../api';
-import { colors, radius, space } from '../theme';
+import { colors, pillBase, pillOn, space } from '../theme';
 
 interface Props {
   styles: StyleCount[];
@@ -43,17 +43,9 @@ export function StyleChips({ styles: items, selected, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   row: { gap: space.sm, paddingVertical: space.xs },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-    borderRadius: 999,
-    paddingHorizontal: space.md,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chip: { ...pillBase },
+  chipOn: { ...pillOn },
   chipEmpty: { opacity: 0.4 },
-  text: { fontSize: 14, color: colors.text, fontWeight: '600' },
+  text: { fontSize: 14, color: colors.text, fontWeight: '700' },
   textOn: { color: colors.primaryText },
 });

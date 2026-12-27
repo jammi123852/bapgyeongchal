@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 
 import { ApiError, DiningType, FoodWarning, Meal, MealFeature, api } from '../api';
 import { formatMonthDayTime } from '../dates';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, pillBase, pop, radius, space, stroke } from '../theme';
 
 interface Props {
   token: string;
@@ -157,7 +157,6 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
         <View style={{ width: 44 }} />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.help}>냉장고 밖에서 먹은 음식(외식·배달·직접 만든 음식)을 남기면 배 아플 때 함께 살펴봐요.</Text>
         {saved && (
           <View style={styles.toast} accessibilityLiveRegion="polite">
             <Text style={styles.toastText}>{saved}</Text>
@@ -280,16 +279,16 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  closeButton: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  close: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  title: { fontSize: font.lg, fontWeight: '700', color: colors.text },
+  closeButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  close: { fontSize: font.sm, fontWeight: '700', color: colors.text },
+  title: { fontSize: font.lg + 1, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.sm, maxWidth: 560, width: '100%', alignSelf: 'center' },
   help: { fontSize: font.sm, color: colors.sub, lineHeight: 20 },
   label: { fontSize: font.sm, fontWeight: '600', color: colors.sub, marginTop: space.sm },
   input: {
     minHeight: 48,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     fontSize: font.base,
@@ -300,42 +299,47 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 44,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     borderRadius: 999,
     paddingHorizontal: space.md,
     backgroundColor: colors.surface,
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  chipOn: { borderColor: colors.outline, backgroundColor: colors.primary },
   chipText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
   chipTextOn: { color: colors.primaryText },
-  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs },
+  warnBox: { backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.md, gap: space.xs, borderWidth: stroke.thin, borderColor: colors.warn },
   warnText: { fontSize: font.sm, color: colors.warn, lineHeight: 20 },
   error: { fontSize: font.sm, color: colors.danger },
   save: {
     marginTop: space.md,
     minHeight: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveText: { color: colors.primaryText, fontSize: font.base, fontWeight: '700' },
-  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md },
+  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md, borderWidth: stroke.thin, borderColor: colors.outline },
   toastText: { fontSize: font.sm, color: colors.primary },
   card: {
     marginTop: space.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFDF6', // 일기장 종이
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    borderLeftWidth: 10, // 일기장 제본 띠
+    ...pop,
     padding: space.lg,
     gap: space.md,
   },
-  cardTitle: { fontSize: font.base, fontWeight: '700', color: colors.text },
+  cardTitle: { fontSize: font.base + 1, fontWeight: '800', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   mealName: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  meta: { fontSize: font.xs, color: colors.sub, marginTop: 2 },
+  meta: { fontSize: font.sm, color: colors.sub, marginTop: 2 },
   del: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
   delText: { fontSize: font.sm, color: colors.sub },
 });

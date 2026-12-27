@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { RecipeCard } from '../components/RecipeCard';
 import { StyleChips } from '../components/StyleChips';
 import { ApiError, RecipeEventType, RecipeMode, RecipeSuggestion, ShopSort, StyleCount, api } from '../api';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, ink, pillBase, pillOn, radius, space, stroke } from '../theme';
 
 interface Props {
   token: string;
@@ -132,7 +132,6 @@ export function CookScreen({ token, onClose, onUnauthorized }: Props) {
             );
           })}
         </View>
-        <Text style={styles.help}>{current.help}</Text>
 
         {mode === 'shop' && (
           <View style={styles.sorts} accessibilityRole="radiogroup" accessibilityLabel="정렬">
@@ -189,10 +188,10 @@ export function CookScreen({ token, onClose, onUnauthorized }: Props) {
                 onEvent={recipeEvent}
               />
             ))}
-            {recipes.some((r) => r.source === 'FOODSAFETY') && (
-              <Text style={styles.source}>레시피 출처: 식품의약품안전처 식품안전나라 조리식품 레시피</Text>
-            )}
           </>
+        )}
+        {recipes.some((r) => r.source === 'FOODSAFETY') && (
+          <Text style={styles.source}>레시피 출처: 식품의약품안전처 식품안전나라 조리식품 레시피</Text>
         )}
         <View style={{ height: space.xxl }} />
       </ScrollView>
@@ -213,51 +212,35 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  closeButton: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  close: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  title: { fontSize: font.lg, fontWeight: '700', color: colors.text },
+  closeButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  close: { fontSize: font.sm, fontWeight: '700', color: colors.text },
+  title: { fontSize: font.lg + 1, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.md, maxWidth: 560, width: '100%', alignSelf: 'center' },
   modes: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderRadius: radius.pill,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     padding: space.xs,
     gap: space.xs,
   },
-  mode: { flex: 1, minHeight: 44, borderRadius: radius.md - space.xs, alignItems: 'center', justifyContent: 'center' },
+  mode: { flex: 1, minHeight: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   modeOn: { backgroundColor: colors.primary },
-  modeText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  modeText: { fontSize: font.sm, fontWeight: '700', color: colors.text },
   modeTextOn: { color: colors.primaryText },
   help: { fontSize: font.sm, color: colors.sub, lineHeight: 20 },
   sorts: { flexDirection: 'row', gap: space.sm },
-  sort: {
-    minHeight: 44,
-    paddingHorizontal: space.md,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-    justifyContent: 'center',
-  },
-  sortOn: { borderColor: colors.primary, backgroundColor: colors.primary },
-  sortText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
+  sort: { ...pillBase },
+  sortOn: { ...pillOn },
+  sortText: { fontSize: font.sm, fontWeight: '700', color: colors.text },
   sortTextOn: { color: colors.primaryText, fontWeight: '600' },
-  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md },
+  toast: { backgroundColor: colors.soft, borderRadius: radius.md, padding: space.md, ...ink },
   toastText: { fontSize: font.sm, color: colors.primary },
   error: { fontSize: font.sm, color: colors.danger, flex: 1 },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  retry: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: space.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
-  },
+  retry: { ...pillBase },
   retryText: { fontSize: font.sm, fontWeight: '600', color: colors.text },
-  source: { fontSize: font.xs, color: colors.sub, textAlign: 'center', paddingTop: space.sm },
+  source: { fontSize: font.sm, color: colors.text, textAlign: 'center', paddingTop: space.sm },
   empty: { fontSize: font.sm, color: colors.sub, lineHeight: 21, paddingVertical: space.lg },
 });

@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { ApiError, ProfileItem, SymptomCheck, SymptomLog, SymptomType, api } from '../api';
 import { formatMonthDayTime } from '../dates';
-import { colors, radius, space } from '../theme';
+import { colors, pillBase, pop, radius, space, stroke } from '../theme';
 
 interface Props {
   token: string;
@@ -312,7 +312,6 @@ export function SymptomScreen({ token, onClose, onUnauthorized, onMeal }: Props)
           </Pressable>
           {showAllergy && (
             <>
-              <Text style={styles.note}>고르면 먹은 것 기록과 냉장고 재료에서 해당 재료가 보일 때 알려드려요.</Text>
               <View style={styles.chips}>
                 {allergenOptions.map((o) => (
                   <Chip key={o.code} label={o.label} on={allergens.includes(o.code)} onPress={() => toggleAllergen(o.code)} multi />
@@ -365,7 +364,7 @@ export function SymptomScreen({ token, onClose, onUnauthorized, onMeal }: Props)
   return (
     <View style={styles.screen}>
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
         <Text style={styles.title}>배 아파요</Text>
@@ -389,43 +388,47 @@ const styles = StyleSheet.create({
     paddingTop: space.xl + space.md,
     paddingBottom: space.md,
   },
-  close: { fontSize: 15, color: colors.sub },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  close: { fontSize: 14, fontWeight: '700', color: colors.text },
+  closeButton: { ...pillBase, minHeight: 38, paddingHorizontal: space.md },
+  title: { fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   content: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   card: {
-    backgroundColor: colors.card,
+    backgroundColor: '#F7FBFD', // 보건실 기록지 (차분하게, 장식 없음)
     borderRadius: radius.md,
     padding: space.md,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     gap: space.sm,
   },
   cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   body: { fontSize: 14, color: colors.text, lineHeight: 21 },
-  note: { fontSize: 13, color: colors.sub, lineHeight: 19 },
+  note: { fontSize: 14, color: colors.text, lineHeight: 21 },
   label: { fontSize: 13, color: colors.sub, marginTop: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: {
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     borderRadius: radius.lg,
     paddingHorizontal: space.md,
     paddingVertical: space.xs + 2,
     backgroundColor: colors.card,
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.soft },
+  chipOn: { borderColor: colors.outline, backgroundColor: colors.soft },
   chipText: { fontSize: 14, color: colors.text },
   chipTextOn: { color: colors.primary, fontWeight: '600' },
   primary: {
     alignSelf: 'flex-start',
     backgroundColor: colors.primary,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
+    ...pop,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     marginTop: space.xs,
   },
   primaryText: { color: colors.primaryText, fontSize: 14, fontWeight: '600' },
-  danger: { backgroundColor: colors.danger, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
+  danger: { backgroundColor: colors.danger, borderRadius: radius.pill, borderWidth: stroke.thin, borderColor: colors.outline, paddingHorizontal: space.md, paddingVertical: space.sm },
   suspect: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.sm, gap: 2 },
   suspectHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   suspectName: { fontSize: 15, fontWeight: '700', color: colors.text, flex: 1 },
@@ -447,14 +450,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   advice: { fontSize: 14, color: colors.text, backgroundColor: colors.soft, borderRadius: radius.sm, padding: space.sm, marginTop: space.xs },
-  noteLine: { fontSize: 12, color: colors.sub, lineHeight: 18 },
+  noteLine: { fontSize: 14, color: colors.text, lineHeight: 21 },
   secondaryText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
   plan: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.md, gap: space.xs },
   mealLink: {
     minHeight: 48,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: stroke.thin,
+    borderColor: colors.outline,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
