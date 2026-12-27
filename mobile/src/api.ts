@@ -2,6 +2,8 @@
 // 실제 폰에서 테스트할 때는 EXPO_PUBLIC_API_URL 을 PC 의 LAN 주소로 지정한다.
 // 예: EXPO_PUBLIC_API_URL=http://<PC-IP>:8000 npx expo start
 
+import { IS_DEMO, demoRequest, isDemoError } from './demo/server';
+
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
 
 export type ActionType = 'CONSUMED' | 'PARTIALLY_CONSUMED' | 'DISCARDED' | 'MARKED_EXPIRED';
@@ -417,6 +419,15 @@ function errorMessage(body: unknown, status: number): string {
 
 async function request<T>(path: string, init: RequestInit & { token?: string | null } = {}): Promise<T> {
   const { token, headers, ...rest } = init;
+  // 공개 체험판(EXPO_PUBLIC_DEMO=1): 서버 대신 이 브라우저 안의 가짜 서버가 답한다 (src/demo/server.ts)
+  if (IS_DEMO) {
+    try {
+      return (await demoRequest(path, rest)) as T;
+    } catch (e) {
+      if (isDemoError(e)) throw new ApiError(e.status, e.message);
+      throw new ApiError(500, '체험판에서 오류가 났어요. 정보 화면에서 체험판을 처음으로 되돌려 보세요.');
+    }
+  }
   // FormData(사진 업로드)는 브라우저/RN 이 boundary 포함 Content-Type 을 직접 붙인다.
   const isForm = typeof FormData !== 'undefined' && rest.body instanceof FormData;
   let response: Response;

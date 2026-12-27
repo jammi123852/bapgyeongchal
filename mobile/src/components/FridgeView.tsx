@@ -148,7 +148,6 @@ export function FridgeView({ items, onPick, ranks = {}, header, minHeight, empty
             <Text style={styles.zoneTitle}>냉장실</Text>
             <Text style={styles.zoneCount}>{fridge.length}개</Text>
           </View>
-          <Shelves items={fridge} zoneTitle="냉장실" minShelves={MIN_FRIDGE_SHELVES} glass ranks={ranks} onPick={onPick} />
           {inside === 0 && emptyNote ? <Text style={styles.emptyNote}>{emptyNote}</Text> : null}
           {inside === 0 && emptyAction ? (
             <Pressable
@@ -161,6 +160,7 @@ export function FridgeView({ items, onPick, ranks = {}, header, minHeight, empty
               <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
             </Pressable>
           ) : null}
+          <Shelves items={fridge} zoneTitle="냉장실" minShelves={MIN_FRIDGE_SHELVES} glass ranks={ranks} onPick={onPick} />
         </View>
       </View>
       {/* 냉장고 다리 */}

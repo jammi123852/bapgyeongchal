@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { ApiError, api } from '../api';
+import { IS_DEMO, resetDemo } from '../demo/server';
 
 import {
   REMINDER_HOUR,
@@ -151,6 +152,27 @@ export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
         <View style={{ width: 32 }} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        {IS_DEMO && (
+          <>
+            <Text style={styles.heading}>공개 체험판</Text>
+            <View style={styles.card}>
+              <Text style={styles.body}>
+                서버 없이 이 브라우저 안에서만 돌아가는 체험판이에요. 넣은 내용은 이 브라우저에만 저장되고, 레시피는 밥경찰 자체
+                레시피 40개만 들어 있어요. 이웃 나눔의 이웃은 체험용 가상 인물이에요. 사진 읽기·알림·기기 옮기기는 실제 앱에서만 돼요.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  resetDemo();
+                  if (typeof window !== 'undefined') window.location.reload();
+                }}
+                style={styles.demoReset}
+              >
+                <Text style={styles.demoResetText}>체험판 처음으로 되돌리기</Text>
+              </Pressable>
+            </View>
+          </>
+        )}
         <Text style={styles.heading}>알림</Text>
         <View style={styles.card}>
           <View style={styles.switchRow}>
@@ -288,6 +310,16 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   content: { paddingHorizontal: space.lg, gap: space.md, paddingBottom: space.xl, maxWidth: 560, width: '100%', alignSelf: 'center' },
   heading: { fontSize: 17, fontWeight: '700', color: colors.text },
+  demoReset: {
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+  },
+  demoResetText: { fontSize: 14, fontWeight: '700', color: colors.danger },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.md,

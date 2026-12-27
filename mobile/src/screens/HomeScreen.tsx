@@ -16,6 +16,7 @@ import {
 import { FridgeView } from '../components/FridgeView';
 import { ItemSheet } from '../components/ItemSheet';
 import { ActionType, ApiError, EatFirstBatch, FoodWarning, InventoryItem, api } from '../api';
+import { IS_DEMO } from '../demo/server';
 import { rescheduleReminders } from '../reminders';
 import { colors, font, radius, shadow, space } from '../theme';
 
@@ -248,7 +249,9 @@ export function HomeScreen({ token, onAdd, onCook, onInfo, onStats, onSymptom, o
               searching
                 ? `“${query.trim()}” 이름의 음식이 냉장고에 없어요.`
                 : items.length === 0
-                  ? '냉장고가 비어 있어요. 아래 “+ 음식 추가”로 장 본 음식을 넣어 보세요.'
+                  ? IS_DEMO
+                    ? '공개 체험판이에요. 넣은 내용은 이 브라우저에만 저장돼요. 아래 버튼으로 예시 재료를 채워 보세요.'
+                    : '냉장고가 비어 있어요. 아래 “+ 음식 추가”로 장 본 음식을 넣어 보세요.'
                   : undefined
             }
             emptyAction={
