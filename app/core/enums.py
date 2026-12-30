@@ -124,6 +124,8 @@ class SymptomType(str, Enum):
     RASH = "RASH"  # 두드러기·가려움
     HEARTBURN = "HEARTBURN"  # 속쓰림 (2026-10-02 밥경찰 기능)
     FEVER = "FEVER"  # 발열
+    BLOODY_STOOL = "BLOODY_STOOL"  # 혈변 (2026-11-27 M1, 공식 자료 증상·위험 신호)
+    BLOATING = "BLOATING"  # 복부팽만 (2026-11-27 M1, 사용자 기록용 — 공식 원인 증상표에는 없음)
     OTHER = "OTHER"  # 기타
 
 

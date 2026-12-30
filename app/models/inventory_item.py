@@ -22,6 +22,7 @@ class InventoryItem(TimestampMixin, SoftDeleteMixin, Base):
             "remaining_ratio IS NULL OR (remaining_ratio >= 0 AND remaining_ratio <= 1)",
             name="remaining_ratio_range",
         ),
+        sa.CheckConstraint("quantity_remaining IS NULL OR quantity_remaining >= 0", name="quantity_remaining_nonneg"),
         sa.Index("ix_inventory_items_user_status_expiry", "user_id", "status", "expiry_date"),
     )
 
@@ -59,6 +60,12 @@ class InventoryItem(TimestampMixin, SoftDeleteMixin, Base):
     quantity: Mapped[Decimal | None] = mapped_column(sa.Numeric(10, 3), nullable=True)
     quantity_unit: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     remaining_ratio: Mapped[Decimal | None] = mapped_column(sa.Numeric(3, 2), nullable=True)
+    # M1.5 (0027): 남은 수량(quantity 와 같은 단위). NULL = 모름(과거 기록·사용량 모르는 요리 뒤). 0 이상.
+    quantity_remaining: Mapped[Decimal | None] = mapped_column(sa.Numeric(10, 3), nullable=True)
+    # M1.5/M4: 제품 식별 정보(사용자가 적거나 확인한 값만). 회수 정보 대조에 쓴다. 모르면 NULL
+    barcode: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    manufacturer: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    lot_no: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
 
     status: Mapped[InventoryStatus] = mapped_column(
         enum_column(InventoryStatus, "inventory_status"),

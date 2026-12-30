@@ -50,6 +50,7 @@ class InventoryItemEvent(Base):
     previous_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     new_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
+    seq: Mapped[int] = mapped_column(sa.BigInteger, nullable=False, server_default=sa.FetchedValue())  # QA-04: 시계와 무관한 기록 순서(0036, 시계 역행 대비)
     created_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.clock_timestamp()  # FINAL-3: 한 요청 안 여러 사건 순서 보존
     )

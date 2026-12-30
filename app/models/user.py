@@ -42,6 +42,10 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     allergens: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # 시연용 '예시 냉장고' 를 채운 시각 (migration 0018). NULL 이 아니면 실사용 집계(scripts/usage_summary.py)에서 뺀다
     demo_seeded_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # FINAL-1 데모 모드: 같은 데모 세션(체험자 + 가상 이웃)끼리만 서로 보인다. 일반 계정은 None.
+    demo_session_id: Mapped[uuid.UUID | None] = mapped_column(sa.Uuid(), nullable=True, index=True)
+    demo_scenario: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
+    demo_role: Mapped[str | None] = mapped_column(sa.String(10), nullable=True)  # OWNER / NEIGHBOR
     # 이웃 나눔 프로필 (migration 0019). 닉네임·동네가 있어야 나눔을 올리거나 채팅할 수 있다.
     # 좌표는 약 100m 단위(소수 셋째 자리)로 반올림해 저장하고, 다른 사람에게는 거리만 보여준다
     nickname: Mapped[str | None] = mapped_column(sa.String(20), nullable=True)
