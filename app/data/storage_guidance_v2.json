@@ -1,0 +1,456 @@
+{
+ "version": "storage_guidance_v2",
+ "parent": "storage_guidance_v1",
+ "checked_at": "2026-11-29",
+ "sources": {
+  "MFDS_2026": {
+   "org": "식품의약품안전처",
+   "title": "2026년 식중독 표준업무 지침 제5장 식중독 원인체별 특징(예방요령)",
+   "date": "2026-10-29",
+   "url": "https://www.mfds.go.kr/brd/m_1059/view.do?seq=15309",
+   "country": "대한민국"
+  },
+  "CDC_PREV": {
+   "org": "CDC",
+   "title": "Preventing Food Poisoning",
+   "date": "2025-11-24(페이지 표기), 2026-11-29 확인",
+   "url": "https://www.cdc.gov/food-safety/prevention/index.html",
+   "country": "미국"
+  },
+  "CDC_DINING": {
+   "org": "CDC",
+   "title": "Food Safety Tips for Dining Out",
+   "date": "2025-09-15(최종 수정)",
+   "url": "https://www.cdc.gov/restaurant-food-safety/communication-resources/tips-for-dining-out.html",
+   "country": "미국"
+  },
+  "FDA_STORE": {
+   "org": "FDA",
+   "title": "Are You Storing Food Safely?",
+   "date": "2023-01-18",
+   "url": "https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely",
+   "country": "미국"
+  },
+  "FOODKEEPER": {
+   "org": "USDA FSIS",
+   "title": "FoodKeeper Data v128 (2018-09-06, 아카이브 보관본)",
+   "date": "2018-09-06",
+   "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+   "country": "미국"
+  },
+  "FSIS_LEFTOVERS": {
+   "org": "USDA FSIS",
+   "title": "Leftovers and Food Safety",
+   "date": "인터넷 아카이브 2025-01-02 보관본",
+   "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+   "archive": "https://web.archive.org/web/20250102213058/https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+   "sha256": "99a6028e881e87f9a1e32c2ce578ec1c490ae5ea37c75b552d8459fea30508fe",
+   "country": "미국"
+  },
+  "FSIS_DANGER": {
+   "org": "USDA FSIS",
+   "title": "Danger Zone (40 °F - 140 °F)",
+   "date": "인터넷 아카이브 2024-12-29 보관본",
+   "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/danger-zone-40f-140f",
+   "archive": "https://web.archive.org/web/20241229182449/https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/danger-zone-40f-140f",
+   "sha256": "e7f6ccb7b618dd51dbe45a08e72c071615a14aea043bc054635cc29221ea31ff",
+   "country": "미국"
+  },
+  "FSIS_SHELF": {
+   "org": "USDA FSIS",
+   "title": "Shelf-Stable Food Safety",
+   "date": "인터넷 아카이브 2025-01-01 보관본",
+   "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/shelf-stable-food",
+   "archive": "https://web.archive.org/web/20250101031451/https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/shelf-stable-food",
+   "sha256": "d7372221ee869b3c89111b662efd5b74a96aec5041ab0529dea5b1752f39f69b",
+   "country": "미국"
+  },
+  "FSGOV_COLD": {
+   "org": "FoodSafety.gov (미국 보건복지부)",
+   "title": "Cold Food Storage Chart",
+   "date": "인터넷 아카이브 2025-12-29 보관본",
+   "url": "https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+   "archive": "https://web.archive.org/web/20251229122130/https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts",
+   "sha256": "a10fd3127215a5e5fd6a62c70b8501b5022a396177588287335545beb58a6a17",
+   "country": "미국"
+  }
+ },
+ "rules": {
+  "RAW_POULTRY_STORE": {
+   "topic": "생닭 보관",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 113,
+     "cause": "캠필로박터 제주니",
+     "section": "예방요령",
+     "text": "생닭 보관 시, 물기가 떨어지지 않도록 밀폐용기에 담아 냉장고 아래칸에 보관"
+    }
+   ]
+  },
+  "SEPARATE_RAW": {
+   "topic": "날고기·해산물 분리·밀폐",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Store raw meat, poultry, and seafood in sealed containers or wrap them securely so the juices don't leak onto other foods."
+    }
+   ]
+  },
+  "WASH_ORDER": {
+   "topic": "세척 순서",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 113,
+     "cause": "캠필로박터 제주니",
+     "section": "예방요령",
+     "text": "\u0007생닭 세척 시, 튀는 물에 의해 주변의 식기, 채소 등이 교차오염 되지 않도록 주의(세척순서 : 채소 → 육류 → 어류 → 가금류)"
+    }
+   ]
+  },
+  "POULTRY_COOK": {
+   "topic": "닭 완전히 익히기",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 113,
+     "cause": "캠필로박터 제주니",
+     "section": "예방요령",
+     "text": "조리하여 제공하는 닭은 속 부위까지 완전히 익혀서 제공 캠필로박터 콜리 (Campylobacter coli)"
+    }
+   ]
+  },
+  "GROUND_MEAT_COOK": {
+   "topic": "다진 고기 익히기",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 107,
+     "cause": "장출혈성대장균",
+     "section": "예방요령",
+     "text": "분쇄 또는 다진 고기는 내부까지 완전히 익혀 섭취(중심온도 75℃ 1분 이상 가열)"
+    }
+   ]
+  },
+  "SEAFOOD_TOOLS": {
+   "topic": "횟감 칼·도마 구분",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 114,
+     "cause": "장염비브리오",
+     "section": "예방요령",
+     "text": "어패류는 수돗물로 잘 씻고, 횟감용 칼, 도마는 구분하여 사용"
+    }
+   ]
+  },
+  "SEAFOOD_HEAT": {
+   "topic": "어패류 가열",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 114,
+     "cause": "장염비브리오",
+     "section": "예방요령",
+     "text": "\u0007가능한 생식을 피하고, 이 균은 60℃에서 5분, 55℃에서 10분의 가열로 쉽게 사멸하므로 반드시 식품을 가열한 후 섭취 식중독균 검사방법"
+    },
+    {
+     "src": "MFDS_2026",
+     "page": 123,
+     "cause": "노로바이러스",
+     "section": "예방요령",
+     "text": "\u0007어패류는 85℃, 1분 이상 가열하여 섭취"
+    }
+   ]
+  },
+  "COOKED_NO_ROOM": {
+   "topic": "조리 음식 실온 방치 금지·5℃ 이하 냉장",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 117,
+     "cause": "바실루스 세레우스",
+     "section": "예방요령",
+     "text": "조리된 음식은 장기간 실온방치를 금지하고, 5℃ 이하에서 냉장 보관"
+    },
+    {
+     "src": "MFDS_2026",
+     "page": 118,
+     "cause": "황색포도상구균",
+     "section": "예방요령",
+     "text": "\u0007식품은 적당량을 조속히 조리한 후 모두 섭취하고, 식품이 남았을 경우에는 실온에 방치하지 말고 5℃ 이하에 냉장 보관 식중독균 검사방법"
+    },
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Refrigerate perishable food (meat, seafood, dairy, cut fruit, some vegetables, and cooked leftovers) within 2 hours."
+    },
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Never leave perishable food out for more than 2 hours (or 1 hour if exposed to temperatures above 90°F)."
+    }
+   ]
+  },
+  "KIMBAP_EAT_NOW": {
+   "topic": "김밥 같은 식품은 조리 후 바로 섭취",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 117,
+     "cause": "바실루스 세레우스",
+     "section": "예방요령",
+     "text": "저온보관이 부적절한 김밥 같은 식품은 조리 후 바로 섭취"
+    }
+   ]
+  },
+  "PORTION_COOL": {
+   "topic": "대량 조리 음식 소분 보관·빠른 냉각",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 112,
+     "cause": "클로스트리디움 퍼프린젠스",
+     "section": "예방요령",
+     "text": "\u0007집단급식소에서 대량식품을 큰 용기에 보관하면 혐기조건이 될 수 있으므로 소량씩 용기에 넣어 보관"
+    },
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Package warm or hot food into several clean, shallow containers and then refrigerate."
+    }
+   ]
+  },
+  "LISTERIA_FRIDGE_TEMP": {
+   "topic": "냉장 온도 관리(즉석섭취·냉장 식품)",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 119,
+     "cause": "리스테리아 모노사이토제네스",
+     "section": "예방요령",
+     "text": "냉장 보관 온도(5℃ 이하) 관리를 철저하게 관리"
+    }
+   ]
+  },
+  "THAW_SAFE": {
+   "topic": "안전한 해동",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Thaw frozen food safely in the refrigerator, in cold water, or in the microwave."
+    },
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Never thaw food on the counter because bacteria multiply quickly in the parts of the food that reach room temperature."
+    }
+   ]
+  },
+  "FREEZER_QUALITY": {
+   "topic": "냉동 기간 = 품질",
+   "kind": "QUALITY",
+   "quotes": [
+    {
+     "src": "FDA_STORE",
+     "page": null,
+     "text": "Though food will be safe indefinitely at 0° F, quality will decrease the longer the food is in the freezer."
+    }
+   ]
+  },
+  "LEFTOVER_DAYS": {
+   "topic": "남은 음식 3~4일",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "CDC_DINING",
+     "page": null,
+     "text": "Eat leftovers within 3–4 days. Throw them out after that time."
+    }
+   ]
+  },
+  "TEMPS": {
+   "topic": "냉장·냉동 온도",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Keep your refrigerator at 40°F or below and your freezer at 0°F or below, and know when to throw food out before it spoils."
+    }
+   ]
+  },
+  "RECALL_THROW": {
+   "topic": "회수 식품",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "CDC_PREV",
+     "page": null,
+     "text": "Throw away recalled foods and clean your refrigerator if you stored a recalled food there."
+    }
+   ]
+  },
+  "REHEAT_TOXIN": {
+   "topic": "이미 생긴 독소는 재가열로 없어지지 않을 수 있음",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": 118,
+     "cause": "황색포도상구균",
+     "section": "특징",
+     "text": "\u000760℃, 30분의 가열로 균은 거의 사멸되나 식중독 원인 물질인 장독소는 내열성이 강하여 100℃에서 60분간 가열하여야 사멸"
+    },
+    {
+     "src": "MFDS_2026",
+     "page": 117,
+     "cause": "바실루스 세레우스",
+     "section": "특징",
+     "text": "\u0007설사형 독소(Diarrhetic toxin)는 장내에서 생성되는 열, 산, 알칼리, 단백질 가수분해 효소에 민감한 반면, 구토형(Emetic toxin)은 예외적으로 열(126℃에서 90분 이상 동안), 산, 알칼리, 단백질 가수 분해효소에 저항력을 가짐"
+    }
+   ]
+  },
+  "HOT_1H": {
+   "topic": "상온 2시간 · 32.2℃(90°F) 넘는 곳 1시간 — 넘기면 버리기",
+   "kind": "SAFETY",
+   "discard": true,
+   "applies_to": "부패하기 쉬운 식품(perishable). 쌀·건면·통조림 같은 상온 보관 식품에는 적용하지 않음",
+   "quotes": [
+    {
+     "src": "FSIS_LEFTOVERS",
+     "page": null,
+     "text": "Throw away all perishable foods that have been left in room temperature for more than 2 hours (1 hour if the temperature is over 90° F, such as at an outdoor picnic during summer)."
+    },
+    {
+     "src": "FSIS_DANGER",
+     "page": null,
+     "text": "Never leave food out of refrigeration over 2 hours."
+    },
+    {
+     "src": "FSIS_DANGER",
+     "page": null,
+     "text": "If the temperature is above 90 °F, food should not be left out more than 1 hour."
+    }
+   ]
+  },
+  "DANGER_ZONE": {
+   "topic": "위험 온도 구간(4.4~60℃, 40~140°F)",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "FSIS_LEFTOVERS",
+     "page": null,
+     "text": "Bacteria grow rapidly between the temperatures of 40° F and 140° F."
+    },
+    {
+     "src": "MFDS_2026",
+     "page": null,
+     "cause": null,
+     "section": "제6장 식중독 예방 홍보 '손보구가세' 세부내용",
+     "text": "차가운 음식은 5℃ 이하, 뜨거운 음식은 60℃ 이상에서 보관하기"
+    }
+   ]
+  },
+  "FRIDGE_LIMIT_MEANING": {
+   "topic": "냉장 보관 기간 = 상하거나 위험해지지 않게 / 냉동 기간 = 품질만",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "FSGOV_COLD",
+     "page": null,
+     "text": "The short time limits for home-refrigerated foods will help keep them from spoiling or becoming dangerous to eat."
+    },
+    {
+     "src": "FSGOV_COLD",
+     "page": null,
+     "text": "The guidelines for freezer storage are for quality only—frozen foods stored continuously at 0°F (-18°C) or below can be kept indefinitely."
+    },
+    {
+     "src": "FSGOV_COLD",
+     "page": null,
+     "text": "Refrigerator [40°F (4°C) or below]"
+    }
+   ]
+  },
+  "SHELF_STABLE": {
+   "topic": "상온 보관 식품(쌀·건면 등) 보관 기간",
+   "kind": "STORAGE_PERIOD",
+   "note": "원문은 상온 보관 기간이 안전 기준인지 품질 기준인지 따로 적지 않음 — 넘겨도 '버리세요'로 쓰지 않는다",
+   "quotes": [
+    {
+     "src": "FSIS_SHELF",
+     "page": null,
+     "text": "Foods that can be safely stored at room temperature, or “on the shelf,” are called “shelf stable."
+    },
+    {
+     "src": "FSIS_SHELF",
+     "page": null,
+     "text": "Rice and dried pasta 2 years After cooking, 3 to 4 days in the refrigerator"
+    }
+   ]
+  },
+  "LEFTOVER_FSIS": {
+   "topic": "남은 음식 냉장 3~4일(FSIS)",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "FSIS_LEFTOVERS",
+     "page": null,
+     "text": "Leftovers can be kept in the refrigerator for 3 to 4 days or frozen for 3 to 4 months."
+    },
+    {
+     "src": "FSIS_LEFTOVERS",
+     "page": null,
+     "text": "After thawing, the food should be used within 3 to 4 days or can be refrozen."
+    }
+   ]
+  },
+  "REHEAT_165": {
+   "topic": "남은 음식 재가열 74℃(165°F) — 온도계로 잰 값",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "FSIS_LEFTOVERS",
+     "page": null,
+     "text": "Reheat Leftovers Safely When reheating leftovers, be sure they reach 165° F as measured with a food thermometer."
+    }
+   ]
+  },
+  "MFDS_TEMPS": {
+   "topic": "국내 보관 온도(냉장 5℃ 이하·냉동 -18℃ 이하)·해동 장소",
+   "kind": "SAFETY",
+   "quotes": [
+    {
+     "src": "MFDS_2026",
+     "page": null,
+     "cause": null,
+     "section": "제6장 식중독 예방 홍보 '손보구가세' 세부내용",
+     "text": "냉장고(5℃ 이하), 냉동고(-18℃ 이하) 보관온도 지키기"
+    },
+    {
+     "src": "MFDS_2026",
+     "page": null,
+     "cause": null,
+     "section": "제6장 식중독 예방 홍보 '손보구가세' 세부내용",
+     "text": "냉동식품은 냉장고, 냉수, 전자레인지에서 해동하기"
+    }
+   ]
+  }
+ }
+}

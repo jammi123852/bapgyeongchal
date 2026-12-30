@@ -1,0 +1,839 @@
+{
+ "version": "storage_map_v1",
+ "checked_at": "2026-11-29",
+ "note": "한국 음식과 FoodKeeper 분류가 정확히 같지 않으면 EXACT 로 쓰지 않는다. 복합 음식(김밥·볶음밥 등)은 재료 기간을 쓰지 않고 일반 조리 식품 지침 또는 판단 보류.",
+ "perishable_2h_basis": "CDC 'perishable food (meat, seafood, dairy, cut fruit, some vegetables, and cooked leftovers)' 목록에 드는 것만 true. 계란(껍데기째)은 원문 목록에 없어 false.",
+ "entries": [
+  {
+   "id": "RAW_CHICKEN_WHOLE",
+   "names": [
+    "생닭",
+    "통닭",
+    "닭 한마리",
+    "삼계탕용 닭"
+   ],
+   "state": "RAW_MEAT",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    113
+   ],
+   "guidance": [
+    "RAW_POULTRY_STORE",
+    "SEPARATE_RAW",
+    "WASH_ORDER",
+    "POULTRY_COOK",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "RAW_CHICKEN_BREAST",
+   "names": [
+    "닭가슴살"
+   ],
+   "state": "RAW_MEAT",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    117
+   ],
+   "guidance": [
+    "RAW_POULTRY_STORE",
+    "SEPARATE_RAW",
+    "POULTRY_COOK",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "RAW_CHICKEN_PARTS",
+   "names": [
+    "닭다리",
+    "닭날개",
+    "닭봉",
+    "닭볶음탕용",
+    "닭고기",
+    "닭"
+   ],
+   "state": "RAW_MEAT",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    116,
+    117,
+    118
+   ],
+   "guidance": [
+    "RAW_POULTRY_STORE",
+    "SEPARATE_RAW",
+    "POULTRY_COOK",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "GROUND_CHICKEN",
+   "names": [
+    "다진 닭",
+    "닭 다짐육"
+   ],
+   "state": "RAW_MEAT",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    115
+   ],
+   "guidance": [
+    "RAW_POULTRY_STORE",
+    "SEPARATE_RAW",
+    "POULTRY_COOK",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "GROUND_PORK",
+   "names": [
+    "다진 돼지고기",
+    "돼지 다짐육",
+    "돼지고기 다짐"
+   ],
+   "state": "RAW_MEAT",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    73
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "GROUND_MEAT_COOK",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "GROUND_BEEF",
+   "names": [
+    "다진 소고기",
+    "소고기 다짐",
+    "다진 쇠고기"
+   ],
+   "state": "RAW_MEAT",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    43
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "GROUND_MEAT_COOK",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "PORK_CUTS",
+   "names": [
+    "삼겹살",
+    "목살",
+    "앞다리",
+    "뒷다리",
+    "돼지갈비",
+    "돼지고기",
+    "제육용"
+   ],
+   "state": "RAW_MEAT",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    60,
+    61,
+    63,
+    64,
+    67,
+    72,
+    74,
+    75
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "BEEF_CUTS",
+   "names": [
+    "소고기",
+    "쇠고기",
+    "등심",
+    "안심",
+    "불고기용",
+    "국거리",
+    "차돌"
+   ],
+   "state": "RAW_MEAT",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    34,
+    36,
+    37,
+    39,
+    40,
+    41,
+    42
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "RAW_FISH",
+   "names": [
+    "생선",
+    "고등어",
+    "연어",
+    "삼치",
+    "갈치",
+    "동태",
+    "명태",
+    "광어",
+    "횟감",
+    "참치회"
+   ],
+   "state": "RAW_SEAFOOD",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    144,
+    145,
+    146
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "SEAFOOD_TOOLS",
+    "SEAFOOD_HEAT",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "OYSTER_SHUCKED",
+   "names": [
+    "굴",
+    "생굴",
+    "깐 굴"
+   ],
+   "state": "RAW_SEAFOOD",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    153,
+    157
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "SEAFOOD_HEAT"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "SHELLFISH",
+   "names": [
+    "조개",
+    "바지락",
+    "홍합",
+    "꼬막"
+   ],
+   "state": "RAW_SEAFOOD",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    157,
+    160
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "SEAFOOD_HEAT"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "SHRIMP",
+   "names": [
+    "새우",
+    "칵테일새우"
+   ],
+   "state": "RAW_SEAFOOD",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    151
+   ],
+   "guidance": [
+    "SEPARATE_RAW",
+    "SEAFOOD_HEAT",
+    "THAW_SAFE"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "EGG_SHELL",
+   "names": [
+    "계란",
+    "달걀",
+    "유정란",
+    "메추리알"
+   ],
+   "state": "EGG",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    21
+   ],
+   "guidance": [
+    "WASH_ORDER"
+   ],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "EGG_BOILED",
+   "names": [
+    "삶은 계란",
+    "삶은 달걀",
+    "구운 계란",
+    "맥반석 계란"
+   ],
+   "state": "COOKED",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    23
+   ],
+   "guidance": [
+    "COOKED_NO_ROOM"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "MILK",
+   "names": [
+    "우유"
+   ],
+   "state": "DAIRY",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    27
+   ],
+   "guidance": [
+    "TEMPS"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "CHEESE_SOFT",
+   "names": [
+    "브리",
+    "까망베르",
+    "리코타",
+    "모짜렐라 생치즈",
+    "부라타"
+   ],
+   "state": "DAIRY",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    7
+   ],
+   "guidance": [
+    "LISTERIA_FRIDGE_TEMP"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "CHEESE",
+   "names": [
+    "슬라이스 치즈",
+    "체다",
+    "치즈"
+   ],
+   "state": "DAIRY",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    3,
+    6
+   ],
+   "guidance": [
+    "TEMPS"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "YOGURT",
+   "names": [
+    "요거트",
+    "요구르트"
+   ],
+   "state": "DAIRY",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    33
+   ],
+   "guidance": [
+    "TEMPS"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "TOFU",
+   "names": [
+    "두부",
+    "순두부",
+    "연두부"
+   ],
+   "state": "TOFU",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    168
+   ],
+   "guidance": [
+    "TEMPS"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "LEAFY",
+   "names": [
+    "상추",
+    "시금치",
+    "깻잎",
+    "쌈채소",
+    "샐러드 채소"
+   ],
+   "state": "PRODUCE",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    291
+   ],
+   "guidance": [
+    "WASH_ORDER"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "BAGGED_GREENS",
+   "names": [
+    "샐러드",
+    "봉지 샐러드",
+    "어린잎"
+   ],
+   "state": "PRODUCE",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    415
+   ],
+   "guidance": [
+    "WASH_ORDER"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "CABBAGE",
+   "names": [
+    "양배추",
+    "배추"
+   ],
+   "state": "PRODUCE",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    278
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "CARROT",
+   "names": [
+    "당근"
+   ],
+   "state": "PRODUCE",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    279
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "ONION",
+   "names": [
+    "양파"
+   ],
+   "state": "PRODUCE",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    294
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "SCALLION",
+   "names": [
+    "대파",
+    "쪽파",
+    "실파",
+    "파"
+   ],
+   "state": "PRODUCE",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    295
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "POTATO",
+   "names": [
+    "감자"
+   ],
+   "state": "PRODUCE",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    297
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "APPLE",
+   "names": [
+    "사과"
+   ],
+   "state": "PRODUCE",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    248
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "BANANA",
+   "names": [
+    "바나나"
+   ],
+   "state": "PRODUCE",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    251
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "RICE_DRY",
+   "names": [
+    "쌀",
+    "현미",
+    "찹쌀"
+   ],
+   "state": "DRY",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    338,
+    339
+   ],
+   "guidance": [],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "KIMCHI",
+   "names": [
+    "김치",
+    "깍두기",
+    "총각김치"
+   ],
+   "state": "FERMENTED",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    493
+   ],
+   "guidance": [
+    "TEMPS"
+   ],
+   "perishable_2h": false,
+   "composite": false
+  },
+  {
+   "id": "DELI_PACK",
+   "names": [
+    "슬라이스 햄",
+    "햄",
+    "소시지",
+    "베이컨",
+    "훈제 닭가슴살"
+   ],
+   "state": "RTE",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    192,
+    515,
+    98,
+    103,
+    79
+   ],
+   "guidance": [
+    "LISTERIA_FRIDGE_TEMP",
+    "TEMPS"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "COOKED_RICE",
+   "names": [
+    "밥",
+    "햇반",
+    "즉석밥",
+    "흰밥",
+    "잡곡밥",
+    "남은 밥",
+    "찬밥",
+    "공기밥"
+   ],
+   "state": "COOKED",
+   "level": "EXACT",
+   "level_label": "정확히 대응",
+   "foodkeeper_ids": [
+    178
+   ],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "REHEAT_TOXIN"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  },
+  {
+   "id": "SOUP_STEW",
+   "names": [
+    "국",
+    "찌개",
+    "탕",
+    "전골",
+    "미역국",
+    "된장국",
+    "김치찌개"
+   ],
+   "state": "COMPOSITE",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    193
+   ],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "PORTION_COOL",
+    "LEFTOVER_DAYS"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "KIMBAP",
+   "names": [
+    "김밥",
+    "유부초밥",
+    "주먹밥",
+    "도시락"
+   ],
+   "state": "COMPOSITE",
+   "level": "NONE",
+   "level_label": "대응 불가",
+   "foodkeeper_ids": [],
+   "guidance": [
+    "KIMBAP_EAT_NOW",
+    "COOKED_NO_ROOM",
+    "REHEAT_TOXIN"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "FRIED_RICE",
+   "names": [
+    "볶음밥",
+    "비빔밥",
+    "덮밥"
+   ],
+   "state": "COMPOSITE",
+   "level": "NONE",
+   "level_label": "대응 불가",
+   "foodkeeper_ids": [],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "REHEAT_TOXIN",
+    "LEFTOVER_DAYS"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "CURRY",
+   "names": [
+    "카레",
+    "짜장"
+   ],
+   "state": "COMPOSITE",
+   "level": "NONE",
+   "level_label": "대응 불가",
+   "foodkeeper_ids": [],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "PORTION_COOL",
+    "LEFTOVER_DAYS"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "COOKED_POULTRY",
+   "names": [
+    "닭볶음탕",
+    "치킨",
+    "닭갈비",
+    "백숙",
+    "찜닭"
+   ],
+   "state": "COMPOSITE",
+   "level": "PARENT",
+   "level_label": "상위 식품군 대응",
+   "foodkeeper_ids": [
+    135
+   ],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "LEFTOVER_DAYS"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "COOKED_MEAT",
+   "names": [
+    "제육볶음",
+    "불고기",
+    "수육",
+    "갈비찜",
+    "장조림"
+   ],
+   "state": "COMPOSITE",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    173
+   ],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "LEFTOVER_DAYS"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "SIDE_DISH",
+   "names": [
+    "반찬",
+    "나물",
+    "무침",
+    "조림",
+    "볶음",
+    "전"
+   ],
+   "state": "COMPOSITE",
+   "level": "CONDITIONAL",
+   "level_label": "조건부 대응",
+   "foodkeeper_ids": [
+    174,
+    173
+   ],
+   "guidance": [
+    "COOKED_NO_ROOM",
+    "LEFTOVER_DAYS"
+   ],
+   "perishable_2h": true,
+   "composite": true
+  },
+  {
+   "id": "FROZEN_PRODUCT",
+   "names": [
+    "냉동만두",
+    "만두",
+    "냉동피자",
+    "냉동식품",
+    "냉동볶음밥"
+   ],
+   "state": "FROZEN_PRODUCT",
+   "level": "NONE",
+   "level_label": "대응 불가",
+   "foodkeeper_ids": [],
+   "guidance": [
+    "THAW_SAFE",
+    "FREEZER_QUALITY"
+   ],
+   "perishable_2h": true,
+   "composite": false
+  }
+ ]
+}

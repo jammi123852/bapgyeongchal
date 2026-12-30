@@ -1,0 +1,22 @@
+{
+ "version": "qa04-2026-12-02",
+ "note": "소비자용 원인별 일반 주의(치료·약·처방 아님). 원인 후보일 때만 '관련 원인 후보의 공식 일반 주의'로 표시. 원인 확정 아님.",
+ "sources": {
+  "CDC_NORO_PREVENT": {"org": "CDC", "title": "How to Prevent Norovirus", "date": "2025-01-13", "url": "https://www.cdc.gov/norovirus/prevention/index.html", "checked": "2026-12-02"},
+  "MFDS_2026": {"org": "식품의약품안전처", "title": "2026 식중독 표준업무 지침", "date": "2026", "url": null, "checked": "기존 app/data/foodborne_mechanisms_v2.json 인용 재사용"}
+ },
+ "cautions": {
+  "NOROVIRUS": [
+   {"src": "CDC_NORO_PREVENT", "text": "Do not prepare, handle food, or care for others.", "text_ko": "아픈 동안에는 다른 사람의 음식을 만들거나 다루지 마세요.", "kind": "SPREAD"},
+   {"src": "CDC_NORO_PREVENT", "text": "Wait at least 2 days (48 hours) after symptoms stop.", "text_ko": "증상이 멈춘 뒤 최소 2일(48시간)은 기다리세요.", "kind": "SPREAD"},
+   {"src": "CDC_NORO_PREVENT", "text": "Wash your hands often with soap and water for at least 20 seconds, especially:", "text_ko": "비누와 물로 20초 이상 자주 손을 씻으세요.", "kind": "SPREAD"},
+   {"src": "CDC_NORO_PREVENT", "text": "Immediately remove and wash clothes or linens that may have vomit or poop on them.", "text_ko": "토사물·대변이 묻었을 수 있는 옷·침구는 바로 벗겨 세탁하세요.", "kind": "SPREAD"}
+  ],
+  "EHEC": [
+   {"src": "MFDS_2026", "page": 107, "text": "용혈성 빈혈, 혈소판 감소증 또는 혈전성 혈소감소증 자반, 급성신부전 등을 특징으로 하는 용혈성요독증후군 발생", "text_ko": "장출혈성대장균은 콩팥이 상하는 합병증(용혈성요독증후군)을 일으킬 수 있어요. 피 섞인 설사나 소변이 줄면 바로 의료기관에 가세요.", "kind": "RED_FLAG"}
+  ],
+  "LISTERIA_INVASIVE": [
+   {"src": "MFDS_2026", "page": 119, "text": "수막염, 패혈증, 유산, 사산 등도 유발하며, 노인과 임산부가 감수성 높음", "text_ko": "리스테리아는 노인·임신부에게 특히 위험해요. 해당되면 증상이 가벼워도 의료기관에 알려 주세요.", "kind": "HIGH_RISK"}
+  ]
+ }
+}

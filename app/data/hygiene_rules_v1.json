@@ -1,0 +1,27 @@
+{
+ "version": "hygiene_rules_v1",
+ "checked_at": "2026-11-28",
+ "use_limit": "조리도구 접촉 기록을 공식 예방 권고와 나란히 보여 주는 데만 쓴다. 실제 오염·감염 여부, 교차오염 확률, 세균 전파 가능성 점수를 만들지 않는다. 원인 후보 순위에 넣지 않는다. 세척했다는 답만으로 충분히 살균됐다고 보지 않는다.",
+ "sources": {
+  "MFDS_2022_6": {"org": "식품의약품안전처", "title": "여름철 식중독 예방 홍보-식중독예방 6대요령 등", "date": "2022-07-07", "url": "https://www.mfds.go.kr/brd/m_827/view.do?seq=3609"},
+  "CDC_PREV": {"org": "CDC(미국 질병통제예방센터)", "title": "Preventing Food Poisoning", "date": "2025-11-24(최종 수정)", "url": "https://www.cdc.gov/food-safety/prevention/index.html"}
+ },
+ "rules": [
+  {"id": "SEPARATE_TOOLS", "topic": "날재료와 그대로 먹는 음식의 조리도구 구분",
+   "quotes": [{"src": "MFDS_2022_6", "text": "칼·도마 수시 세척·소독 및 식재료별 구분사용"},
+              {"src": "CDC_PREV", "text": "Use one cutting board or plate for raw meat, poultry, and seafood and a separate cutting board or plate for produce, bread, and other foods that won't be cooked."}],
+   "applies_to": "날 육류·가금류·해산물(CDC 는 달걀 포함 'Separate')과 익히지 않고 먹는 음식", "inputs": ["같은 도구를 썼는지", "썼다면 순서", "사이에 씻었는지"]},
+  {"id": "WASH_TOOLS", "topic": "조리도구 세척",
+   "quotes": [{"src": "MFDS_2022_6", "text": "식재료·조리기구는 깨끗이 세척·소독 하기"},
+              {"src": "CDC_PREV", "text": "Wash utensils, cutting boards, and countertops with hot, soapy water after preparing each food item."}],
+   "applies_to": "모든 조리도구", "inputs": ["씻었는지(방법·온도는 기록하지 않음)"]},
+  {"id": "HANDS", "topic": "손 씻기",
+   "quotes": [{"src": "MFDS_2022_6", "text": "달걀 취급 후 반드시 손 씻고 식재료 취급"},
+              {"src": "MFDS_2022_6", "text": "흐르는 물에 비누로 30초 이상 손 씻기"}],
+   "applies_to": "날재료를 만진 뒤", "inputs": ["손으로 옮겨 만졌는지"]},
+  {"id": "STORE_SEPARATE", "topic": "보관할 때 분리",
+   "quotes": [{"src": "MFDS_2022_6", "text": "날 음식은 하단, 익힌 음식은 상단 보관"},
+              {"src": "CDC_PREV", "text": "Keep raw or marinating meat, poultry, seafood, and eggs separate from all other foods."}],
+   "applies_to": "보관 용기·냉장고", "inputs": ["같은 보관 용기를 썼는지"]}
+ ]
+}

@@ -1,0 +1,1288 @@
+{
+ "version": "foodborne_mechanisms_v1",
+ "checked_at": "2026-11-29",
+ "sources": {
+  "MFDS_2026": {
+   "org": "식품의약품안전처",
+   "title": "2026년 식중독 표준업무 지침 제5장",
+   "date": "2026-10-29",
+   "url": "https://www.mfds.go.kr/brd/m_1059/view.do?seq=15309"
+  },
+  "FSK_CAUSE": {
+   "org": "식품의약품안전처 식품안전나라",
+   "title": "식중독 원인 및 증상(감염형·독소형 분류표)",
+   "date": "2026-11-27 확인",
+   "url": "https://www.foodsafetykorea.go.kr/portal/board/boardDetail.do?bbs_no=bbs400&menu_grp=MENU_NEW02&menu_no=4418"
+  },
+  "FSK_CHAR": {
+   "org": "식품의약품안전처 식품안전나라",
+   "title": "주요 식중독균별 특성",
+   "date": "2026-11-27 확인",
+   "url": "https://www.foodsafetykorea.go.kr/portal/board/boardDetail.do?bbs_no=bbs400&menu_grp=MENU_NEW02&menu_no=4418&ntctxt_no=1068747"
+  },
+  "CDC_STEC_HCP": {
+   "org": "CDC",
+   "title": "E. coli — Information for Clinicians",
+   "date": "2024-05-14",
+   "url": "https://www.cdc.gov/ecoli/hcp/guidance/index.html"
+  },
+  "CDC_SAL_HCP": {
+   "org": "CDC",
+   "title": "Clinical Overview of Salmonellosis",
+   "date": "2024-10-07",
+   "url": "https://www.cdc.gov/salmonella/hcp/clinical-overview/index.html"
+  },
+  "CDC_CAMPY_HCP": {
+   "org": "CDC",
+   "title": "Campylobacter Clinical Overview",
+   "date": "2026-08-12",
+   "url": "https://www.cdc.gov/campylobacter/hcp/clinical-overview/index.html"
+  },
+  "CDC_BOT_HCP": {
+   "org": "CDC",
+   "title": "Clinical Overview of Botulism",
+   "date": "2024-04-22",
+   "url": "https://www.cdc.gov/botulism/hcp/clinical-overview/index.html"
+  },
+  "CDC_NORO": {
+   "org": "CDC",
+   "title": "About Norovirus",
+   "date": "2024-04-24",
+   "url": "https://www.cdc.gov/norovirus/about/index.html"
+  },
+  "CDC_LIST_HCP": {
+   "org": "CDC",
+   "title": "Listeria — Clinical Care",
+   "date": "2024-08-12",
+   "url": "https://www.cdc.gov/listeria/hcp/clinical-care/index.html"
+  },
+  "GUT_2024": {
+   "org": "Gut (BMJ)",
+   "title": "Porcari S et al. Prevalence of irritable bowel syndrome and functional dyspepsia after acute gastroenteritis: systematic review and meta-analysis. Gut 2024;73(9):1431-1440",
+   "date": "2024-08-08",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/39013599/"
+  }
+ },
+ "mechanism_labels": {
+  "INFECTION": "살아 있는 병원체 감염",
+  "TOXIN_TYPE": "독소형(독소가 생기는 곳은 국내 원문에서 확인 못 함)",
+  "PREFORMED_TOXIN": "음식 안에 미리 생긴 독소 섭취",
+  "TOXICOINFECTION": "섭취한 균이 장 안에서 독소 생성",
+  "VIRAL_INFECTION": "바이러스 감염",
+  "INVASIVE_INFECTION": "침습성 감염(혈류·신경계 등)"
+ },
+ "condition_labels": {
+  "RICE_GRAIN_FOOD": "밥·볶음밥 등 곡류 조리 음식",
+  "POST_COOK_ROOM": "조리 후 실온에 오래 둠",
+  "POST_COOK_HANDLING": "조리 후 손·기구로 다시 다룸",
+  "LARGE_BATCH_SLOW_COOL": "대량 조리·큰 용기 보관(느린 냉각)",
+  "MEAT_POULTRY_DISH": "고기·닭으로 조리한 음식",
+  "RAW_UNDERCOOKED_POULTRY": "덜 익힌 닭",
+  "EGG_DAIRY": "계란·유제품",
+  "UNDERCOOKED_GROUND_MEAT": "덜 익힌 다진 고기",
+  "CROSS_CONTACT_RAW": "날고기·어패류와 다른 식품의 도구 접촉",
+  "RAW_SEAFOOD": "생선회·어패류 생식",
+  "RAW_SHELLFISH": "굴 등 패류",
+  "CONTAMINATED_WATER_PRODUCE": "오염된 물·그 물로 씻은 채소·과일",
+  "PERSON_CONTACT": "사람 간 전파(손·분변-구강)",
+  "FRIDGE_RTE_LONG": "냉장 즉석섭취 식품(햄·소시지·연성치즈 등)",
+  "COLD_GROWTH": "냉장 온도에서도 증식",
+  "CANNED_PRESERVED": "통조림·병조림·저장식품",
+  "PORK": "돼지고기"
+ },
+ "relation_note": "conditions 는 공식 자료가 연관을 적은 조건(ASSOCIATED)일 뿐 발생에 꼭 필요한 조건이 아니다. 대표 조건과 다르다고 원인을 배제하지 않는다.",
+ "general_medical": [
+  {
+   "src": "CDC_STEC_HCP",
+   "text": "Antimotility agents should be avoided for patients with bloody diarrhea;"
+  }
+ ],
+ "postinfection": {
+  "src": "GUT_2024",
+  "quotes": [
+   "In total, 47 studies (28 170 subjects) were eligible. Overall prevalence of PI-IBS and PI-FD were 14.5% and 12.7%, respectively.",
+   "Individuals experiencing acute gastroenteritis had a significantly higher odds of IBS (OR 4.3) and FD (OR 3.0) than non-exposed controls.",
+   "We included observational studies recruiting ≥50 adults and reporting prevalence of IBS or FD after acute gastroenteritis with ≥3-month follow-up."
+  ],
+  "use_limit": "급성 위장관염(연구 정의) 성인 관찰연구 메타분석. 원인 미확인 식후 불편감에 적용하지 않고, 반복 배탈로 위험이 누적된다고 계산하지 않는다. 앱은 진단하지 않는다."
+ },
+ "causes": [
+  {
+   "id": "B_CEREUS_EMETIC",
+   "cause_ko": "바실루스 세레우스",
+   "latin": "Bacillus cereus (emetic)",
+   "category": "BACTERIA",
+   "mechanism": "TOXIN_TYPE",
+   "mechanism_quote": {
+    "src": "FSK_CAUSE",
+    "text": "독소형 — 황색포도상구균, 클로스트리디움 퍼프린젠스, 클로스트리디움 보툴리눔, 바실러스세레우스(구토형)"
+   },
+   "props": {
+    "spore": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "특징",
+      "text": "내열성 아포를 형성하는 그람양성 간균, 장독소에 의해 설사·구토 유발"
+     }
+    },
+    "toxin_in_food": {
+     "value": null,
+     "quote": null
+    },
+    "toxin_heat_stable": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "특징",
+      "text": "\u0007설사형 독소(Diarrhetic toxin)는 장내에서 생성되는 열, 산, 알칼리, 단백질 가수분해 효소에 민감한 반면, 구토형(Emetic toxin)은 예외적으로 열(126℃에서 90분 이상 동안), 산, 알칼리, 단백질 가수 분해효소에 저항력을 가짐"
+     }
+    },
+    "toxin_in_gut": {
+     "value": null,
+     "quote": null
+    },
+    "cold_growth": {
+     "value": null,
+     "quote": null
+    },
+    "person_to_person": {
+     "value": null,
+     "quote": null
+    }
+   },
+   "conditions": [
+    {
+     "code": "RICE_GRAIN_FOOD",
+     "label": "밥·볶음밥 등 곡류 조리 음식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "원인식품",
+      "text": "- 구토형은 주로 쌀밥, 볶음밥 등이 원인"
+     }
+    },
+    {
+     "code": "POST_COOK_ROOM",
+     "label": "조리 후 실온에 오래 둠",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "예방요령",
+      "text": "조리된 음식은 장기간 실온방치를 금지하고, 5℃ 이하에서 냉장 보관"
+     }
+    }
+   ],
+   "reheat_note": "구토형 독소는 열에 강해 다시 데워도 없어지지 않을 수 있어요(식약처 지침 원문: 126℃ 90분 이상에도 저항).",
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "독소형(독소가 생기는 곳은 국내 원문에서 확인 못 함)",
+   "fsk_class": "독소형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "독소형 — 황색포도상구균, 클로스트리디움 퍼프린젠스, 클로스트리디움 보툴리눔, 바실러스세레우스(구토형)"
+   },
+   "medical": []
+  },
+  {
+   "id": "B_CEREUS_DIARRHEAL",
+   "cause_ko": "바실루스 세레우스",
+   "latin": "Bacillus cereus (diarrheal)",
+   "category": "BACTERIA",
+   "mechanism": "TOXICOINFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 117,
+    "section": "특징",
+    "text": "\u0007설사형 독소(Diarrhetic toxin)는 장내에서 생성되는 열, 산, 알칼리, 단백질 가수분해 효소에 민감한 반면, 구토형(Emetic toxin)은 예외적으로 열(126℃에서 90분 이상 동안), 산, 알칼리, 단백질 가수 분해효소에 저항력을 가짐"
+   },
+   "props": {
+    "spore": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "특징",
+      "text": "내열성 아포를 형성하는 그람양성 간균, 장독소에 의해 설사·구토 유발"
+     }
+    },
+    "toxin_in_gut": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "특징",
+      "text": "\u0007설사형 독소(Diarrhetic toxin)는 장내에서 생성되는 열, 산, 알칼리, 단백질 가수분해 효소에 민감한 반면, 구토형(Emetic toxin)은 예외적으로 열(126℃에서 90분 이상 동안), 산, 알칼리, 단백질 가수 분해효소에 저항력을 가짐"
+     }
+    },
+    "toxin_heat_stable": {
+     "value": false,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "특징",
+      "text": "\u0007설사형 독소(Diarrhetic toxin)는 장내에서 생성되는 열, 산, 알칼리, 단백질 가수분해 효소에 민감한 반면, 구토형(Emetic toxin)은 예외적으로 열(126℃에서 90분 이상 동안), 산, 알칼리, 단백질 가수 분해효소에 저항력을 가짐"
+     }
+    },
+    "toxin_in_food": {
+     "value": null,
+     "quote": null
+    },
+    "cold_growth": {
+     "value": null,
+     "quote": null
+    },
+    "person_to_person": {
+     "value": null,
+     "quote": null
+    }
+   },
+   "conditions": [
+    {
+     "code": "MEAT_POULTRY_DISH",
+     "label": "고기·닭으로 조리한 음식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "원인식품",
+      "text": "- 설사형은 식육, 우유, 채소류 등"
+     }
+    },
+    {
+     "code": "POST_COOK_ROOM",
+     "label": "조리 후 실온에 오래 둠",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 117,
+      "section": "예방요령",
+      "text": "조리된 음식은 장기간 실온방치를 금지하고, 5℃ 이하에서 냉장 보관"
+     }
+    }
+   ],
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "섭취한 균이 장 안에서 독소 생성",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   },
+   "medical": []
+  },
+  {
+   "id": "S_AUREUS",
+   "cause_ko": "황색포도상구균",
+   "latin": "Staphylococcus aureus",
+   "category": "BACTERIA",
+   "mechanism": "PREFORMED_TOXIN",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 118,
+    "section": "특징",
+    "text": "\u0007그람양성 구균이며, 식품 중에 생성되는 장독소(enterotoxin)에 의한 독소형"
+   },
+   "props": {
+    "toxin_in_food": {
+     "value": true,
+     "quote": {
+      "src": "FSK_CHAR",
+      "text": "균이 식품 중에서 증식하여 생산한 장독소(enterotoxin)를 함유한 식품을 섭취할 때 일어나는 독소형 식중독균으로"
+     }
+    },
+    "toxin_heat_stable": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 118,
+      "section": "특징",
+      "text": "\u000760℃, 30분의 가열로 균은 거의 사멸되나 식중독 원인 물질인 장독소는 내열성이 강하여 100℃에서 60분간 가열하여야 사멸"
+     }
+    },
+    "spore": {
+     "value": null,
+     "quote": null
+    },
+    "toxin_in_gut": {
+     "value": null,
+     "quote": null
+    },
+    "cold_growth": {
+     "value": null,
+     "quote": null
+    },
+    "person_to_person": {
+     "value": null,
+     "quote": null
+    }
+   },
+   "conditions": [
+    {
+     "code": "POST_COOK_HANDLING",
+     "label": "조리 후 손·기구로 다시 다룸",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 118,
+      "section": "예방요령",
+      "text": "손에 창상·화농되거나 신체 다른 부위에 화농이 있으면 식품 취급 금지"
+     }
+    },
+    {
+     "code": "POST_COOK_ROOM",
+     "label": "조리 후 실온에 오래 둠",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 118,
+      "section": "예방요령",
+      "text": "\u0007식품은 적당량을 조속히 조리한 후 모두 섭취하고, 식품이 남았을 경우에는 실온에 방치하지 말고 5℃ 이하에 냉장 보관 식중독균 검사방법"
+     }
+    },
+    {
+     "code": "RICE_GRAIN_FOOD",
+     "label": "밥·볶음밥 등 곡류 조리 음식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 118,
+      "section": "원인식품",
+      "text": "\u0007육류 및 그 가공품과 우유, 크림, 버터, 치즈 등과 이들을 재료로 한 과자류와 유제품, 밥, 김밥, 도시락, 두부 등과 복합조리식품과 크림, 소스, 어육 연제품 등"
+     }
+    },
+    {
+     "code": "EGG_DAIRY",
+     "label": "계란·유제품",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 118,
+      "section": "원인식품",
+      "text": "\u0007육류 및 그 가공품과 우유, 크림, 버터, 치즈 등과 이들을 재료로 한 과자류와 유제품, 밥, 김밥, 도시락, 두부 등과 복합조리식품과 크림, 소스, 어육 연제품 등"
+     }
+    }
+   ],
+   "reheat_note": "균은 60℃ 30분이면 거의 죽지만 장독소는 100℃ 60분 가열이 필요하다고 식약처 지침에 적혀 있어요 — 일반적인 재가열로 독소가 없어진다고 볼 수 없어요.",
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "음식 안에 미리 생긴 독소 섭취",
+   "fsk_class": "독소형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "독소형 — 황색포도상구균, 클로스트리디움 퍼프린젠스, 클로스트리디움 보툴리눔, 바실러스세레우스(구토형)"
+   },
+   "medical": []
+  },
+  {
+   "id": "C_PERFRINGENS",
+   "cause_ko": "클로스트리디움 퍼프린젠스",
+   "latin": "Clostridium perfringens",
+   "category": "BACTERIA",
+   "mechanism": "TOXIN_TYPE",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 112,
+    "section": "특징",
+    "text": "편모는 없고 아포를 형성하며 아포의 발아 시 독소를 생성"
+   },
+   "props": {
+    "spore": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 112,
+      "section": "특징",
+      "text": "그람양성, 운동성이 있는 혐기성의 아포 형성 간균"
+     }
+    },
+    "toxin_in_gut": {
+     "value": null,
+     "quote": null
+    },
+    "toxin_in_food": {
+     "value": null,
+     "quote": null
+    },
+    "toxin_heat_stable": {
+     "value": null,
+     "quote": null
+    },
+    "cold_growth": {
+     "value": null,
+     "quote": null
+    },
+    "person_to_person": {
+     "value": null,
+     "quote": null
+    }
+   },
+   "conditions": [
+    {
+     "code": "LARGE_BATCH_SLOW_COOL",
+     "label": "대량 조리·큰 용기 보관(느린 냉각)",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 112,
+      "section": "예방요령",
+      "text": "\u0007집단급식소에서 대량식품을 큰 용기에 보관하면 혐기조건이 될 수 있으므로 소량씩 용기에 넣어 보관"
+     }
+    },
+    {
+     "code": "MEAT_POULTRY_DISH",
+     "label": "고기·닭으로 조리한 음식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 112,
+      "section": "원인식품",
+      "text": "- 돼지고기, 닭고기, 칠면조고기 등으로 조리한 식품 및 그 가공식품"
+     }
+    }
+   ],
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "독소형(독소가 생기는 곳은 국내 원문에서 확인 못 함)",
+   "fsk_class": "독소형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "독소형 — 황색포도상구균, 클로스트리디움 퍼프린젠스, 클로스트리디움 보툴리눔, 바실러스세레우스(구토형)"
+   },
+   "medical": []
+  },
+  {
+   "id": "SALMONELLA",
+   "cause_ko": "살모넬라",
+   "latin": "Salmonella spp.",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 111,
+    "section": "특징",
+    "text": "균이 체내 침입 시 장내 분열·증식되어 독소가 생산되나 비교적 약함"
+   },
+   "props": {
+    "heat_kills": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 111,
+      "section": "특징",
+      "text": "60℃에서 20분 가열시 사멸하나 토양, 수중에서는 비교적 오래 생존"
+     }
+    },
+    "spore": {
+     "value": null,
+     "quote": null
+    },
+    "toxin_in_food": {
+     "value": null,
+     "quote": null
+    },
+    "cold_growth": {
+     "value": null,
+     "quote": null
+    },
+    "person_to_person": {
+     "value": null,
+     "quote": null
+    }
+   },
+   "conditions": [
+    {
+     "code": "EGG_DAIRY",
+     "label": "계란·유제품",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 111,
+      "section": "원인식품",
+      "text": "- 오염된 계란, 난가공품, 우유, 유가공품, 육류, 육가공품 등"
+     }
+    },
+    {
+     "code": "CROSS_CONTACT_RAW",
+     "label": "날고기·어패류와 다른 식품의 도구 접촉",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 111,
+      "section": "예방요령",
+      "text": "조리에 사용된 기구 등은 세척·소독하여 2차 오염을 방지"
+     }
+    },
+    {
+     "code": "RAW_UNDERCOOKED_POULTRY",
+     "label": "덜 익힌 닭",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 111,
+      "section": "예방요령",
+      "text": "손 씻기 등 개인위생 철저 및 음식 익혀먹기, 물 끓여 마시기"
+     }
+    }
+   ],
+   "medical": [
+    {
+     "src": "CDC_SAL_HCP",
+     "text": "Most patients with Salmonella diarrheal illness require only supportive care"
+    },
+    {
+     "src": "CDC_SAL_HCP",
+     "text": "Antibiotic treatment should be considered only for patients with severe infections"
+    },
+    {
+     "src": "CDC_SAL_HCP",
+     "text": "Some people with Salmonella infection develop pain in their joints called reactive arthritis."
+    }
+   ],
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   }
+  },
+  {
+   "id": "CAMPYLOBACTER",
+   "cause_ko": "캠필로박터",
+   "latin": "Campylobacter jejuni/coli",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 113,
+    "section": "특징",
+    "text": "가금류, 소, 돼지, 설치류, 야생조류, 고양이, 개의 장관에 정상균종으로 존재"
+   },
+   "props": {
+    "cold_growth": {
+     "value": null,
+     "quote": null
+    },
+    "room_air_survival": {
+     "value": false,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 113,
+      "section": "특징",
+      "text": "상온의 공기 속에서도 서서히 사멸함(소량의 산소가 있는 상태)"
+     }
+    },
+    "spore": {
+     "value": null,
+     "quote": null
+    },
+    "person_to_person": {
+     "value": null,
+     "quote": null
+    }
+   },
+   "conditions": [
+    {
+     "code": "RAW_UNDERCOOKED_POULTRY",
+     "label": "덜 익힌 닭",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 113,
+      "section": "예방요령",
+      "text": "조리하여 제공하는 닭은 속 부위까지 완전히 익혀서 제공 캠필로박터 콜리 (Campylobacter coli)"
+     }
+    },
+    {
+     "code": "CROSS_CONTACT_RAW",
+     "label": "날고기·어패류와 다른 식품의 도구 접촉",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 113,
+      "section": "예방요령",
+      "text": "\u0007생닭 세척 시, 튀는 물에 의해 주변의 식기, 채소 등이 교차오염 되지 않도록 주의(세척순서 : 채소 → 육류 → 어류 → 가금류)"
+     }
+    },
+    {
+     "code": "EGG_DAIRY",
+     "label": "계란·유제품",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 113,
+      "section": "원인식품",
+      "text": "- 닭고기, 난류, 우유, 햄버거, 치즈 등"
+     }
+    }
+   ],
+   "medical": [
+    {
+     "src": "CDC_CAMPY_HCP",
+     "text": "Most infections are self-limited."
+    },
+    {
+     "src": "CDC_CAMPY_HCP",
+     "text": "Antimicrobial therapy may be used to treat people with, or at risk for, severe illness."
+    },
+    {
+     "src": "CDC_CAMPY_HCP",
+     "text": "People at risk for severe disease include adults 65 and older, pregnant women, and people with weakened immune systems."
+    },
+    {
+     "src": "CDC_CAMPY_HCP",
+     "text": "Campylobacter infection can result in long-term consequences"
+    }
+   ],
+   "complications_note": "CDC 페이지는 장기 영향으로 관절염·과민성대장증후군·길랭-바레 증후군을 들어요.",
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   }
+  },
+  {
+   "id": "V_PARAHAEMOLYTICUS",
+   "cause_ko": "장염비브리오",
+   "latin": "Vibrio parahaemolyticus",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 114,
+    "section": "특징",
+    "text": "\u0007장독소를 분비하여 수양성 설사, 소장 점막에 염증 반응을 일으켜 염증성 / 혈성 설사 유발"
+   },
+   "props": {
+    "heat_kills": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 114,
+      "section": "예방요령",
+      "text": "\u0007가능한 생식을 피하고, 이 균은 60℃에서 5분, 55℃에서 10분의 가열로 쉽게 사멸하므로 반드시 식품을 가열한 후 섭취 식중독균 검사방법"
+     }
+    },
+    "salt_growth": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 114,
+      "section": "특징",
+      "text": "2~4%의 소금물에서 잘 생육하며 해수 온도가 15℃이상 되면 급격히 증식"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "RAW_SEAFOOD",
+     "label": "생선회·어패류 생식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 114,
+      "section": "원인식품",
+      "text": "- 어패류, 생선회, 수산식품(게장, 생선회, 오징어무침, 꼬막 무침 등)이 원인"
+     }
+    },
+    {
+     "code": "CROSS_CONTACT_RAW",
+     "label": "날고기·어패류와 다른 식품의 도구 접촉",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 114,
+      "section": "예방요령",
+      "text": "어패류는 수돗물로 잘 씻고, 횟감용 칼, 도마는 구분하여 사용"
+     }
+    }
+   ],
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   },
+   "medical": []
+  },
+  {
+   "id": "NOROVIRUS",
+   "cause_ko": "노로바이러스",
+   "latin": "Norovirus",
+   "category": "VIRUS",
+   "mechanism": "VIRAL_INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 123,
+    "section": "특징",
+    "text": "사람의 장관 내에서만 증식할 수 있으며, 동물이나 세포 배양으로는 배양되지 않음"
+   },
+   "props": {
+    "grows_in_food": {
+     "value": false,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 123,
+      "section": "특징",
+      "text": "사람의 장관 내에서만 증식할 수 있으며, 동물이나 세포 배양으로는 배양되지 않음"
+     }
+    },
+    "person_to_person": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 123,
+      "section": "특징",
+      "text": "분변-구강 경로(Fecal-oral route)를 통해 감염이 가능하며 2차 발병률이 높음"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "RAW_SHELLFISH",
+     "label": "굴 등 패류",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 123,
+      "section": "원인식품",
+      "text": "\u0007오염된 물로 씻은 채소류 및 과일류, 굴 등 오염된 패류, 지하수 등이 주요 원인식품"
+     }
+    },
+    {
+     "code": "CONTAMINATED_WATER_PRODUCE",
+     "label": "오염된 물·그 물로 씻은 채소·과일",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 123,
+      "section": "원인식품",
+      "text": "\u0007오염된 물로 씻은 채소류 및 과일류, 굴 등 오염된 패류, 지하수 등이 주요 원인식품"
+     }
+    },
+    {
+     "code": "PERSON_CONTACT",
+     "label": "사람 간 전파(손·분변-구강)",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 123,
+      "section": "특징",
+      "text": "분변-구강 경로(Fecal-oral route)를 통해 감염이 가능하며 2차 발병률이 높음"
+     }
+    }
+   ],
+   "storage_relevance": "NOT_APPLICABLE",
+   "storage_note": "음식 안에서 증식하지 않아(식약처 지침) 보관 시간·온도로 세균처럼 비교하지 않아요.",
+   "medical": [
+    {
+     "src": "CDC_NORO",
+     "text": "There is no specific medicine to treat people with norovirus illness."
+    },
+    {
+     "src": "CDC_NORO",
+     "text": "Antibiotic drugs will not help treat norovirus infections because they fight bacteria, not viruses."
+    },
+    {
+     "src": "CDC_NORO",
+     "text": "If you think you or someone you are caring for is severely dehydrated, call your doctor."
+    }
+   ],
+   "growth_model": "NEVER",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "바이러스 감염",
+   "fsk_class": "바이러스성",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "바이러스성 — 노로, 로타, 아스트로, 장관아데노, A형간염, E형간염, 사포 바이러스"
+   }
+  },
+  {
+   "id": "EHEC",
+   "cause_ko": "장출혈성대장균",
+   "latin": "Enterohemorrhagic E. coli (STEC)",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 107,
+    "section": "특징",
+    "text": "\u0007베로독소(Verotoxin)를 생성하여 세포내 단백질 합성을 저해하고 세포괴사를 일으킴"
+   },
+   "props": {
+    "toxin_in_gut": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 107,
+      "section": "특징",
+      "text": "\u0007베로독소(Verotoxin)를 생성하여 세포내 단백질 합성을 저해하고 세포괴사를 일으킴"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "UNDERCOOKED_GROUND_MEAT",
+     "label": "덜 익힌 다진 고기",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 107,
+      "section": "예방요령",
+      "text": "분쇄 또는 다진 고기는 내부까지 완전히 익혀 섭취(중심온도 75℃ 1분 이상 가열)"
+     }
+    },
+    {
+     "code": "CONTAMINATED_WATER_PRODUCE",
+     "label": "오염된 물·그 물로 씻은 채소·과일",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 107,
+      "section": "원인식품",
+      "text": "오염된 물(지하수 및 음용수 등) 이나 식품"
+     }
+    },
+    {
+     "code": "PERSON_CONTACT",
+     "label": "사람 간 전파(손·분변-구강)",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 107,
+      "section": "예방요령",
+      "text": "\u0007특히, 유치원·어린이집, 요양원·요양병원 등 보육시설과 보호시설 종사자 및 수용자에 대한 손 씻기 등 개인위생강화와 위생적 조리 철저"
+     }
+    }
+   ],
+   "medical": [
+    {
+     "src": "CDC_STEC_HCP",
+     "text": "should be aware that administering antimicrobial agents may increase the risk of hemolytic uremic syndrome."
+    },
+    {
+     "src": "CDC_STEC_HCP",
+     "text": "Antimotility agents should be avoided for patients with bloody diarrhea;"
+    },
+    {
+     "src": "CDC_STEC_HCP",
+     "text": "Antimotility agents also should not be given to patients with STEC infection"
+    }
+   ],
+   "complications_quote": {
+    "src": "MFDS_2026",
+    "page": 107,
+    "section": "주요증상",
+    "text": "\u0007용혈성 빈혈, 혈소판 감소증 또는 혈전성 혈소감소증 자반, 급성신부전 등을 특징으로 하는 용혈성요독증후군 발생"
+   },
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   }
+  },
+  {
+   "id": "ETEC",
+   "cause_ko": "장독소성대장균",
+   "latin": "Enterotoxigenic E. coli",
+   "category": "BACTERIA",
+   "mechanism": "TOXICOINFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 109,
+    "section": "특징",
+    "text": "장염과 여행자 설사의 원인균으로 콜레라와 유사한 독소를 생성"
+   },
+   "props": {
+    "toxin_heat_stable": {
+     "value": "BOTH",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 109,
+      "section": "특징",
+      "text": "\u0007이열성독소(heat-labile enterotoxin)는 60℃에서 10분간 가열시 독성을 소실하나 내열성독소(heat-stable enterotoxin)는 100℃에서 30분간 가열하여도 독성을 유지함"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "CONTAMINATED_WATER_PRODUCE",
+     "label": "오염된 물·그 물로 씻은 채소·과일",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 109,
+      "section": "원인식품",
+      "text": "오염된 물(지하수 및 음용수 등) 이나 식품"
+     }
+    }
+   ],
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "섭취한 균이 장 안에서 독소 생성",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   },
+   "medical": []
+  },
+  {
+   "id": "YERSINIA",
+   "cause_ko": "여시니아 엔테로콜리티카",
+   "latin": "Yersinia enterocolitica",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": null,
+   "props": {
+    "cold_growth": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 121,
+      "section": "특징",
+      "text": "\u0007그람음성의 단간균이며, 다른 장내세균은 증식할 수 없는 0~5℃의 냉장고에서도 발육이 가능한 전형적인 저온세균"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "PORK",
+     "label": "돼지고기",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 121,
+      "section": "원인식품",
+      "text": "\u0007오염된 물, 돼지고기, 양고기, 쇠고기, 생우유, 아이스크림 등이 주요 원인식품"
+     }
+    },
+    {
+     "code": "COLD_GROWTH",
+     "label": "냉장 온도에서도 증식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 121,
+      "section": "예방요령",
+      "text": "\u0007저온에서 생육이 억제되지 않으며 균이 0℃에서도 증식이 가능한 점을 고려할 때 냉장 및 냉동육과 그 제품의 유통과정에도 주의"
+     }
+    }
+   ],
+   "mechanism_note": "식약처 지침 5장에 감염·독소 기전 문장이 없어 '감염'은 일반 분류(확인 필요)",
+   "growth_model": "NOT_VALIDATED",
+   "analysis_scope": "IN_KB",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   },
+   "medical": []
+  },
+  {
+   "id": "LISTERIA_GI",
+   "cause_ko": "리스테리아(위장관형)",
+   "latin": "Listeria monocytogenes — febrile gastroenteritis",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 119,
+    "section": "잠복기",
+    "text": "9~48시간(위관장성), 2~6주(침습성)"
+   },
+   "incubation_quote": {
+    "src": "MFDS_2026",
+    "page": 119,
+    "section": "잠복기",
+    "text": "9~48시간(위관장성), 2~6주(침습성)"
+   },
+   "props": {
+    "cold_growth": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 119,
+      "section": "특징",
+      "text": "\u0007인수공통 병원균으로 냉장온도에서도 생존하여 증식할 수 있으나 일반적으로 냉동온도인 -18℃에서는 증식하지 못함"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "FRIDGE_RTE_LONG",
+     "label": "냉장 즉석섭취 식품(햄·소시지·연성치즈 등)",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 119,
+      "section": "원인식품",
+      "text": "\u0007원유, 살균처리하지 아니한 우유, 핫도그, 치즈(특히 소프트치즈), 아이스크림, 소시지 및 건조소시지, 가공·비가공 식육 등 식육제품과 비가공·훈연생선 및 채소류 등이 있음"
+     }
+    },
+    {
+     "code": "COLD_GROWTH",
+     "label": "냉장 온도에서도 증식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 119,
+      "section": "특징",
+      "text": "\u0007인수공통 병원균으로 냉장온도에서도 생존하여 증식할 수 있으나 일반적으로 냉동온도인 -18℃에서는 증식하지 못함"
+     }
+    }
+   ],
+   "medical": [
+    {
+     "src": "CDC_LIST_HCP",
+     "text": "some experts would withhold antibiotic therapy unless cultures yielded L. monocytogenes."
+    }
+   ],
+   "analysis_scope": "REFERENCE_ONLY",
+   "scope_reason": "기존 분석 지식(11종)에 없음 — 순위에 넣지 않고 관련 조건 안내만",
+   "growth_model": "VALIDATED_LIMITED",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   }
+  },
+  {
+   "id": "LISTERIA_INVASIVE",
+   "cause_ko": "리스테리아(침습성)",
+   "latin": "Listeria monocytogenes — invasive",
+   "category": "BACTERIA",
+   "mechanism": "INVASIVE_INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 119,
+    "section": "주요증상",
+    "text": "수막염, 패혈증, 유산, 사산 등도 유발하며, 노인과 임산부가 감수성 높음"
+   },
+   "incubation_quote": {
+    "src": "MFDS_2026",
+    "page": 119,
+    "section": "잠복기",
+    "text": "9~48시간(위관장성), 2~6주(침습성)"
+   },
+   "props": {
+    "cold_growth": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 119,
+      "section": "특징",
+      "text": "\u0007인수공통 병원균으로 냉장온도에서도 생존하여 증식할 수 있으나 일반적으로 냉동온도인 -18℃에서는 증식하지 못함"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "FRIDGE_RTE_LONG",
+     "label": "냉장 즉석섭취 식품(햄·소시지·연성치즈 등)",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 119,
+      "section": "원인식품",
+      "text": "\u0007원유, 살균처리하지 아니한 우유, 핫도그, 치즈(특히 소프트치즈), 아이스크림, 소시지 및 건조소시지, 가공·비가공 식육 등 식육제품과 비가공·훈연생선 및 채소류 등이 있음"
+     }
+    }
+   ],
+   "medical": [
+    {
+     "src": "CDC_LIST_HCP",
+     "text": "standard antimicrobial treatment for listeriosis, typically including IV ampicillin and gentamicin, would be indicated."
+    }
+   ],
+   "medical_note": "약 이름은 CDC 의료진용 원문 그대로이며 이 앱의 처방·복용 안내가 아니에요.",
+   "analysis_scope": "REFERENCE_ONLY",
+   "scope_reason": "침습성 잠복기 2~6주 — 현재 10일 조회 범위로 검토할 수 없음",
+   "high_risk_quote": {
+    "src": "MFDS_2026",
+    "page": 119,
+    "section": "주요증상",
+    "text": "수막염, 패혈증, 유산, 사산 등도 유발하며, 노인과 임산부가 감수성 높음"
+   },
+   "growth_model": "VALIDATED_LIMITED",
+   "mechanism_ko": "침습성 감염(혈류·신경계 등)",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   }
+  },
+  {
+   "id": "SHIGELLA",
+   "cause_ko": "쉬겔라",
+   "latin": "Shigella spp.",
+   "category": "BACTERIA",
+   "mechanism": "INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 120,
+    "section": "특징",
+    "text": "\u0007매우 적은 양(10~100개)의 세균도 감염을 일으키며, 환자나 보균자에 의한 직접 혹은 간접적인 대변 → 경구로 전파"
+   },
+   "props": {
+    "person_to_person": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 120,
+      "section": "특징",
+      "text": "\u0007매우 적은 양(10~100개)의 세균도 감염을 일으키며, 환자나 보균자에 의한 직접 혹은 간접적인 대변 → 경구로 전파"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "PERSON_CONTACT",
+     "label": "사람 간 전파(손·분변-구강)",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 120,
+      "section": "원인식품",
+      "text": "환자 및 보균자의 분변에 오염된 식품이나 물"
+     }
+    }
+   ],
+   "analysis_scope": "REFERENCE_ONLY",
+   "scope_reason": "기존 분석 지식(11종)에 없음",
+   "growth_model": "NOT_VALIDATED",
+   "mechanism_ko": "살아 있는 병원체 감염",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   },
+   "medical": []
+  },
+  {
+   "id": "V_VULNIFICUS",
+   "cause_ko": "비브리오 불니피쿠스",
+   "latin": "Vibrio vulnificus",
+   "category": "BACTERIA",
+   "mechanism": "INVASIVE_INFECTION",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 116,
+    "section": "주요증상",
+    "text": "- \u0007기존 간질환을 가진 사람들이 오염된 해산물을 생식한 뒤 원발성 패혈증, 급작스런 발열, 오한 등으로 시작하며 때로는 구토와 설사동반"
+   },
+   "props": {},
+   "conditions": [
+    {
+     "code": "RAW_SEAFOOD",
+     "label": "생선회·어패류 생식",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 116,
+      "section": "예방요령",
+      "text": "여름철 서남 해안에서 잡은 어패류 및 갑각류의 생식을 금하고 가열하여 섭취"
+     }
+    }
+   ],
+   "high_risk_quote": {
+    "src": "MFDS_2026",
+    "page": 116,
+    "section": "예방요령",
+    "text": "만성질환과 당뇨병, 알코올 중독자는 생식 금지 식중독균 검사방법"
+   },
+   "analysis_scope": "REFERENCE_ONLY",
+   "scope_reason": "식중독(위장관) 분석 대상이 아닌 패혈증·창상감염 — 위험 신호로만",
+   "growth_model": "NOT_VALIDATED",
+   "mechanism_ko": "침습성 감염(혈류·신경계 등)",
+   "fsk_class": "감염형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "감염형 — 살모넬라, 장염비브리오, 콜레라, 비브리오 불니피쿠스, 리스테리아 모노사이토제네스, 병원성대장균(EPEC, EHEC, EIEC, ETEC, EAEC), 바실러스세레우스(설사형), 쉬겔라, 여시니아 엔테로콜리티카, 캠필로박터 제주니, 캠필로박터 콜리"
+   },
+   "medical": []
+  },
+  {
+   "id": "BOTULISM",
+   "cause_ko": "클로스트리디움 보툴리눔",
+   "latin": "Clostridium botulinum",
+   "category": "BACTERIA",
+   "mechanism": "PREFORMED_TOXIN",
+   "mechanism_quote": {
+    "src": "MFDS_2026",
+    "page": 122,
+    "section": "특징",
+    "text": "\u0007독소는 매우 독성이 강하여 마우스경구 치사량은 0.001μg이며, 0.1μg 정도로 인간에게 중독을 일으킬 수 있으나, 열에 불안정하여 80℃, 20분과 100℃, 1~2분 가열로 파괴"
+   },
+   "props": {
+    "spore": {
+     "value": true,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 122,
+      "section": "특징",
+      "text": "\u0007그람양성의 편성혐기성 간균이며 세포 한쪽 끝에 난 원형의아포를 형성하여 운동성을 가지고 있음"
+     }
+    },
+    "toxin_heat_stable": {
+     "value": false,
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 122,
+      "section": "특징",
+      "text": "\u0007독소는 매우 독성이 강하여 마우스경구 치사량은 0.001μg이며, 0.1μg 정도로 인간에게 중독을 일으킬 수 있으나, 열에 불안정하여 80℃, 20분과 100℃, 1~2분 가열로 파괴"
+     }
+    }
+   },
+   "conditions": [
+    {
+     "code": "CANNED_PRESERVED",
+     "label": "통조림·병조림·저장식품",
+     "relation": "ASSOCIATED",
+     "quote": {
+      "src": "MFDS_2026",
+      "page": 122,
+      "section": "원인식품",
+      "text": "\u0007통조림, 병조림, 레토르트 식품, 식육, 소시지, 생선 등"
+     }
+    }
+   ],
+   "medical": [
+    {
+     "src": "CDC_BOT_HCP",
+     "text": "immediately call your state public health department for expert clinical consultation."
+    },
+    {
+     "src": "CDC_BOT_HCP",
+     "text": "request antitoxin immediately and begin treatment as soon as possible."
+    }
+   ],
+   "red_flag": "신경 증상(현기증·두통·신경 장애·호흡 곤란, 식약처 지침)이 있으면 기록 분석보다 즉시 응급 진료가 먼저예요.",
+   "analysis_scope": "REFERENCE_ONLY",
+   "scope_reason": "응급 신경계 질환 — 식사 후보 분석 대신 위험 신호 안내",
+   "growth_model": "NOT_VALIDATED",
+   "mechanism_ko": "음식 안에 미리 생긴 독소 섭취",
+   "fsk_class": "독소형",
+   "fsk_class_quote": {
+    "src": "FSK_CAUSE",
+    "text": "독소형 — 황색포도상구균, 클로스트리디움 퍼프린젠스, 클로스트리디움 보툴리눔, 바실러스세레우스(구토형)"
+   }
+  }
+ ]
+}

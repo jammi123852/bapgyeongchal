@@ -1,0 +1,93 @@
+{
+ "version": "growth_model_compare_v1",
+ "rows": [
+  {
+   "eval": "연어 같은 균주·온도, 가열 조건 하나 빼고 예측",
+   "model": "BARANYI",
+   "median_rmse": 1.14,
+   "n": 18
+  },
+  {
+   "eval": "연어 같은 균주·온도, 가열 조건 하나 빼고 예측",
+   "model": "CONSTANT",
+   "median_rmse": 2.47,
+   "n": 18
+  },
+  {
+   "eval": "연어 같은 균주·온도, 가열 조건 하나 빼고 예측",
+   "model": "GOMPERTZ",
+   "median_rmse": 1.17,
+   "n": 18
+  },
+  {
+   "eval": "연어 같은 균주·온도, 가열 조건 하나 빼고 예측",
+   "model": "LOGISTIC",
+   "median_rmse": 1.22,
+   "n": 18
+  },
+  {
+   "eval": "연어 같은 균주·온도, 가열 조건 하나 빼고 예측",
+   "model": "LOGLINEAR",
+   "median_rmse": 1.28,
+   "n": 18
+  },
+  {
+   "eval": "연어로 맞춘 값으로 돼지고기 예측(새 식품)",
+   "model": "BARANYI",
+   "median_rmse": 5.21,
+   "n": 6
+  },
+  {
+   "eval": "연어로 맞춘 값으로 돼지고기 예측(새 식품)",
+   "model": "CONSTANT",
+   "median_rmse": 1.81,
+   "n": 6
+  },
+  {
+   "eval": "연어로 맞춘 값으로 돼지고기 예측(새 식품)",
+   "model": "GOMPERTZ",
+   "median_rmse": 3.94,
+   "n": 6
+  },
+  {
+   "eval": "연어로 맞춘 값으로 돼지고기 예측(새 식품)",
+   "model": "LOGISTIC",
+   "median_rmse": 3.96,
+   "n": 6
+  },
+  {
+   "eval": "연어로 맞춘 값으로 돼지고기 예측(새 식품)",
+   "model": "LOGLINEAR",
+   "median_rmse": 4.67,
+   "n": 6
+  }
+ ],
+ "secondary": [
+  {
+   "model": "RATKOWSKY",
+   "mae": 0.043,
+   "n": 18
+  },
+  {
+   "model": "CTMI",
+   "mae": 0.03,
+   "n": 21
+  },
+  {
+   "model": "MEAN",
+   "mae": 0.244,
+   "n": 21
+  },
+  {
+   "model": "LINEAR_T",
+   "mae": 0.119,
+   "n": 21
+  }
+ ],
+ "notes": [
+  "관측 초기값을 준 평가예요(학습 초기값 평가는 outputs/m61/model/summary.json).",
+  "새 식품(돼지고기)에서는 모든 성장 모델이 '초기값 유지' 기준선보다 오차가 컸어요 — 다른 식품으로 옮겨 쓰지 않아요.",
+  "살모넬라 온도 모델은 Oscar(2002) 한 연구의 조리 닭고기 성장률(2차 자료) 안에서 온도 하나씩 빼고 잰 값이에요.",
+  "실제 냉장고 속 식품의 균 수·독소량을 계산하지 않아요."
+ ]
+}
