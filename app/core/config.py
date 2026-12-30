@@ -38,13 +38,21 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24 * 7
 
     # Eat-First 기본 알고리즘 (baseline0 | baseline1). algorithm_version 으로 행마다 기록된다.
-    eat_first_algorithm: str = "baseline1"
+    eat_first_algorithm: str = "policy1"  # FINAL-3: 개봉 후 3일 일괄 규칙(baseline1) 대신 식품별 공식 보관 정책
 
     # OCR 서버 (ocr_service/, 별도 venv). 사진 → 소비기한 후보.
     ocr_service_url: str = "http://127.0.0.1:8001"
     ocr_timeout_seconds: float = 60.0
     # 이웃 나눔 사진 저장 폴더 (git 제외 data/ 아래). 비우면 프로젝트 루트의 data/share_photos
     share_photo_dir: str = ""
+    # M5 공동 식사 웹 확인 링크(앱 설치 없이 참여). 보안 검토 전에는 실제 서비스에서 켜지 않는다(기본 꺼짐).
+    guest_web_enabled: bool = False
+    # M6: 공동 섭취자 기능 전체(공동 식사·초대·참여자 증상 공유·웹 참여) — 사용자 요청으로 활성 기능에서 제외(기본 꺼짐, 코드 보존)
+    shared_meal_enabled: bool = False
+    # FINAL-1 데모 모드: 회원가입 없이 가상 기록으로 체험. 공개 배포 전에는 별도 승인 필요.
+    demo_mode_enabled: bool = True
+    demo_starts_per_ip_hour: int = 20  # 한 주소에서 1시간에 만들 수 있는 데모 수
+    demo_starts_per_hour: int = 300  # 전체 1시간 상한(서버 자원 보호)
 
     # 레시피 수집 (scripts/import_recipes_*.py 만 사용, 앱 요청 경로에서는 부르지 않는다).
     # 둘 다 무료 키. 값은 .env 에만 둔다.

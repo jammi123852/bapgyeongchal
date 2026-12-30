@@ -83,6 +83,8 @@ def record_event(
 
 def create_item(db: Session, user: User, values: dict[str, Any]) -> InventoryItem:
     item = InventoryItem(user_id=user.id, remaining_ratio=Decimal("1"), **values)
+    if item.quantity is not None and item.quantity_remaining is None:
+        item.quantity_remaining = item.quantity  # M1.5: 새로 등록한 수량 = 남은 수량
     db.add(item)
     db.flush()
     db.refresh(item)

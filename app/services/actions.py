@@ -132,6 +132,12 @@ def undo_action(db: Session, item: InventoryItem, action_id: uuid.UUID, now: dat
         item,
         {"status": InventoryStatus.ACTIVE, "remaining_ratio": action.previous_remaining_ratio},
     )
+    # M1.5: 요리 사용량 기록이 있으면 남은 수량도 그 전 값으로 되돌린다
+    from app.models import ItemUse
+    use = db.scalar(sa.select(ItemUse).where(ItemUse.user_action_id == action.id))
+    if use is not None:
+        item.quantity_remaining = use.prev_remaining
+        db.delete(use)
     action.undone_at = now
     db.flush()
     return action

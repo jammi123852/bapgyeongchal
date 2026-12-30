@@ -33,6 +33,7 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from fastapi import FastAPI, File, HTTPException, UploadFile  # noqa: E402
 
+from app.services.expiry_kind import BoxLine, link_kinds, shown_best  # noqa: E402
 from app.services.expiry_parse import find_dates, pick_expiry  # noqa: E402
 from app.services.name_candidates import OcrLine, name_candidates  # noqa: E402
 from ocr_service.roi import DEFAULT_ONNX, RoiDetector  # noqa: E402
@@ -50,6 +51,9 @@ ROI_ONNX = Path(os.environ.get("OCR_ROI_ONNX", str(DEFAULT_ONNX)))
 ROI_MIN_SCORE = 0.1
 ROI_MAX_CROPS = 3
 ROI_PAD = 0.15
+# QA-02: 날짜 종류 문구 연결(한국어 인식 모델). 날짜 종류를 모르는 후보가 있을 때만 실행. 0 이면 끔(비교 평가용)
+KIND_LINK = os.environ.get("OCR_KIND_LINK", "1") != "0"
+KIND_ADD = os.environ.get("OCR_KIND_ADD", "1") != "0"  # OCR-B4 후보 추가(평가 결과로 채택 여부 결정)
 
 app = FastAPI(title="SoloSafe OCR", version="0.2.0")
 
@@ -173,6 +177,11 @@ async def expiry(image: UploadFile = File(...)) -> dict:
 
     candidates = [c for line in lines for c in find_dates(line, today)] or find_dates(" ".join(lines), today)
     best = pick_expiry(lines, today)
+    kind_source: dict = {}
+    kr_lines: list[str] = []
+    if KIND_LINK and candidates and any(getattr(c, "keyword_kind", None) is None for c in candidates):
+        with _engine_lock:
+            candidates, best, kind_source, kr_lines = link_candidate_kinds(picture, candidates, best, today)
 
     def as_json(c) -> dict:
         return {
@@ -182,17 +191,76 @@ async def expiry(image: UploadFile = File(...)) -> dict:
             "near_keyword": c.near_keyword,
             "ambiguous": c.ambiguous,
             "alternatives": [d.isoformat() for d in c.alternatives],
+            "kind": getattr(c, "keyword_kind", None),  # QA-01: 근처 문구 종류(EXPIRY·SELL_BY·BEST_BEFORE·MFG, 없으면 확인 불가)
+            "kind_source": "DATE_LINE" if getattr(c, "keyword_kind", None) and c.value not in kind_source else kind_source.get(c.value),
         }
 
+    # QA-01: 결과 상태 — 앱은 어떤 경우에도 사용자가 고르거나 입력해야 소비기한으로 확정한다
+    exp_c = [c for c in candidates if getattr(c, "keyword_kind", None) != "MFG"]
+    dates = {c.value for c in exp_c} | {a for c in exp_c for a in c.alternatives}
+    if not candidates:
+        status = "NONE"
+    elif not exp_c:
+        status = "MFG_ONLY"
+    elif len(dates) > 1 or any(c.precision != "day" for c in exp_c):
+        status = "MULTIPLE"
+    elif exp_c[0].keyword_kind is None:
+        status = "SINGLE_TYPE_UNKNOWN"
+    else:
+        status = "SINGLE"
     return {
-        "best": as_json(best) if best else None,
+        "status": status,
+        "best": as_json(best) if best and getattr(best, "keyword_kind", None) != "MFG" else None,
         "candidates": [as_json(c) for c in candidates],
         "lines": lines,
         "seconds": round(time.perf_counter() - started, 2),
         "stage": stage,
         "roi_boxes": roi_boxes,
         "engine": f"YOLOX-s ROI + PaddleOCR {DET_MODEL} + {REC_MODEL}" if get_detector() else f"PaddleOCR {DET_MODEL} + {REC_MODEL}",
+        "kind_engine": NAME_REC_MODEL if kr_lines else None,
+        "kind_lines": kr_lines,
     }
+
+
+def read_box_lines(engine, image: np.ndarray) -> list[BoxLine]:
+    out: list[BoxLine] = []
+    for page in engine.predict(image):
+        boxes = page.get("rec_boxes")
+        for i, text in enumerate(page["rec_texts"]):
+            b = boxes[i] if boxes is not None and i < len(boxes) else None
+            if b is not None and len(b) == 4:
+                out.append(BoxLine(text, float(b[0]), float(b[1]), float(b[2]), float(b[3])))
+    return out
+
+
+def link_candidate_kinds(picture: np.ndarray, candidates: list, best, today: date, add_missing: bool | None = None):
+    """QA-02: 종류를 모르는 날짜 후보에 한국어 문구 위치로 종류를 붙인다(날짜 값·후보 수는 바꾸지 않음).
+    반환: (후보, best, {날짜: 연결 근거}, 한국어 줄). best 가 제조일로 연결되면 best 없음(앱에서 사용자가 고름)."""
+    from dataclasses import replace
+
+    kr = read_box_lines(get_name_engine(), shrink(picture))
+    linked = link_kinds(kr, today)
+    src: dict = {}
+    out = []
+    for c in candidates:
+        if getattr(c, "keyword_kind", None) is None and c.value in linked:
+            k, how = linked[c.value]
+            c = replace(c, keyword_kind=k, near_keyword=c.near_keyword or k != "MFG")
+            src[c.value] = how
+        out.append(c)
+    if best is not None and best.value in linked and getattr(best, "keyword_kind", None) is None:
+        best = replace(best, keyword_kind=linked[best.value][0])
+    # QA-02 OCR-B4: 날짜 모델이 놓쳤지만 한국어 줄에서 '같은 줄 문구'와 함께 읽힌 날짜를 후보로 더한다(자동 선택 안 함 — 앱에서 사용자가 고름)
+    if KIND_ADD if add_missing is None else add_missing:
+        have = {c.value for c in out}
+        for b in kr:
+            for c in find_dates(b.text, today):
+                if c.value not in have and c.keyword_kind is not None and linked.get(c.value, (None, ""))[1] == "SAME_LINE":
+                    out.append(c)
+                    have.add(c.value)
+                    src[c.value] = "KOREAN_LINE_ADDED"
+    best = shown_best(out, best)
+    return out, best, src, [b.text for b in kr]
 
 
 def read_lines_with_size(engine, image: np.ndarray) -> list[OcrLine]:

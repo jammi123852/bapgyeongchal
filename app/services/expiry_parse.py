@@ -61,6 +61,13 @@ MONTHS = {
     for m in names
 }
 
+# QA-01 추가: 날짜 근처 문구의 종류(소비기한·유통기한·품질유지기한은 같은 뜻이 아니다 · 제조일류는 소비기한이 아니다)
+KEYWORD_KINDS = (
+    ("MFG", ("제조", "생산", "포장일", "MFG", "MFD", "PROD", "PACKED", "PKD")),
+    ("BEST_BEFORE", ("품질유지기한", "BEST BEFORE", "BEST BY", "BB")),
+    ("SELL_BY", ("유통기한",)),
+    ("EXPIRY", ("소비기한", "까지", "EXP", "USE BY")),
+)
 YEAR_MIN, YEAR_MAX = 2000, 2099
 
 _SEP = r"\s*[./\-\s]\s*"
@@ -77,6 +84,8 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("YYYYMM.DD", re.compile(r"(?<!\d)(?P<y>20\d{2})(?P<m>\d{2})[./\-](?P<d>\d{2})(?!\d)")),
     ("0YY.MM.DD", re.compile(r"(?<![\d.])0(?P<yy>\d{2})\.(?P<m>\d{2})\.(?P<d>\d{2})(?!\d)")),
     ("AA.BB.CC", re.compile(rf"(?<!\d)(?P<a>\d{{2}}){_SEP}(?P<b>\d{{2}}){_SEP}(?P<c>\d{{2}})(?!\d)")),
+    # QA-01: 두 자리 연도 + 한 자리 월·일(예: 27.1.9). 점 구분만, 월·일 중 하나 이상이 한 자리일 때(_from_match 에서 확인)
+    ("AA.B.C", re.compile(r"(?<![\d.])(?P<a>\d{2})\.\s?(?P<b>\d{1,2})\.\s?(?P<c>\d{1,2})(?![\d.])")),
     # 붙여 쓴 20210702. 로트번호 오인을 막기 위해 정확히 8자리 + 20xx + 실제 존재하는 날짜만
     ("YYYYMMDD", re.compile(r"(?<!\d)(?P<y>20\d{2})(?P<m>\d{2})(?P<d>\d{2})(?!\d)")),
     # 월 뒤에 숫자가 더 이어지면(잘못된 연월일의 일부) 연-월 로 보지 않는다.
@@ -95,6 +104,7 @@ class DateCandidate:
     ambiguous: bool  # 일/월 또는 연도 위치 해석이 둘 이상 가능했음
     plausible: bool = True  # 기준일 창(또는 2015~2040년) 안의 날짜인가
     alternatives: tuple[date, ...] = ()  # 고르지 않은 다른 해석들
+    keyword_kind: str | None = None  # QA-01: 근처 문구 종류 EXPIRY/SELL_BY/BEST_BEFORE/MFG (없으면 None — 유형 확인 불가)
 
 
 def is_plausible(value: date, today: date | None) -> bool:
@@ -139,15 +149,38 @@ def _has_keyword(text: str, start: int, end: int, window: int = 12) -> bool:
     return any(k in around for k in KEYWORDS)
 
 
+def keyword_kind(text: str, start: int, end: int, window: int = 12) -> str | None:
+    """날짜 근처 문구의 종류. 날짜 앞 문구(라벨은 보통 날짜 앞)를 먼저, 없으면 날짜 뒤 문구(예: '…까지')를 본다.
+    제조일과 소비기한이 한 줄에 있어도 날짜마다 따로 정한다."""
+    before: tuple[int, str] | None = None
+    after: tuple[int, str] | None = None
+    for kind, words in KEYWORD_KINDS:
+        for w in words:
+            for mm in re.finditer(re.escape(w), text):
+                if mm.end() <= start and start - mm.end() <= window:
+                    d = start - mm.end()
+                    if before is None or d < before[0]:
+                        before = (d, kind)
+                elif mm.start() >= end and mm.start() - end <= window:
+                    d = mm.start() - end
+                    if after is None or d < after[0]:
+                        after = (d, kind)
+    # 앞 문구가 바로 앞 날짜의 꼬리일 수 있다('26.12.20 소비기한 27.1.9' 의 '소비기한'은 뒤 날짜 라벨) — 뒤 문구가 '까지'면 그것이 우선
+    if after and after[1] == "EXPIRY" and text[end:end + after[0] + 2].strip().startswith("까지"):
+        return "EXPIRY"
+    return (before or after or (None, None))[1]
+
+
 def _from_match(name: str, m: re.Match[str], text: str, today: date | None = None) -> list[DateCandidate]:
     g = m.groupdict()
-    near = _has_keyword(text, m.start(), m.end())
+    kk = keyword_kind(text, m.start(), m.end())
+    near = _has_keyword(text, m.start(), m.end()) and kk != "MFG"
     raw = m.group(0).strip()
 
     def cand(value: date | None, precision: str = "day", ambiguous: bool = False) -> list[DateCandidate]:
         if value is None:
             return []
-        return [DateCandidate(value, precision, raw, name, near, ambiguous, is_plausible(value, today))]
+        return [DateCandidate(value, precision, raw, name, near, ambiguous, is_plausible(value, today), (), kk)]
 
     def choose(options: list[date | None]) -> list[DateCandidate]:
         """해석 목록(우선순위 순)에서 말이 되는 첫 해석을 고르고 나머지는 alternatives 로."""
@@ -159,9 +192,10 @@ def _from_match(name: str, m: re.Match[str], text: str, today: date | None = Non
             return []
         plausible = [o for o in unique if is_plausible(o, today)]
         primary = (plausible or unique)[0]
-        others = tuple(o for o in unique if o != primary)
+        # QA-01: 말이 되는 해석이 있으면 말이 안 되는 해석(예: 26.12.20 → 2020-12-26)은 후보로 내지 않는다
+        others = tuple(o for o in unique if o != primary and (not plausible or o in plausible))
         return [DateCandidate(primary, "day", raw, name, near, bool(others),
-                              is_plausible(primary, today), others)]
+                              is_plausible(primary, today), others, kk)]
 
     if name in ("Y년M월D일", "YMD", "YYYYMM.DD", "YYYYMMDD"):
         return cand(_valid(int(g["y"]), int(g["m"]), int(g["d"])))
@@ -188,6 +222,15 @@ def _from_match(name: str, m: re.Match[str], text: str, today: date | None = Non
             _valid(_two_digit_year(c), b, a),  # 일/월/연 05.10.26
             _valid(_two_digit_year(a), b, c),  # 연/월/일 26.10.05
             _valid(_two_digit_year(c), a, b),  # 월/일/연 10.05.26
+        ])
+    if name == "AA.B.C":
+        a, b, c = int(g["a"]), int(g["b"]), int(g["c"])
+        if len(g["b"]) == 2 and len(g["c"]) == 2:
+            return []  # 두 자리씩이면 AA.BB.CC 가 맡는다
+        return choose([
+            _valid(_two_digit_year(c), b, a),  # 일/월/연
+            _valid(_two_digit_year(a), b, c),  # 연/월/일 27.1.9
+            _valid(_two_digit_year(c), a, b),  # 월/일/연
         ])
     if name == "YM":
         return cand(_month_end(int(g["y"]), int(g["m"])), "month")
@@ -231,5 +274,5 @@ def pick_expiry(lines: list[str], today: date | None = None) -> DateCandidate | 
         candidates = find_dates(" ".join(lines), today)
     if not candidates:
         return None
-    # 1) 키워드 근처 2) 말이 되는 날짜 3) 일 단위 정밀도 4) 가장 늦은 날짜
-    return max(candidates, key=lambda c: (c.near_keyword, c.plausible, c.precision == "day", c.value))
+    # 1) 키워드 근처 2) 제조일 문구 근처가 아님(QA-01) 3) 말이 되는 날짜 4) 일 단위 정밀도 5) 가장 늦은 날짜
+    return max(candidates, key=lambda c: (c.near_keyword, c.keyword_kind != "MFG", c.plausible, c.precision == "day", c.value))
