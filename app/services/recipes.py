@@ -25,7 +25,6 @@ from sqlalchemy.orm import Session
 from app.core.enums import InventoryStatus
 from app.db.base import not_deleted
 from app.models import InventoryItem, Recipe, User
-from app.services.eat_first import effective_date_baseline1
 from app.services.ingredients import is_pantry, normalize, same_ingredient
 from app.services.recipe_tags import EASY_STYLE, STYLES
 
@@ -138,9 +137,11 @@ class Suggestion:
 
 
 def _fridge(items: Sequence[InventoryItem], today: date) -> list[tuple[InventoryItem, str, int | None]]:
+    """FINAL-3: 재료의 '쓰면 좋은 날' = 공통 식품 정책(food_policy)이 붙인 날(표시 소비기한·식품별 공식 권장 기간 중 이른 날).
+    정책 값이 없으면(순수 함수 시험 등) 표시 소비기한만 쓴다. 개봉 후 3일 일괄 규칙은 쓰지 않는다."""
     out = []
     for item in items:
-        effective = effective_date_baseline1(item)
+        effective = getattr(item, "_policy_deadline", item.expiry_date)
         days = None if effective is None else (effective - today).days
         if days is not None and days < 0:
             continue  # 기한 지난 것은 재료로 쓰지 않는다
@@ -198,7 +199,23 @@ def _load(db: Session, user: User, now: datetime | None) -> tuple[list[Recipe], 
         InventoryItem.status == InventoryStatus.ACTIVE,
         not_deleted(InventoryItem),
     )))
-    return list(db.scalars(sa.select(Recipe))), items, today
+    return list(db.scalars(sa.select(Recipe))), usable_items(db, user, items, now), today
+
+
+def usable_items(db: Session, user: User, items: list[InventoryItem], now: datetime | None = None) -> list[InventoryItem]:
+    """FINAL-3: 레시피 재료로 쓸 수 있는 구매분만. 회수 확인 필요·소비기한 지남·공식 권장 기간 지남·보관 권고 위반·보관 정보 부족은 빼고,
+    같은 이름이라도 구매분마다 따로 판단한다(문제 있는 구매분을 대신 고르지 않음)."""
+    from app.services.food_policy import assess_many
+
+    A = assess_many(db, user, items, now)
+    out = []
+    for it in items:
+        a = A[it.id]
+        if a.blocked or a.needs_check:
+            continue
+        it._policy_deadline = a.deadline  # 정렬·임박 판단용(저장하지 않는 값)
+        out.append(it)
+    return out
 
 
 def suggest(

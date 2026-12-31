@@ -76,6 +76,8 @@ def recovery_code_status(user: User = Depends(get_current_user)) -> RecoveryCode
 @router.post("/auth/recovery-code", response_model=RecoveryCodeResponse, status_code=status.HTTP_201_CREATED)
 def create_recovery_code(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> RecoveryCodeResponse:
     """새 복구 코드를 만든다. 예전 코드는 더 이상 쓸 수 없다. 원문은 이 응답에서만 보인다."""
+    if user.demo_session_id is not None:  # FINAL-1: 데모 계정은 다른 기기로 옮기지 않는다
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="데모 계정에서는 복구 코드를 만들 수 없어요.")
     for _ in range(3):  # 80비트라 겹칠 일은 사실상 없지만 unique 위반이면 다시 만든다
         code = new_recovery_code()
         normalized = normalize_recovery_code(code)

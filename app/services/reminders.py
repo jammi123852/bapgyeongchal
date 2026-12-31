@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.enums import InventoryStatus
 from app.db.base import not_deleted
 from app.models import InventoryItem, User
-from app.services.eat_first import FORBIDDEN_WORDS, effective_date_baseline1
+from app.services.eat_first import FORBIDDEN_WORDS
 
 MAX_NAMES = 3  # 알림 한 줄에 이름은 3개까지, 나머지는 '외 N개'
 
@@ -39,7 +39,7 @@ def _names(names: list[str]) -> str:
 def build_reminders(items: list[InventoryItem], today: date, days: int) -> list[Reminder]:
     due: dict[date, list[str]] = {}
     for item in items:
-        effective = effective_date_baseline1(item)
+        effective = getattr(item, "_policy_deadline", item.expiry_date)  # FINAL-3: 공통 식품 정책의 날(개봉 후 3일 일괄 규칙 없음)
         if effective is not None and effective >= today:
             due.setdefault(effective, []).append(item.custom_name.strip())
     out: list[Reminder] = []
@@ -72,4 +72,6 @@ def upcoming(db: Session, user: User, days: int, now: datetime | None = None) ->
         InventoryItem.status == InventoryStatus.ACTIVE,
         not_deleted(InventoryItem),
     )))
-    return build_reminders(items, today, days)
+    from app.services.recipes import usable_items
+
+    return build_reminders(usable_items(db, user, items, now), today, days)  # 먹지 않기를 권하는 식품은 '먼저 먹을 것' 알림에서 뺀다

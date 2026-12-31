@@ -79,6 +79,11 @@ def allowed_praises(rating: int) -> tuple[str, ...]:
     return POSITIVE_PRAISES if rating > 0 else NEGATIVE_PRAISES
 
 
+def same_demo_scope(a: User, b: User) -> bool:
+    """FINAL-1: 데모 세션끼리만 서로 보인다. 일반 계정(None)은 일반 계정끼리, 데모 계정은 같은 데모 세션끼리."""
+    return a.demo_session_id == b.demo_session_id
+
+
 def visible_to(viewer: User, post: SharePost, km: float | None) -> bool:
     """목록에 보일 게시물인가 (반경·동네 조건만; 상태·기한은 따로 거른다)."""
     if km is not None:

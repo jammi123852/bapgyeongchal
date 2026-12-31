@@ -80,3 +80,5 @@ class EatFirstResponse(BaseModel):
     algorithm_version: str
     local_date: date
     entries: list[EatFirstEntry]
+    # FINAL-3: 보관 정보가 부족해 먼저 먹을 것 순위에 넣지 않은 식품(확인 필요). 기본은 빈 목록
+    needs_check: list[InventoryItemResponse] = []

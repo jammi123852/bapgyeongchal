@@ -50,6 +50,7 @@ from app.services.share import (
     profile_ready,
     round_coord,
     shown_distance,
+    same_demo_scope,
     visible_to,
 )
 from app.services.share_photos import NAME_PATTERN, PhotoError, delete_photo, photo_dir, save_photo
@@ -127,6 +128,9 @@ def _get_post(db: Session, viewer: User, post_id: uuid.UUID) -> SharePost:
     post = db.get(SharePost, post_id)
     if post is None or (post.status == SharePostStatus.DELETED and post.user_id != viewer.id):
         raise _not_found()
+    owner = db.get(User, post.user_id)
+    if owner is None or not same_demo_scope(viewer, owner):  # FINAL-1 데모 세션 격리
+        raise _not_found()
     return post
 
 
@@ -165,6 +169,12 @@ def create_post(
         item = db.get(InventoryItem, body.inventory_item_id)
         if item is None or item.user_id != user.id or item.is_deleted or item.status != InventoryStatus.ACTIVE:
             raise _not_found("냉장고 음식")
+        # FINAL-3: 공통 식품 정책 — 먹지 않기를 권하는 식품·보관 정보가 부족한 식품은 나눔으로 올리지 않는다
+        from app.services.food_policy import assess
+        pol = assess(db, user, item)
+        if pol.blocked:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="먹지 않기를 권하는 식품이라 나눌 수 없어요.")
+        # 보관 위치 기록이 없을 뿐인 식품(E)은 막지 않는다 — 공식 근거 없는 새 일괄 제한을 만들지 않기 위해(나눔은 사용자가 직접 올리는 경우만)
         item_name = item_name or item.custom_name[:60]
         expiry = expiry or item.expiry_date
     if not item_name:
@@ -210,6 +220,8 @@ def list_posts(
         SharePost.expiry_date >= today,
         SharePost.user_id != user.id,
         User.deleted_at.is_(None),
+        # FINAL-1: 일반 계정에는 데모 계정 게시물이 안 보이고, 데모 계정에는 같은 데모 세션 게시물만 보인다
+        User.demo_session_id.is_(None) if user.demo_session_id is None else User.demo_session_id == user.demo_session_id,
     )
     if trade_type is not None:
         query = query.where(SharePost.trade_type == trade_type)
@@ -563,7 +575,8 @@ def received_reviews(
 
 @router.post("/reviews/seen", status_code=status.HTTP_204_NO_CONTENT)
 def mark_reviews_seen(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
-    user.share_reviews_seen_at = datetime.now(UTC)
+    # M6.3: 후기 작성 시각(DB now())과 같은 시계로 비교 — 서버 시계를 쓰면 순간 시계 차이로 방금 본 후기가 다시 "새 후기"로 남음
+    user.share_reviews_seen_at = db.scalar(sa.select(sa.func.now()))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -574,7 +587,7 @@ def neighbor_profile(
 ) -> NeighborProfileOut:
     """이웃 프로필: 닉네임·동네·매너 온도·받은 칭찬. 좌표·이메일·기기 정보는 없다."""
     target = db.get(User, user_id)
-    if target is None or target.is_deleted:
+    if target is None or target.is_deleted or not same_demo_scope(user, target):
         raise _not_found("이웃")
     reviews = list(db.scalars(sa.select(ShareReview).where(ShareReview.reviewee_id == target.id)))
     counts: dict[str, int] = {}

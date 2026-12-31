@@ -46,6 +46,7 @@ def eat_first(
             )
             for recommendation, ranked in batch.entries
         ],
+        needs_check=[InventoryItemResponse.model_validate(i) for i in batch.needs_check],
     )
 
 

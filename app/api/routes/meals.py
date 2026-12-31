@@ -63,6 +63,10 @@ class MealOut(BaseModel):
     dining_type: DiningType
     features: list[MealFeature]
     main_ingredients: list[str] | None
+    # FINAL-2: 먹은 시각 정확도(EXACT/RANGE/DATE/UNKNOWN). UNKNOWN 이면 eaten_at 은 '기록한 시각'일 뿐 실제로 먹은 때가 아니다
+    eaten_precision: str | None = None
+    eaten_latest: datetime | None = None
+    recorded_at: datetime | None = None
 
 
 class MealCreated(BaseModel):
@@ -72,7 +76,9 @@ class MealCreated(BaseModel):
 
 def _out(m: MealLog) -> MealOut:
     return MealOut(id=m.id, name=m.name, eaten_at=m.eaten_at, dining_type=m.dining_type,
-                   features=[MealFeature(f) for f in m.features], main_ingredients=m.main_ingredients)
+                   features=[MealFeature(f) for f in m.features], main_ingredients=m.main_ingredients,
+                   eaten_precision=getattr(m, "eaten_precision", None), eaten_latest=getattr(m, "eaten_latest", None),
+                   recorded_at=getattr(m, "created_at", None))
 
 
 @router.post("/meals", response_model=MealCreated, status_code=status.HTTP_201_CREATED)

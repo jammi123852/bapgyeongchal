@@ -95,6 +95,14 @@ def update_item(
     if "expiry_date" in changes:
         # 수정 화면에서 날짜를 바꾸면 사람이 정한 값이다 (OCR 정확도 측정용 구분).
         changes["expiry_source"] = ExpirySource.MANUAL
+    # M1.5: 처음 수량을 고쳤고 아직 요리에 쓴 기록이 없으면 남은 수량도 같이 맞춘다(쓴 기록이 있으면 그대로 — 지어내지 않음)
+    if "quantity" in changes and "quantity_remaining" not in changes:
+        from app.services.item_use import has_uses
+        if not has_uses(db, item) and (item.remaining_ratio is None or item.remaining_ratio == 1):
+            changes["quantity_remaining"] = changes["quantity"]
+    if changes.get("quantity_remaining") is not None and (changes.get("quantity", item.quantity) is None
+                                                          or changes["quantity_remaining"] > changes.get("quantity", item.quantity)):
+        raise HTTPException(status_code=422, detail="남은 양은 처음 수량보다 클 수 없어요.")
     inventory_service.apply_changes(db, item, changes)
     db.commit()
     db.refresh(item)

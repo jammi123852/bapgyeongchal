@@ -43,6 +43,10 @@ class InventoryItemCreate(BaseModel):
     storage_type: StorageType | None = None
     quantity: Decimal | None = Field(default=None, gt=0)
     quantity_unit: str | None = Field(default=None, max_length=20)
+    # M1.5/M4: 제품 식별 정보(선택) — 회수 정보 대조용. 모르면 비워 둔다
+    barcode: str | None = Field(default=None, max_length=32)
+    manufacturer: str | None = Field(default=None, max_length=60)
+    lot_no: str | None = Field(default=None, max_length=40)
     # 이름이 애매한 음식('엄마 반찬')의 종류·주재료 (선택)
     food_kind: FoodKind | None = None
     main_ingredients: list[str] | None = Field(default=None, max_length=8)
@@ -71,6 +75,12 @@ class InventoryItemUpdate(BaseModel):
     storage_type: StorageType | None = None
     quantity: Decimal | None = Field(default=None, gt=0)
     quantity_unit: str | None = Field(default=None, max_length=20)
+    # M1.5: 남은 양을 직접 고치기(사용량을 모를 때)
+    quantity_remaining: Decimal | None = Field(default=None, ge=0)
+    # M1.5/M4: 제품 식별 정보(선택) — 회수 정보 대조용. 모르면 비워 둔다
+    barcode: str | None = Field(default=None, max_length=32)
+    manufacturer: str | None = Field(default=None, max_length=60)
+    lot_no: str | None = Field(default=None, max_length=40)
     food_kind: FoodKind | None = None
     main_ingredients: list[str] | None = Field(default=None, max_length=8)
 
@@ -105,6 +115,10 @@ class InventoryItemResponse(BaseModel):
     food_kind: FoodKind | None
     main_ingredients: list[str] | None
     remaining_ratio: Decimal | None
+    quantity_remaining: Decimal | None = None  # M1.5: None = 모름
+    barcode: str | None = None
+    manufacturer: str | None = None
+    lot_no: str | None = None
     status: InventoryStatus
     created_at: datetime
     updated_at: datetime

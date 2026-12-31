@@ -25,7 +25,8 @@ NO_DATE_SCORE = Decimal("99999")
 
 class Algorithm(str, Enum):
     BASELINE0 = "baseline0"
-    BASELINE1 = "baseline1"
+    BASELINE1 = "baseline1"  # 연구 기준선(개봉 후 3일 일괄 규칙 포함) — FINAL-3 부터 활성 판단에 쓰지 않음
+    POLICY1 = "policy1"  # FINAL-3: 식품별 공식 보관 정책(food_policy) 기반. 일괄 개봉 기간 없음
 
 
 # --- 이유 코드와 UI 문구 (1:1, 템플릿에서만 생성) ---
@@ -36,6 +37,9 @@ REASON_TEMPLATES: dict[str, str] = {
     "expiry_dn": "소비기한 D-{n}",
     "opened_n_days": "개봉한 지 {n}일 됐어요",
     "no_expiry": "소비기한이 등록되지 않았어요",
+    "storage_check": "보관 정보가 부족해요. 보관 상태를 먼저 확인해 주세요",
+    "policy_dn": "권장 보관 기간 D-{n}",  # FINAL-3: 식품별 공식 권장 기간이 표시 소비기한보다 먼저 끝날 때
+    "policy_d0": "권장 보관 기간이 오늘까지예요",  # FINAL-2: 정보 부족 식품을 정상 식품처럼 권하지 않음
 }
 # opened_n_days 의 n=0 표기 ("개봉한 지 0일" 대신)
 OPENED_TODAY_TEXT = "오늘 개봉했어요"

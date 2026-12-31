@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
+from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import model_validator, BaseModel, Field
 
 from app.core.enums import RecipeEventType, RecipeSource
 
@@ -15,6 +17,10 @@ class RecipeUse(BaseModel):
     days_left: int | None
     urgent: bool
     amount: str  # 이 요리에 쓰는 양 (레시피 표기, 없으면 '')
+    # M1.5: 남은 수량(모르면 None)·단위, 레시피 양을 이 재료 단위로 바꾼 '초안'(확인 전에는 저장하지 않음)
+    remaining: Decimal | None = None
+    unit: str | None = None
+    draft_amount: Decimal | None = None
 
 
 class PriceInfo(BaseModel):
@@ -87,13 +93,48 @@ class RecipeEventRequest(BaseModel):
     event_type: RecipeEventType
 
 
+class ItemUseIn(BaseModel):
+    """M1.5: 재고 하나를 얼마나 썼는지. ALL(남은 것 모두) / AMOUNT(확인한 양) / UNKNOWN(양 모름)."""
+
+    item_id: uuid.UUID
+    mode: Literal["ALL", "AMOUNT", "UNKNOWN"] = "ALL"
+    amount: Decimal | None = Field(default=None, gt=0, le=100000)
+    unit: str | None = Field(default=None, max_length=20)
+    from_recipe: bool = False  # 레시피 양 초안을 사용자가 그대로 확인함
+
+
 class CookedRequest(BaseModel):
-    # 이 요리에 쓴 냉장고 음식 (앱은 카드의 '냉장고' 재료를 기본으로 모두 보낸다)
-    item_ids: list[uuid.UUID] = Field(min_length=1, max_length=30)
+    # 이 요리에 쓴 냉장고 음식 (앱은 카드의 '냉장고' 재료를 기본으로 모두 보낸다) — 모두 '다 씀'
+    item_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)
+    # M1.5: 재료별 사용량(있으면 item_ids 대신). 같은 재고를 두 번 넣을 수 없다
+    uses: list[ItemUseIn] = Field(default_factory=list, max_length=30)
     # 추천 카드를 거쳐 왔으면 그 카드의 노출 기록 id (귀속 집계용). 없으면 비귀속
     recommendation_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_of(self) -> "CookedRequest":
+        if not self.item_ids and not self.uses:
+            raise ValueError("쓴 재료를 하나 이상 골라 주세요.")
+        ids = [u.item_id for u in self.uses] + list(self.item_ids)
+        if len(ids) != len(set(ids)):
+            raise ValueError("같은 재료를 두 번 넣을 수 없어요.")
+        return self
+
+
+class UseOut(BaseModel):
+    item_id: uuid.UUID
+    name: str
+    mode: str
+    amount: Decimal | None
+    unit: str | None
+    remaining: Decimal | None  # None = 남은 양 모름
+    status: str
+    cost_low: int | None = None  # 쓴 양만큼 가격(참가격 범위, 추정) — 모르면 None
+    cost_high: int | None = None
 
 
 class CookedResponse(BaseModel):
     recipe_id: uuid.UUID
     consumed_item_ids: list[uuid.UUID]
+    cook_ref: str | None = None  # M1.1 섭취 확인용 조리 기록 묶음 id (첫 user_action id)
+    uses: list[UseOut] = []  # M1.5

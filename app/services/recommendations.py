@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -38,6 +38,7 @@ class Batch:
     algorithm: Algorithm
     local_date: date
     entries: list[tuple[Recommendation, Ranked]]
+    needs_check: list[InventoryItem] = field(default_factory=list)  # FINAL-3: 보관 정보 부족 — 순위에 넣지 않고 따로 보여 줌
 
 
 def _days(later: date, earlier: date | None) -> int | None:
@@ -78,6 +79,69 @@ def build_snapshot(
     )
 
 
+# FINAL-2: '먼저 먹을 것'에도 식품 안전 행동 정책을 적용한다.
+# 소비기한 지남(C)·공식 회수 확인 필요(F)·공식 권고에서 벗어난 보관 기록(D) 식품은 먼저 먹으라고 권하지 않는다(냉장고 스티커·보관 점검에는 그대로 보임).
+# 보관 정보가 부족한 식품(E)은 빼지 않되 정상 식품 뒤로 미루고 '보관 상태 먼저 확인' 이유를 붙인다.
+BLOCK_EAT_FIRST = {"F", "D", "C"}
+
+
+def _safety_filter(db: Session, user: User, ranked: list, today, limit: int) -> list:
+    from app.api.routes.m6_storage import item_status
+    from app.services.eat_first import Reason
+
+    ok, unsure = [], []
+    for entry in ranked:
+        if entry.item.expiry_date is not None and entry.item.expiry_date < today:
+            continue
+        if len(ok) >= limit:
+            break  # 앞에서 충분히 찼으면 나머지는 보관 상태를 계산하지 않는다(홈 첫 화면 속도)
+        try:
+            overall = item_status(db, user, entry.item)["overall"]
+        except Exception:  # noqa: BLE001 — 보관 계산 실패는 정보 부족과 같게 다룬다
+            overall = "E"
+        if overall in BLOCK_EAT_FIRST:
+            continue
+        if overall == "E":
+            entry.reasons = [*entry.reasons, Reason("storage_check")]
+            unsure.append(entry)
+        else:
+            ok.append(entry)
+    out = (ok + unsure)
+    for i, e in enumerate(out, start=1):
+        e.rank = i
+    return out
+
+
+def rank_policy(db: Session, user: User, items: list, today, now) -> tuple[list, list]:
+    """FINAL-3 먼저 먹을 것(policy1). 먹을 수 있는 범위의 식품만, '쓰면 좋은 날'(min(표시 소비기한, 식품별 공식 권장 기간 끝))이 가까운 순.
+    - 제외: 회수 확인 필요·소비기한 지남·공식 권장 기간 지남·보관 권고 위반(food_policy.BLOCKED)
+    - 따로: 보관 정보 부족(확인 필요 목록) · 상온 품질 권장 기간 지남(안전 판정 아님 — 우선 사용에 올리지 않음)
+    - 개봉일만으로 순위를 올리지 않는다(개봉은 식품별 공식 기간 계산에만 반영)
+    - 같은 날이면 오래전에 넣은 것 먼저. 기한·권장 기간을 모르면 맨 뒤. 추천할 것이 없으면 비워 둔다."""
+    from app.services.eat_first import Ranked, Reason
+    from app.services.food_policy import assess_many
+
+    A = assess_many(db, user, items, now)
+    ok = [it for it in items if not A[it.id].blocked and not A[it.id].needs_check and A[it.id].status != "QUALITY"]
+    check = [it for it in items if A[it.id].needs_check]
+    ok.sort(key=lambda it: (A[it.id].deadline is None, A[it.id].deadline or today, it.created_at, str(it.id)))
+    out = []
+    for i, it in enumerate(ok, start=1):
+        a = A[it.id]
+        if a.deadline is None:
+            reasons = [Reason("no_expiry")]
+            score = Decimal("99999")
+        else:
+            n = (a.deadline - today).days
+            if a.deadline_basis == "POLICY":
+                reasons = [Reason("policy_d0") if n == 0 else Reason("policy_dn", n)]
+            else:
+                reasons = [Reason("expiry_d0") if n == 0 else Reason("expiry_dn", n)]
+            score = Decimal(n)
+        out.append(Ranked(it, i, score, a.deadline, reasons))
+    return out, check
+
+
 def create_batch(
     db: Session,
     user: User,
@@ -98,7 +162,12 @@ def create_batch(
             )
         )
     )
-    ranked = rank_items(items, today, algorithm)
+    needs_check: list[InventoryItem] = []
+    if algorithm == Algorithm.POLICY1:
+        ranked, needs_check = rank_policy(db, user, items, today, captured_at)
+    else:  # 연구 기준선(baseline0·1)은 그대로 계산하되 안전 정책으로 거른다
+        ranked = rank_items(items, today, algorithm)
+        ranked = _safety_filter(db, user, ranked, today, limit)
 
     expiring_limit = today + timedelta(days=EXPIRING_WINDOW_DAYS)
     context = SnapshotContext(
@@ -135,7 +204,7 @@ def create_batch(
         db.add(recommendation)
         entries.append((recommendation, entry))
     db.flush()
-    return Batch(batch_id, algorithm, today, entries)
+    return Batch(batch_id, algorithm, today, entries, needs_check)
 
 
 def mark_shown(db: Session, user: User, batch_id: uuid.UUID) -> int:

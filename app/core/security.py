@@ -65,6 +65,9 @@ def decode_access_token(token: str) -> TokenPayload:
             settings.jwt_secret,
             algorithms=[settings.jwt_algorithm],
             options={"require": ["sub", "ver", "exp"]},
+            # 2026-11-28: WSL 시계가 순간적으로 뒤로 가면 방금 발급한 토큰이 'iat 가 미래'로 거부되어 간헐적 401 이 났다.
+            # 발급·만료 시각 비교에 10초 여유를 둔다(만료 연장 효과 10초).
+            leeway=timedelta(seconds=10),
         )
         return TokenPayload(user_id=uuid.UUID(payload["sub"]), token_version=int(payload["ver"]))
     except (jwt.PyJWTError, ValueError, TypeError) as exc:

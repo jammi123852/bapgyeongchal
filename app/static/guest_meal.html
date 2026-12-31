@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>함께 먹은 음식 확인 · 밥경찰</title>
+<style>
+  :root { --bg:#FFF8EE; --card:#FFFFFF; --text:#2B2320; --sub:#6B5E57; --line:#EADFD3; --primary:#E8664A; --on:#FFFFFF; --soft:#FFF1E4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size:16px; line-height:1.5; }
+  main { max-width:480px; margin:0 auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  h1 { font-size:20px; margin:4px 0; }
+  h2 { font-size:16px; margin:0 0 6px; }
+  .card { background:var(--card); border:2px solid var(--text); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .sub { color:var(--sub); font-size:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  button { min-height:44px; padding:8px 14px; border-radius:999px; border:2px solid var(--text); background:var(--card); color:var(--text); font-size:15px; font-weight:600; cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--primary); color:var(--on); border-color:var(--primary); }
+  button.main { background:var(--text); color:var(--on); width:100%; }
+  button:disabled { opacity:.5; }
+  label.check { display:flex; gap:10px; align-items:flex-start; min-height:44px; padding:6px 0; }
+  label.check input { width:22px; height:22px; margin-top:2px; flex:none; }
+  input[type=text], input[type=datetime-local] { min-height:44px; width:100%; border:2px solid var(--line); border-radius:12px; padding:8px 10px; font-size:16px; }
+  .food { border-top:1px solid var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .msg { background:var(--soft); border-radius:12px; padding:10px; }
+  .err { background:#FDE7E2; border-radius:12px; padding:10px; }
+  .hidden { display:none; }
+  code { word-break:break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>함께 먹은 음식 확인</h1>
+  <div id="status" class="msg">불러오는 중…</div>
+  <section id="form" class="hidden" aria-label="응답"></section>
+</main>
+<script>
+(function () {
+  'use strict';
+  // 토큰은 URL 조각(#)에서만 읽는다. 조각은 서버로 전송되지 않는다. 읽은 뒤 주소창에서 지운다.
+  var KEY_T = 'bg.guest.t', KEY_M = 'bg.guest.m';
+  var h = new URLSearchParams(location.hash.slice(1));
+  try {
+    if (h.get('t')) { sessionStorage.setItem(KEY_T, h.get('t')); sessionStorage.removeItem(KEY_M); }
+    if (h.get('m')) { sessionStorage.setItem(KEY_M, h.get('m')); sessionStorage.removeItem(KEY_T); }
+  } catch (e) {}
+  var T = h.get('t'), M = h.get('m');
+  try { T = T || sessionStorage.getItem(KEY_T); M = M || sessionStorage.getItem(KEY_M); } catch (e) {}
+  if (location.hash) history.replaceState(null, '', location.pathname);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var status = $('status'), form = $('form');
+  var ST = [['EATEN', '먹었어요'], ['PARTIAL', '조금 먹었어요'], ['NOT_EATEN', '먹지 않았어요'], ['DK', '기억나지 않아요']];
+  var WB = [['OK', '괜찮았어요'], ['UNCOMFORTABLE', '불편했어요'], ['DK', '잘 모르겠어요'], ['DECLINE', '응답하지 않을게요']];
+  var SY = [['STOMACH_PAIN', '복통'], ['DIARRHEA', '설사'], ['VOMITING', '구토'], ['NAUSEA', '메스꺼움'], ['FEVER', '열'], ['BLOODY_STOOL', '혈변']];
+  var state = { label: '', general: false, intakes: {}, times: {}, health: false, share: false, wb: null, sy: [], onset: '' };
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function api(method, path, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (M) headers['X-Guest-Manage'] = M; else headers['X-Guest-Token'] = T || '';
+    return fetch(path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 204) return null;
+        return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.detail && typeof j.detail === 'string') ? j.detail : '처리하지 못했어요.'); return j; });
+      });
+  }
+  function pills(opts, cur, onPick, name) {
+    return el('div', { class: 'row', role: 'group', 'aria-label': name }, opts.map(function (o) {
+      var b = el('button', { type: 'button', 'aria-pressed': String(cur === o[0]), text: o[1] });
+      b.addEventListener('click', function () { onPick(o[0]); });
+      return b;
+    }));
+  }
+  function checkbox(text, on, onChange) {
+    var i = el('input', { type: 'checkbox' }); i.checked = on;
+    i.addEventListener('change', function () { onChange(i.checked); });
+    return el('label', { class: 'check' }, [i, el('span', { text: text })]);
+  }
+
+  var data = null;
+  function render() {
+    form.innerHTML = '';
+    form.classList.remove('hidden');
+    var p = data.privacy;
+    form.appendChild(el('div', { class: 'card' }, [
+      el('h2', { text: data.title }),
+      el('div', { class: 'sub', text: '이 화면은 본인이 직접 답해 주세요. 응답은 선택이고, 답하지 않은 음식은 "확인 안 함"으로 남아요.' })]));
+    form.appendChild(el('div', { class: 'card', 'aria-label': '개인정보 안내' }, [
+      el('h2', { text: '개인정보 처리 안내' }),
+      el('div', { class: 'sub', text: p.purpose }), el('div', { class: 'sub', text: p.general }),
+      el('div', { class: 'sub', text: p.health }), el('div', { class: 'sub', text: p.retention }), el('div', { class: 'sub', text: p.not_shared }),
+      checkbox('[필수] 먹은 음식 확인 정보 저장에 동의해요', state.general, function (v) { state.general = v; render(); })]));
+    var foods = el('div', { class: 'card' }, [el('h2', { text: '함께 먹은 음식을 확인해 주세요' })]);
+    data.items.forEach(function (it) {
+      var cur = state.intakes[it.id] || null;
+      var box = el('div', { class: 'food' }, [el('div', { text: it.name + (it.made_date ? ' · ' + it.made_date : '') }),
+        pills(ST, cur, function (v) { state.intakes[it.id] = v; render(); }, it.name + ' 섭취')]);
+      if (cur === 'EATEN' || cur === 'PARTIAL') {
+        var t = el('input', { type: 'datetime-local', 'aria-label': it.name + ' 먹은 시각(선택)' });
+        t.value = state.times[it.id] || '';
+        t.addEventListener('change', function () { state.times[it.id] = t.value; });
+        box.appendChild(el('div', { class: 'sub', text: '먹은 시각(선택, 모르면 비워 두세요)' }));
+        box.appendChild(t);
+      }
+      foods.appendChild(box);
+    });
+    form.appendChild(foods);
+    var lab = el('input', { type: 'text', maxlength: '20', placeholder: '표시 이름(선택, 실명 아니어도 돼요)', 'aria-label': '표시 이름' });
+    lab.value = state.label; lab.addEventListener('input', function () { state.label = lab.value; });
+    form.appendChild(el('div', { class: 'card' }, [el('h2', { text: '표시 이름(선택)' }), lab]));
+    var hc = el('div', { class: 'card', 'aria-label': '건강정보(선택)' }, [el('h2', { text: '몸 상태 (선택)' }),
+      checkbox('[선택] 몸 상태·증상 같은 건강정보 저장에 따로 동의해요', state.health, function (v) {
+        state.health = v; if (!v) { state.wb = null; state.sy = []; state.onset = ''; state.share = false; } render(); })]);
+    if (state.health) {
+      hc.appendChild(el('div', { text: '식사 이후 몸은 어땠나요?' }));
+      hc.appendChild(pills(WB, state.wb, function (v) { state.wb = v; if (v !== 'UNCOMFORTABLE') { state.sy = []; state.onset = ''; } render(); }, '몸 상태'));
+      if (state.wb === 'UNCOMFORTABLE') {
+        hc.appendChild(el('div', { class: 'sub', text: '원하면 증상과 시작 시각을 남길 수 있어요(선택).' }));
+        hc.appendChild(el('div', { class: 'row' }, SY.map(function (s) {
+          var on = state.sy.indexOf(s[0]) >= 0;
+          var b = el('button', { type: 'button', 'aria-pressed': String(on), text: s[1] });
+          b.addEventListener('click', function () { state.sy = on ? state.sy.filter(function (x) { return x !== s[0]; }) : state.sy.concat([s[0]]); render(); });
+          return b;
+        })));
+        var on = el('input', { type: 'datetime-local', 'aria-label': '증상 시작 시각(선택)' }); on.value = state.onset;
+        on.addEventListener('change', function () { state.onset = on.value; });
+        hc.appendChild(on);
+      }
+      hc.appendChild(checkbox('초대한 분에게 내 몸 상태를 보여 줄게요(끄면 저장만 하고 보여 주지 않아요)', state.share, function (v) { state.share = v; render(); }));
+      if (/BLOODY_STOOL|FEVER/.test(state.sy.join(','))) hc.appendChild(el('div', { class: 'err', text: '혈변·고열이 있거나 물을 마시기 어려우면 이 기록보다 의료기관 상담이 먼저예요.' }));
+    }
+    form.appendChild(hc);
+    var save = el('button', { type: 'button', class: 'main', text: M ? '응답 고치기' : '응답 보내기' });
+    if (!state.general) save.disabled = true;
+    save.addEventListener('click', submit);
+    form.appendChild(save);
+    if (M) {
+      var wd = el('button', { type: 'button', text: '건강정보 동의 철회(몸 상태 지우기)' });
+      wd.addEventListener('click', function () { api('POST', '/guest/api/response/health-withdraw').then(function () { state.health = false; state.wb = null; state.sy = []; state.share = false; say('건강정보를 지웠어요. 먹은 음식 응답은 남아 있어요.'); render(); }).catch(fail); });
+      var del = el('button', { type: 'button', text: '내 응답 모두 지우기' });
+      del.addEventListener('click', function () { if (!confirm('응답을 모두 지울까요?')) return; api('DELETE', '/guest/api/response').then(function () { try { sessionStorage.removeItem(KEY_M); } catch (e) {} form.classList.add('hidden'); say('응답을 지웠어요.'); }).catch(fail); });
+      form.appendChild(el('div', { class: 'card' }, [el('h2', { text: '내 응답 관리' }), wd, del]));
+    }
+  }
+  function iso(v) { return v ? new Date(v).toISOString() : null; }
+  function body() {
+    return { label: state.label, general_consent: state.general,
+      intakes: Object.keys(state.intakes).map(function (k) { return { item_id: k, status: state.intakes[k], eaten_at: (state.intakes[k] === 'EATEN' || state.intakes[k] === 'PARTIAL') ? iso(state.times[k]) : null }; }),
+      health_consent: state.health, health_share: state.health && state.share, wellbeing: state.health ? state.wb : null,
+      symptoms: state.health && state.wb === 'UNCOMFORTABLE' && state.sy.length ? state.sy : null,
+      onset_at: state.health && state.wb === 'UNCOMFORTABLE' ? iso(state.onset) : null };
+  }
+  function say(t) { status.className = 'msg'; status.textContent = t; }
+  function fail(e) { status.className = 'err'; status.textContent = e.message || '처리하지 못했어요.'; }
+  function submit() {
+    if (M) { api('PUT', '/guest/api/response', body()).then(function () { say('응답을 고쳤어요.'); }).catch(fail); return; }
+    api('POST', '/guest/api/respond', body()).then(function (r) {
+      try { sessionStorage.removeItem(KEY_T); } catch (e) {}
+      form.classList.add('hidden');
+      status.className = 'msg';
+      status.innerHTML = '';
+      status.appendChild(el('div', { text: '응답을 보냈어요. 고맙습니다.' }));
+      status.appendChild(el('div', { class: 'sub', text: r.note }));
+      status.appendChild(el('code', { text: r.manage_url }));
+    }).catch(fail);
+  }
+  if (!T && !M) { fail(new Error('링크가 올바르지 않아요. 받은 링크를 다시 열어 주세요.')); return; }
+  if (M) {
+    api('GET', '/guest/api/response').then(function (r) {
+      data = { title: r.title, items: r.items, privacy: r.privacy };
+      state.label = r.label; state.general = true; state.health = r.health_consent; state.share = r.health_share; state.wb = r.wellbeing; state.sy = r.symptoms || [];
+      r.intakes.forEach(function (x) { state.intakes[x.item_id] = x.status; });
+      say('내 응답을 고치거나 지울 수 있어요.'); render();
+    }).catch(fail);
+  } else {
+    api('GET', '/guest/api/meal').then(function (r) {
+      data = r;
+      if (r.used) { fail(new Error('이미 응답한 링크예요. 받은 "내 응답 관리" 링크로 고칠 수 있어요.')); return; }
+      say('앱을 설치하지 않아도 돼요. 확인한 것만 답해 주세요.'); render();
+    }).catch(fail);
+  }
+})();
+</script>
+</body>
+</html>
