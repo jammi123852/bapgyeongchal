@@ -94,3 +94,39 @@ export async function loadSetting(key: string): Promise<string | null> {
 export async function saveSetting(key: string, value: string): Promise<void> {
   await writeItem(`solosafe.setting.${key}`, value);
 }
+
+// FINAL-1 데모 모드: 일반 계정 키(solosafe.device_key·access_token)와 따로 둔다. 데모를 끝내면 지운다.
+const DEMO_KEY = 'solosafe.demo_device_key';
+const DEMO_TOKEN = 'solosafe.demo_access_token';
+const MODE = 'solosafe.mode';
+
+async function removeItem(key: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // 저장소를 못 쓰는 브라우저: 무시
+    }
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
+
+export async function loadDemo(): Promise<{ deviceKey: string; token: string } | null> {
+  if ((await readItem(MODE)) !== 'demo') return null;
+  const deviceKey = await readItem(DEMO_KEY);
+  const token = await readItem(DEMO_TOKEN);
+  return deviceKey && token ? { deviceKey, token } : null;
+}
+
+export async function saveDemo(deviceKey: string, token: string): Promise<void> {
+  await writeItem(DEMO_KEY, deviceKey);
+  await writeItem(DEMO_TOKEN, token);
+  await writeItem(MODE, 'demo');
+}
+
+export async function clearDemo(): Promise<void> {
+  await removeItem(DEMO_KEY);
+  await removeItem(DEMO_TOKEN);
+  await writeItem(MODE, 'normal');
+}

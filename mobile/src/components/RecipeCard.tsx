@@ -1,10 +1,10 @@
 // 임박 재료 요리 카드: 냉장고에서 쓰는 재료(임박 표시) + 더 필요한 재료. 누르면 조리 순서 + 유튜브 영상 링크(조회수 순 검색)
 // + '이 요리 했어요' (쓴 재료를 골라 한 번에 '다 먹음' 기록).
 import { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import type { RecipeEventType, RecipeSuggestion } from '../api';
-import { colors, font, ink, paper, pillBase, pillOn, radius, space, stroke } from '../theme';
+import type { ItemUseInput, RecipeEventType, RecipeSuggestion } from '../api';
+import { colors, font, ink, paper, pillBase, pillOn, radius, space, stroke, keepAll } from '../theme';
 
 // 유튜브 검색 결과를 '조회수 순 + 동영상만'(sp=CAMSAhAB)으로 연다. API 를 쓰지 않고 아무것도 저장하지 않는다.
 // (2026-09-30 확인: 이 정렬로 '두부조림 레시피' 결과가 조회수 1621만 → 1279만 → 814만 … 내림차순)
@@ -34,7 +34,7 @@ function dayText(days: number | null): string {
 interface Props {
   recipe: RecipeSuggestion;
   busy?: boolean;
-  onCooked: (recipe: RecipeSuggestion, itemIds: string[]) => void;
+  onCooked: (recipe: RecipeSuggestion, itemIds: string[], uses?: ItemUseInput[]) => void;
   onEvent?: (recipe: RecipeSuggestion, eventType: RecipeEventType) => void; // 펼침·유튜브 기록
 }
 
@@ -48,7 +48,28 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
   useEffect(() => {
     setPicked(usesKey ? usesKey.split(',') : []);
     setConfirming(false);
+    setHow({});
   }, [usesKey]);
+  // M1.5: 수량을 아는 재료만 '얼마나 썼는지'를 고른다. 기본은 레시피 양 초안(화면에 보이는 값을 저장 버튼으로 확인).
+  // 수량을 모르는 재료는 예전처럼 '다 씀'. 사용자가 고른 방식은 how 에 남는다.
+  type How = { mode: 'RECIPE' | 'ALL' | 'AMOUNT' | 'UNKNOWN'; text?: string };
+  const [how, setHow] = useState<Record<string, How>>({});
+  const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const tracked = recipe.uses.filter((u) => num(u.remaining) !== null && u.unit);
+  // QA-01: 레시피 양을 환산할 수 없는 재료의 기본값을 '남은 것 다 썼어요'(구매분 전체 소진)로 두지 않는다 → '얼마나 썼는지 몰라요'(남은 양 그대로)
+  const howOf = (u: (typeof recipe.uses)[number]): How => how[u.item_id] ?? { mode: num(u.draft_amount) ? 'RECIPE' : 'UNKNOWN' };
+  const fmt = (v: unknown) => { const n = num(v); return n === null ? '모름' : `${Math.round(n * 1000) / 1000}`; };
+  function buildUses(): ItemUseInput[] | null {
+    if (!tracked.some((u) => picked.includes(u.item_id))) return null; // 수량 아는 재료가 없으면 예전 방식 그대로
+    return recipe.uses.filter((u) => picked.includes(u.item_id)).map((u) => {
+      const h = howOf(u);
+      if (!tracked.includes(u) || h.mode === 'ALL') return { item_id: u.item_id, mode: 'ALL' as const };
+      if (h.mode === 'UNKNOWN') return { item_id: u.item_id, mode: 'UNKNOWN' as const };
+      if (h.mode === 'RECIPE') return { item_id: u.item_id, mode: 'AMOUNT' as const, amount: num(u.draft_amount)!, unit: u.unit!, from_recipe: true };
+      return { item_id: u.item_id, mode: 'AMOUNT' as const, amount: Number(h.text), unit: u.unit! };
+    });
+  }
+  const badAmount = tracked.some((u) => picked.includes(u.item_id) && howOf(u).mode === 'AMOUNT' && !(Number(howOf(u).text) > 0));
   const thumb =
     recipe.image_url ?? (recipe.video_id ? `https://i.ytimg.com/vi/${recipe.video_id}/hqdefault.jpg` : null);
   const uses = recipe.uses
@@ -83,12 +104,14 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
             {recipe.name}
             {recipe.easy ? <Text style={styles.easy}> 쉬움</Text> : null}
           </Text>
+          {/* QA-01: 카드를 누르면 펼쳐진다는 표시(접힘·펼침 구분) */}
+          <Text style={styles.expand}>{open ? '▲ 접기' : '▼ 재료·만드는 법 보기'}</Text>
           <Text style={styles.line}>
             <Text style={styles.label}>가진 재료 </Text>
             {uses}
           </Text>
           <Text style={styles.line}>
-            <Text style={styles.label}>더 필요 </Text>
+            <Text style={styles.label}>{needed.length > 0 ? `더 필요 · 부족한 재료 ${needed.length}개 ` : '더 필요 '}</Text>
             {recipe.missing.length > 0 ? missing : '없어요 (기본 양념 제외)'}
           </Text>
           {recipe.missing_price_low !== null && recipe.missing_price_high !== null && (
@@ -187,6 +210,8 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
       {open && confirming && (
         <View style={styles.confirm}>
           <Text style={styles.confirmTitle}>다 쓴 재료를 골라 주세요</Text>
+          {/* QA-01: 같은 이름 재료가 여러 구매분이면 어느 구매분인지 기한으로 확인. 다른 구매분을 썼다면 빼고 냉장고에서 그 구매분에 기록 */}
+          <Text style={styles.line}>재료 옆 기한으로 어느 구매분인지 확인해 주세요. 다른 구매분을 썼다면 빼고 냉장고에서 그 구매분에 기록해 주세요.</Text>
           <View style={styles.chips}>
             {recipe.uses.map((u) => {
               const on = picked.includes(u.item_id);
@@ -200,19 +225,66 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
                   }
                   style={[styles.chip, on && styles.chipOn]}
                 >
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{u.name}</Text>
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                    {u.name}{u.days_left !== null && u.days_left !== undefined ? ` · ${dayText(u.days_left)}` : ''}
+                  </Text>
                 </Pressable>
               );
             })}
           </View>
+          {tracked.filter((u) => picked.includes(u.item_id)).map((u) => {
+            const h = howOf(u);
+            const opts: [How['mode'], string][] = [
+              ...(num(u.draft_amount) ? [['RECIPE', `레시피 양 ${fmt(u.draft_amount)}${u.unit}`] as [How['mode'], string]] : []),
+              ['ALL', '남은 것 다 썼어요'], ['AMOUNT', '쓴 양 적기'], ['UNKNOWN', '얼마나 썼는지 몰라요'],
+            ];
+            return (
+              <View key={`q-${u.item_id}`} style={styles.qty} accessibilityLabel={`${u.name} 사용량`}>
+                <Text style={styles.qtyTitle}>{u.name} · 남은 {fmt(u.remaining)}{u.unit}</Text>
+                <View style={styles.chips}>
+                  {opts.map(([m, label]) => (
+                    <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: h.mode === m }}
+                      onPress={() => setHow({ ...how, [u.item_id]: { mode: m, text: h.text } })}
+                      style={[styles.chip, h.mode === m && styles.chipOn]}>
+                      <Text style={[styles.chipText, h.mode === m && styles.chipTextOn]}>{label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {h.mode === 'AMOUNT' && (
+                  <TextInput value={h.text ?? ''} onChangeText={(t) => setHow({ ...how, [u.item_id]: { mode: 'AMOUNT', text: t.replace(/[^0-9.]/g, '') } })}
+                    keyboardType="decimal-pad" placeholder={`쓴 양 (${u.unit})`} accessibilityLabel={`${u.name} 쓴 양`} style={styles.qtyInput} />
+                )}
+              </View>
+            );
+          })}
+          {/* QA-01: 저장하면 재료마다 무엇이 바뀌는지 저장 전에 한눈에(다 써서 냉장고에서 빠지는 재료 포함) */}
+          {picked.length > 0 && (
+            <View style={styles.summary} accessibilityLabel="저장하면 바뀌는 것">
+              <Text style={styles.qtyTitle}>저장하면</Text>
+              {recipe.uses.filter((u) => picked.includes(u.item_id)).map((u) => {
+                const tr = tracked.includes(u);
+                const h = howOf(u);
+                const rem = num(u.remaining);
+                let t: string;
+                if (!tr || h.mode === 'ALL') t = '다 씀 → 냉장고에서 빠져요';
+                else if (h.mode === 'UNKNOWN') t = '쓴 양 모름 → 남은 양 그대로';
+                else {
+                  const used = h.mode === 'RECIPE' ? num(u.draft_amount) : Number(h.text);
+                  const left = rem !== null && used !== null && used > 0 ? Math.round((rem - used) * 1000) / 1000 : null;
+                  t = `${fmt(used)}${u.unit} 사용 → ${left === null ? '남은 양 확인 필요' : left <= 0 ? '모두 써서 냉장고에서 빠져요' : `${left}${u.unit} 남아요`}`;
+                }
+                return <Text key={`s-${u.item_id}`} style={styles.summaryLine}>• {u.name}: {t}</Text>;
+              })}
+            </View>
+          )}
           <View style={styles.chips}>
             <Pressable
               accessibilityRole="button"
-              disabled={busy || picked.length === 0}
-              onPress={() => onCooked(recipe, picked)}
-              style={[styles.video, (busy || picked.length === 0) && { opacity: 0.5 }]}
+              disabled={busy || picked.length === 0 || badAmount}
+              onPress={() => onCooked(recipe, picked, buildUses() ?? undefined)}
+              style={[styles.video, (busy || picked.length === 0 || badAmount) && { opacity: 0.5 }]}
             >
-              <Text style={styles.videoText}>다 먹음으로 기록</Text>
+              <Text style={styles.videoText}>{buildUses() ? '쓴 양으로 기록' : '다 먹음으로 기록'}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setConfirming(false)} style={styles.cancel}>
               <Text style={styles.cancelText}>취소</Text>
@@ -231,6 +303,9 @@ export function RecipeCard({ recipe, busy, onCooked, onEvent }: Props) {
 }
 
 const styles = StyleSheet.create({
+  qty: { gap: space.xs, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.xs },
+  qtyTitle: { fontSize: font.sm, fontWeight: '700', color: colors.text },
+  qtyInput: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, padding: space.sm, minHeight: 44, fontSize: font.base, color: colors.text },
   // 레시피 카드: 종이 카드 + 왼쪽 위 접힌 색 띠
   card: {
     ...paper,
@@ -243,7 +318,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: space.md },
   thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.soft, ...ink },
   body: { flex: 1, gap: space.xs },
-  name: { fontSize: font.base + 1, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  name: { fontSize: font.base + 1, fontWeight: '800', color: colors.text, letterSpacing: -0.2, ...keepAll },
   easy: { fontSize: font.xs, fontWeight: '800', color: colors.primary },
   priceLine: { fontSize: font.sm, fontWeight: '600', color: colors.primary, fontVariant: ['tabular-nums'] },
   line: { fontSize: font.sm, color: colors.text },
@@ -263,7 +338,10 @@ const styles = StyleSheet.create({
   shopTotal: { fontSize: font.sm, fontWeight: '700', color: colors.primary, textAlign: 'right' },
   shopNote: { fontSize: font.xs, color: colors.sub },
   cooked: { ...pillBase, alignSelf: 'flex-start' },
+  expand: { fontSize: font.sm, fontWeight: '700', color: colors.primary },
   cookedText: { color: colors.primary, fontSize: font.sm, fontWeight: '700' },
+  summary: { gap: 2, padding: space.sm, borderRadius: 10, backgroundColor: colors.soft },
+  summaryLine: { fontSize: font.sm, color: colors.text },
   confirm: { gap: space.sm, backgroundColor: colors.memo, borderRadius: radius.md, padding: space.md, ...ink },
   confirmTitle: { fontSize: font.sm, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

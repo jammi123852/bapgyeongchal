@@ -14,6 +14,16 @@ export function daysFromToday(offset: number): string {
   return toIsoDate(d);
 }
 
+// QA-01: 형식(YYYY-MM-DD)과 달력상 존재 여부를 나눠 안내한다(2026-02-30 은 형식은 맞지만 없는 날짜)
+export function dateInputProblem(value: string): 'FORMAT' | 'NOT_A_DATE' | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'FORMAT';
+  return isValidIsoDate(value) ? null : 'NOT_A_DATE';
+}
+export const DATE_PROBLEM_TEXT = {
+  FORMAT: '날짜를 2026-10-01 처럼 연-월-일 순서로 입력해 주세요.',
+  NOT_A_DATE: '없는 날짜예요. 월과 일을 다시 확인해 주세요.',
+} as const;
+
 export function isValidIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);

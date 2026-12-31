@@ -1,5 +1,5 @@
 // 말로 입력: 폰·브라우저에 들어 있는 음성 인식만 쓴다 (외부 STT 서비스 없음, 2026-10-02).
-// 웹(사파리·크롬): Web Speech API. 폰 앱(Expo Go): 내장 음성 인식 모듈이 없어 키보드 마이크 버튼을 안내한다.
+// 웹(사파리·크롬): Web Speech API. 폰 앱(Expo Go): 내장 음성 인식 모듈이 없어 직접 적도록 안내한다.
 import { Platform } from 'react-native';
 
 type Recognition = {
