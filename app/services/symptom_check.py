@@ -34,7 +34,6 @@ from sqlalchemy.orm import Session
 from app.core.enums import DiningType, FoodKind, InventoryStatus, MealFeature, SymptomType, UserActionType
 from app.db.base import not_deleted
 from app.models import InventoryItem, MealLog, SymptomLog, User, UserAction
-from app.services.eat_first import OPEN_LIFE_DAYS
 from app.services.food_knowledge import (
     ALLERGENS,
     FOOD_SAFETY_NOTES,
@@ -208,7 +207,8 @@ def eaten_events(db: Session, user: User, until: datetime) -> list[FoodEvent]:
 
 def _expiry_reason(event: FoodEvent, eaten_on: date) -> tuple[Reason | None, int]:
     """(근거, 단계 0 높음 / 1 보통 / 2 없음)."""
-    open_limit = None if event.opened_date is None else event.opened_date + timedelta(days=OPEN_LIFE_DAYS)
+    # FINAL-3: 모든 식품에 '개봉 후 3일'을 적용하던 규칙을 뺐다(식품별 공식 보관 기간은 M6 보관 비교에서 따로 본다)
+    open_limit = None
     candidates = [d for d in (event.expiry_date, open_limit) if d is not None]
     if not candidates:
         return None, 2
@@ -240,9 +240,19 @@ def _advice(event: FoodEvent, remaining_same: list[str]) -> str | None:
     return None
 
 
-def check(db: Session, user: User, log: SymptomLog, now: datetime | None = None) -> CheckResult:
+def care_severity(log: SymptomLog) -> int:
+    """행동 안내(care_plan)는 옛 1~3단계 기준이다. 1~5단계 기록은 1·2→1, 3→2, 4·5→3 으로 바꿔 넘긴다
+    (공식 기준이 아니라 기존 안내 문구 단계에 맞춘 것. 원인 분석에는 강도를 쓰지 않는다)."""
+    if getattr(log, "severity_scale", 3) == 5:
+        return {1: 1, 2: 1, 3: 2, 4: 3, 5: 3}[log.severity]
+    return log.severity
+
+
+def check(db: Session, user: User, log: SymptomLog, now: datetime | None = None,
+          window: timedelta = WINDOW) -> CheckResult:
+    """M0. window 는 비교 실험(M0-extended)에서만 바꾼다 — 앱은 항상 기본값(72시간)을 쓴다."""
     zone = ZoneInfo(user.timezone)
-    start = log.occurred_at - WINDOW
+    start = log.occurred_at - window
     symptoms = [SymptomType(s) for s in log.symptoms]
     all_eats = eaten_events(db, user, log.occurred_at)
     window = [e for e in all_eats if e.at >= start]
@@ -348,4 +358,4 @@ def check(db: Session, user: User, log: SymptomLog, now: datetime | None = None)
     local_now = (now or datetime.now(log.occurred_at.tzinfo)).astimezone(zone).date()
     day = max(1, (local_now - log.occurred_at.astimezone(zone).date()).days + 1)
     return CheckResult(symptom_id=log.id, occurred_at=log.occurred_at, window_start=start, suspects=suspects,
-                       care_day=day, care=care_plan(day, log.severity))
+                       care_day=day, care=care_plan(day, care_severity(log)))

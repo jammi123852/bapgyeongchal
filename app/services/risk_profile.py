@@ -62,7 +62,7 @@ def warnings_for(db: Session, user: User, name: str, ingredients: list[str] | No
     for code in allergens_in(text):
         if code in set(user.allergens or []):
             out.append({"code": f"allergy:{code}",
-                        "text": f"알레르기로 고른 재료({ALLERGENS[code][0]})가 들어 있을 수 있어요. 성분을 확인하세요."})
+                        "text": f"알레르기 재료({ALLERGENS[code][0]})가 들어 있을 수 있어요."})
     if user.symptom_consent_at is None:
         return out
     labels = food_labels(name, ingredients, features)
@@ -70,10 +70,10 @@ def warnings_for(db: Session, user: User, name: str, ingredients: list[str] | No
     for label in sorted(labels & set(repeated)):
         p = repeated[label]
         out.append({"code": f"profile:{label}",
-                    "text": f"지난 불편감 기록 {p.total}번 중 {p.count}번, {label}이 원인 후보에 올랐어요."})
+                    "text": f"지난 배탈 {p.total}번 중 {p.count}번 후보였던 음식: {label}"})
     latest = db.scalar(sa.select(sa.func.max(SymptomLog.occurred_at)).where(SymptomLog.user_id == user.id))
     irritating = labels & {v[0] for v in IRRITANTS.values()}
     if latest is not None and now - latest <= timedelta(days=RECOVERY_DAYS) and (irritating or labels & set(repeated)):
         out.append({"code": "recovery",
-                    "text": "최근 3일 안에 불편감 기록이 있어요. 회복 중에는 맵고 기름지거나 자극적인 음식은 피하는 편이 좋아요."})
+                    "text": "배탈 난 지 3일이 안 됐어요. 맵거나 기름진 음식은 피하세요."})
     return out
