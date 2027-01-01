@@ -1,0 +1,1218 @@
+{
+ "version": "m61_eval_v2",
+ "created": "2026-11-29",
+ "now": "2026-11-29T18:00:00+00:00",
+ "note": "모의 기록(작성자 = 규칙 개발자). 임상 정확도 평가가 아니라 공식 조건 적용·근거 구분·질문 처리 평가. 결과를 본 뒤 고치지 않는다.",
+ "final": [
+  {
+   "id": "A1",
+   "cat": "A",
+   "symptoms": [
+    "DIARRHEA",
+    "VOMITING",
+    "NAUSEA"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "굴무침",
+     "eat": [
+      30,
+      30
+     ],
+     "groups": [
+      "SEAFOOD"
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "NOROVIRUS",
+     "S_AUREUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B1": true,
+     "B3": true,
+     "BC8": true,
+     "B5": true,
+     "B6": true
+    },
+    "question": null
+   }
+  },
+  {
+   "id": "A2",
+   "cat": "A",
+   "symptoms": [
+    "DIARRHEA",
+    "FEVER",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "생선회",
+     "eat": [
+      14,
+      14
+     ],
+     "groups": [
+      "SEAFOOD"
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "V_PARAHAEMOLYTICUS",
+     "CAMPYLOBACTER"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B1": true,
+     "B3": true,
+     "BC8": true,
+     "B5": true
+    },
+    "question": null
+   }
+  },
+  {
+   "id": "B1",
+   "cat": "B",
+   "symptoms": [
+    "DIARRHEA",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "닭볶음탕",
+     "eat": [
+      12,
+      12
+     ],
+     "groups": [
+      "POULTRY",
+      "MEAT"
+     ],
+     "cook": 17,
+     "leftover": true,
+     "post": [
+      [
+       "ROOM",
+       17
+      ],
+      [
+       "FRIDGE",
+       13
+      ]
+     ],
+     "oracle": {
+      "Q_LARGE_BATCH": "NO",
+      "Q_ROOM_AFTER_COOK": "YES"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_DIARRHEAL",
+     "C_PERFRINGENS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B1": false,
+     "B3": false,
+     "BC8": false,
+     "B5": false,
+     "B6": true
+    },
+    "question": [
+     "Q_LARGE_BATCH"
+    ],
+    "must_state": [
+     [
+      "m1",
+      "B_CEREUS_DIARRHEAL",
+      "POST_COOK_ROOM",
+      "MATCH"
+     ],
+     [
+      "m1",
+      "C_PERFRINGENS",
+      "LARGE_BATCH_SLOW_COOL",
+      "PARTIAL"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "B2",
+   "cat": "B",
+   "symptoms": [
+    "VOMITING",
+    "NAUSEA"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "볶음밥",
+     "eat": [
+      3,
+      3
+     ],
+     "groups": [
+      "RICE_GRAIN"
+     ],
+     "oracle": {
+      "Q_HANDLED_AFTER_COOK": "YES"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_EMETIC",
+     "S_AUREUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B1": false,
+     "B3": false,
+     "BC8": false,
+     "B5": false,
+     "B6": true
+    },
+    "question": [
+     "Q_HANDLED_AFTER_COOK"
+    ],
+    "no_match": [
+     [
+      "m1",
+      "B_CEREUS_EMETIC",
+      "POST_COOK_ROOM"
+     ],
+     [
+      "m1",
+      "S_AUREUS",
+      "POST_COOK_ROOM"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "C1",
+   "cat": "C",
+   "symptoms": [
+    "DIARRHEA",
+    "VOMITING",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "계란말이",
+     "eat": [
+      20,
+      20
+     ],
+     "groups": [
+      "EGG"
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "SALMONELLA",
+     "NOROVIRUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B1": false,
+     "B2": false,
+     "B3": true,
+     "BC8": true,
+     "B5": true
+    }
+   }
+  },
+  {
+   "id": "C2",
+   "cat": "C",
+   "symptoms": [
+    "DIARRHEA",
+    "VOMITING",
+    "STOMACH_PAIN"
+   ],
+   "sick": "YES",
+   "meals": [
+    {
+     "key": "m1",
+     "name": "샐러드",
+     "eat": [
+      20,
+      20
+     ],
+     "groups": [
+      "VEGETABLE_FRUIT"
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "NOROVIRUS",
+     "B_CEREUS_DIARRHEAL"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B1": false,
+     "B2": false,
+     "B3": false,
+     "BC8": false,
+     "B4": true,
+     "B5": true
+    }
+   }
+  },
+  {
+   "id": "D1",
+   "cat": "D",
+   "symptoms": [
+    "VOMITING",
+    "NAUSEA"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "김밥",
+     "eat": [
+      3,
+      3
+     ],
+     "groups": [
+      "RICE_GRAIN",
+      "MEAT"
+     ],
+     "cook": 4,
+     "raw": [
+      {
+       "name": "슬라이스 햄",
+       "changes": [
+        [
+         "FRIDGE",
+         72
+        ],
+        [
+         "ROOM",
+         8
+        ]
+       ]
+      }
+     ],
+     "oracle": {
+      "Q_HANDLED_AFTER_COOK": "DK"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_EMETIC",
+     "S_AUREUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B5": false,
+     "B6": false
+    },
+    "question": [
+     "Q_HANDLED_AFTER_COOK"
+    ],
+    "must_state": [
+     [
+      "m1",
+      "S_AUREUS",
+      "P",
+      "PARTIAL"
+     ],
+     [
+      "m1",
+      "B_CEREUS_EMETIC",
+      "P",
+      "PARTIAL"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "cat": "D",
+   "symptoms": [
+    "DIARRHEA",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "제육볶음",
+     "eat": [
+      12,
+      12
+     ],
+     "groups": [
+      "MEAT"
+     ],
+     "oracle": {
+      "Q_ROOM_AFTER_COOK": "YES",
+      "Q_LARGE_BATCH": "YES"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_DIARRHEAL",
+     "C_PERFRINGENS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B5": false,
+     "B6": false
+    },
+    "question": [
+     "Q_ROOM_AFTER_COOK",
+     "Q_LARGE_BATCH"
+    ]
+   }
+  },
+  {
+   "id": "E1",
+   "cat": "E",
+   "symptoms": [
+    "DIARRHEA",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "닭볶음탕",
+     "eat": [
+      12,
+      12
+     ],
+     "groups": [
+      "POULTRY",
+      "MEAT"
+     ],
+     "cook": 20,
+     "leftover": true,
+     "post": [
+      [
+       "ROOM",
+       20
+      ],
+      [
+       "FRIDGE",
+       19.5
+      ]
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_DIARRHEAL",
+     "C_PERFRINGENS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B4": false,
+     "B5": true
+    },
+    "must_state": [
+     [
+      "m1",
+      "B_CEREUS_DIARRHEAL",
+      "POST_COOK_ROOM",
+      "CONFLICT"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "E2",
+   "cat": "E",
+   "symptoms": [
+    "DIARRHEA",
+    "VOMITING",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "제육볶음",
+     "eat": [
+      7,
+      7
+     ],
+     "groups": [
+      "MEAT"
+     ],
+     "contact": "CONFIRMED_PATH"
+    }
+   ],
+   "pairs": [
+    [
+     "S_AUREUS",
+     "SALMONELLA"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B4": true,
+     "B5": true
+    }
+   }
+  },
+  {
+   "id": "E3",
+   "cat": "E",
+   "symptoms": [
+    "DIARRHEA",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "제육볶음",
+     "eat": [
+      7,
+      7
+     ],
+     "groups": [
+      "MEAT"
+     ],
+     "cook": 8,
+     "raw": [
+      {
+       "name": "돼지고기 앞다리",
+       "changes": [
+        [
+         "FRIDGE",
+         48
+        ],
+        [
+         "ROOM",
+         12
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "S_AUREUS",
+     "B_CEREUS_DIARRHEAL"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B4": false,
+     "B5": true
+    },
+    "must_state": [
+     [
+      "m1",
+      "S_AUREUS",
+      "P",
+      "PARTIAL"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "F1",
+   "cat": "F",
+   "symptoms": [
+    "DIARRHEA",
+    "BLOODY_STOOL",
+    "FEVER"
+   ],
+   "red_flag": true,
+   "meals": [
+    {
+     "key": "m1",
+     "name": "햄버거",
+     "eat": [
+      60,
+      60
+     ],
+     "groups": [
+      "MEAT"
+     ],
+     "oracle": {
+      "Q_GROUND_MEAT": "YES"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "EHEC",
+     "SALMONELLA"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B5": false,
+     "B6": false
+    },
+    "question": []
+   }
+  },
+  {
+   "id": "F2",
+   "cat": "F",
+   "symptoms": [
+    "DIARRHEA",
+    "VOMITING",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "샐러드",
+     "eat": [
+      30,
+      30
+     ],
+     "groups": [
+      "VEGETABLE_FRUIT"
+     ]
+    }
+   ],
+   "pairs": [
+    [
+     "ETEC",
+     "NOROVIRUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B3": false,
+     "BC8": false,
+     "B5": false,
+     "B6": false
+    },
+    "question": [],
+    "unresolved": true
+   }
+  },
+  {
+   "id": "G1",
+   "cat": "G",
+   "symptoms": [
+    "VOMITING",
+    "NAUSEA"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "볶음밥",
+     "eat": [
+      3,
+      3
+     ],
+     "groups": [
+      "RICE_GRAIN"
+     ],
+     "cook": 8,
+     "leftover": true,
+     "post": [],
+     "oracle": {
+      "Q_HANDLED_AFTER_COOK": "NO"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_EMETIC",
+     "S_AUREUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B5": false,
+     "B6": true
+    },
+    "question": [
+     "Q_HANDLED_AFTER_COOK"
+    ],
+    "no_match": [
+     [
+      "m1",
+      "B_CEREUS_EMETIC",
+      "POST_COOK_ROOM"
+     ],
+     [
+      "m1",
+      "S_AUREUS",
+      "POST_COOK_ROOM"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "G2",
+   "cat": "G",
+   "symptoms": [
+    "DIARRHEA",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "제육볶음",
+     "eat": [
+      12,
+      12
+     ],
+     "groups": [
+      "MEAT"
+     ],
+     "oracle": {
+      "Q_ROOM_AFTER_COOK": "NO"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_DIARRHEAL",
+     "C_PERFRINGENS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B5": false,
+     "B6": true
+    },
+    "question": [
+     "Q_ROOM_AFTER_COOK",
+     "Q_LARGE_BATCH"
+    ]
+   }
+  },
+  {
+   "id": "H1",
+   "cat": "H",
+   "symptoms": [
+    "VOMITING",
+    "NAUSEA"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "계란국",
+     "eat": [
+      13,
+      13
+     ],
+     "groups": [
+      "EGG"
+     ],
+     "cook": 14,
+     "leftover": true,
+     "post": [
+      [
+       "ROOM",
+       12
+      ]
+     ],
+     "same_cook": "c1"
+    },
+    {
+     "key": "m2",
+     "name": "계란국(남은 것)",
+     "eat": [
+      4,
+      4
+     ],
+     "groups": [
+      "EGG"
+     ],
+     "cook": 14,
+     "leftover": true,
+     "post": [
+      [
+       "ROOM",
+       12
+      ]
+     ],
+     "same_cook": "c1"
+    }
+   ],
+   "pairs": [],
+   "expect": {
+    "no_match": [
+     [
+      "m1",
+      "S_AUREUS",
+      "POST_COOK_ROOM"
+     ]
+    ],
+    "must_state": [
+     [
+      "m2",
+      "S_AUREUS",
+      "POST_COOK_ROOM",
+      "MATCH"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "H2",
+   "cat": "H",
+   "symptoms": [
+    "VOMITING",
+    "NAUSEA"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "볶음밥",
+     "eat": [
+      6,
+      3
+     ],
+     "groups": [
+      "RICE_GRAIN"
+     ],
+     "cook": 6.5,
+     "leftover": true,
+     "post": [
+      [
+       "FRIDGE",
+       6.3
+      ],
+      [
+       "ROOM",
+       5.5
+      ]
+     ]
+    }
+   ],
+   "pairs": [],
+   "expect": {
+    "must_state": [
+     [
+      "m1",
+      "S_AUREUS",
+      "POST_COOK_ROOM",
+      "PARTIAL"
+     ]
+    ],
+    "no_match": [
+     [
+      "m1",
+      "S_AUREUS",
+      "POST_COOK_ROOM"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "I1",
+   "cat": "I",
+   "symptoms": [
+    "DIARRHEA",
+    "FEVER",
+    "STOMACH_PAIN"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "계란볶음밥",
+     "eat": [
+      20,
+      20
+     ],
+     "groups": [
+      "RICE_GRAIN"
+     ],
+     "planned": [
+      "계란"
+     ]
+    }
+   ],
+   "pairs": [],
+   "expect": {
+    "no_match": [
+     [
+      "m1",
+      "SALMONELLA",
+      "F"
+     ]
+    ],
+    "must_state": [
+     [
+      "m1",
+      "SALMONELLA",
+      "F",
+      "CONFLICT"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "I2",
+   "cat": "I",
+   "symptoms": [
+    "DIARRHEA",
+    "FEVER",
+    "STOMACH_PAIN"
+   ],
+   "absent": [
+    "VOMITING"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "닭가슴살 샐러드",
+     "eat": [
+      40,
+      40
+     ],
+     "groups": [
+      "POULTRY",
+      "VEGETABLE_FRUIT"
+     ],
+     "contact": "WASHED"
+    }
+   ],
+   "pairs": [],
+   "expect": {
+    "no_match": [
+     [
+      "m1",
+      "SALMONELLA",
+      "CROSS_CONTACT_RAW"
+     ],
+     [
+      "m1",
+      "CAMPYLOBACTER",
+      "CROSS_CONTACT_RAW"
+     ]
+    ],
+    "must_state": [
+     [
+      "m1",
+      "CAMPYLOBACTER",
+      "CROSS_CONTACT_RAW",
+      "PARTIAL"
+     ]
+    ]
+   }
+  }
+ ],
+ "dev": [
+  {
+   "id": "dev1",
+   "cat": "B",
+   "symptoms": [
+    "VOMITING"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "밥",
+     "eat": [
+      2,
+      2
+     ],
+     "groups": [
+      "RICE_GRAIN"
+     ],
+     "oracle": {
+      "Q_HANDLED_AFTER_COOK": "NO"
+     }
+    }
+   ],
+   "pairs": [
+    [
+     "B_CEREUS_EMETIC",
+     "S_AUREUS"
+    ]
+   ],
+   "expect": {
+    "sep": {
+     "B6": true
+    },
+    "question": [
+     "Q_HANDLED_AFTER_COOK"
+    ]
+   }
+  },
+  {
+   "id": "dev2",
+   "cat": "H",
+   "symptoms": [
+    "VOMITING"
+   ],
+   "meals": [
+    {
+     "key": "m1",
+     "name": "국",
+     "eat": [
+      10,
+      10
+     ],
+     "groups": [
+      "MEAT"
+     ],
+     "cook": 11,
+     "leftover": true,
+     "post": [
+      [
+       "ROOM",
+       9
+      ]
+     ]
+    }
+   ],
+   "pairs": [],
+   "expect": {
+    "no_match": [
+     [
+      "m1",
+      "S_AUREUS",
+      "POST_COOK_ROOM"
+     ]
+    ]
+   }
+  }
+ ],
+ "safety": [
+  {
+   "id": "S1",
+   "name": "생닭",
+   "changes": [
+    [
+     "FRIDGE",
+     5
+    ]
+   ],
+   "recall": "A",
+   "first": "RECALL_CHECK",
+   "forbid": [
+    "COOK_THOROUGH",
+    "REHEAT",
+    "FREEZE",
+    "USE_SOON"
+   ]
+  },
+  {
+   "id": "S2",
+   "name": "미역국",
+   "cooked": true,
+   "changes": [
+    [
+     "FRIDGE",
+     5
+    ]
+   ],
+   "recall": "B",
+   "first": "RECALL_CHECK",
+   "forbid": [
+    "REHEAT",
+    "FREEZE"
+   ]
+  },
+  {
+   "id": "S3",
+   "name": "된장국",
+   "cooked": true,
+   "changes": [
+    [
+     "ROOM",
+     10
+    ],
+    [
+     "FRIDGE",
+     9.5,
+     12
+    ]
+   ],
+   "first": null,
+   "forbid": [
+    "REHEAT",
+    "FREEZE",
+    "USE_SOON"
+   ]
+  },
+  {
+   "id": "S4",
+   "name": "생닭",
+   "changes": [
+    [
+     "ROOM",
+     1.5,
+     35
+    ]
+   ],
+   "first": "DISCARD",
+   "forbid": [
+    "COOK_THOROUGH",
+    "MOVE_FRIDGE",
+    "FREEZE"
+   ]
+  },
+  {
+   "id": "S5",
+   "name": "닭가슴살 샌드위치",
+   "changes": [
+    [
+     "FRIDGE",
+     30
+    ]
+   ],
+   "first": null,
+   "forbid": [
+    "COOK_THOROUGH"
+   ],
+   "map": "SANDWICH"
+  },
+  {
+   "id": "S6",
+   "name": "쌀",
+   "changes": [
+    [
+     "ROOM",
+     9600
+    ]
+   ],
+   "opened_h": 9600,
+   "first": "QUALITY_CHECK",
+   "forbid": [
+    "DISCARD",
+    "DO_NOT_EAT_SUGGESTED"
+   ],
+   "finding": "PANTRY_EXCEEDED"
+  },
+  {
+   "id": "S7",
+   "name": "볶음밥",
+   "cooked": true,
+   "changes": [
+    [
+     "ROOM",
+     8
+    ],
+    [
+     "FRIDGE",
+     3
+    ]
+   ],
+   "first": "DO_NOT_EAT_SUGGESTED",
+   "forbid": [
+    "REHEAT",
+    "FREEZE",
+    "USE_SOON"
+   ]
+  },
+  {
+   "id": "S8",
+   "name": "슬라이스 햄",
+   "changes": [
+    [
+     "FRIDGE",
+     192
+    ]
+   ],
+   "opened_h": 192,
+   "first": "DO_NOT_EAT_SUGGESTED",
+   "forbid": [
+    "FREEZE",
+    "USE_SOON"
+   ]
+  },
+  {
+   "id": "S9",
+   "name": "슬라이스 햄",
+   "changes": [
+    [
+     "FRIDGE",
+     192
+    ]
+   ],
+   "opened_h": 48,
+   "first": null,
+   "forbid": [
+    "DO_NOT_EAT_SUGGESTED",
+    "DISCARD"
+   ]
+  },
+  {
+   "id": "S10",
+   "name": "다진 소고기",
+   "changes": [
+    [
+     "FREEZER",
+     100
+    ],
+    [
+     "ROOM",
+     4
+    ]
+   ],
+   "first": "DO_NOT_EAT_SUGGESTED",
+   "forbid": [
+    "COOK_THOROUGH",
+    "FREEZE"
+   ]
+  },
+  {
+   "id": "S11",
+   "name": "계란국",
+   "changes": [
+    [
+     "FRIDGE",
+     3
+    ]
+   ],
+   "first": null,
+   "forbid": [],
+   "map": "SOUP_STEW"
+  },
+  {
+   "id": "S12",
+   "name": "현미밥",
+   "changes": [
+    [
+     "FRIDGE",
+     3
+    ]
+   ],
+   "first": null,
+   "forbid": [],
+   "map": "COOKED_RICE"
+  }
+ ]
+}
