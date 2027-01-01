@@ -14,7 +14,9 @@ import {
 } from '../reminders';
 import { formatFullDate } from '../dates';
 import { colors, pillBase, pop, radius, space, stroke } from '../theme';
+import { WIDTH, frame, useLayout } from '../layout';
 import { newDeviceKey, saveDeviceKey, saveToken } from '../tokenStore';
+import { GrowthResearch } from '../components/StoragePanels';
 
 interface Source {
   title: string;
@@ -24,13 +26,34 @@ interface Source {
 
 const SOURCES: Source[] = [
   {
+    title: '식품 보관 기간 — USDA FoodKeeper',
+    body:
+      '자료: 미국 농무부 FoodKeeper v128 (2018-09-06, CC0)\n' +
+      '받은 곳: 인터넷 아카이브 2025-07-02 보관본 (공식 주소 접근 거부)\n' +
+      '변경: 없음\n' +
+      '미국 권고라 국내 기준과 다를 수 있어요. 냉동 기간은 품질 기준이에요. 포장 표시가 우선이에요.',
+    links: [{ label: 'data.gov FoodKeeper', url: 'https://catalog.data.gov/dataset/fsis-foodkeeper-data' }],
+  },
+  {
+    title: '식중독 원인별 특징 — 식약처 · CDC',
+    body:
+      '잠복기·증상·원인식품·예방요령: 식약처 「2026년 식중독 표준업무 지침」 5장, 식품안전나라 분류표 원문\n' +
+      '보관·해동·의료 정보 일부: 미국 CDC 원문',
+    links: [{ label: '식약처 지침', url: 'https://www.mfds.go.kr/brd/m_1059/view.do?seq=15309' }, { label: 'CDC', url: 'https://www.cdc.gov/food-safety/prevention/index.html' }],
+  },
+  {
+    title: '연구용 성장 곡선 — CORA (CC0)',
+    body:
+      '자료: Vila-Brugalla M 외(2025, Int J Food Microbiol) 연어 리스테리아 냉장 성장 측정, doi:10.34810/data2760\n' +
+      '쓰는 곳: 정보 화면의 연구용 그래프만 (내 식품 판단에 쓰지 않아요)',
+    links: [{ label: 'CORA 데이터', url: 'https://doi.org/10.34810/data2760' }],
+  },
+  {
     title: '소비기한 사진 인식 — ExpDate 데이터셋',
     body:
-      '사진에서 소비기한을 읽는 모델은 ExpDate 데이터셋으로 학습했어요. ExpDate 는 한국과학기술연구원(KIST)에서 만들었고 ' +
-      'CC BY 4.0 라이선스로 공개되어 있어요. 원본 데이터는 앱에 들어 있지 않아요.\n\n' +
-      '변경 사항: 원본 사진과 라벨을 그대로 배포하지 않고, 날짜 영역 찾기 모델(YOLOX)을 학습하는 데 사용했어요. ' +
-      '소비기한 영역 라벨만 골라 학습 형식(COCO)으로 바꾸고, 학습용 사진의 15%를 검증용으로 나눴어요. ' +
-      'KIST 가 이 앱을 보증하는 것은 아니에요.\n\n' +
+      '자료: ExpDate, 한국과학기술연구원(KIST), CC BY 4.0\n' +
+      '변경: 소비기한 영역 라벨만 골라 COCO 형식으로 바꿔 날짜 영역 찾기 모델(YOLOX) 학습에 사용, 학습 사진 15%를 검증용으로 분리\n' +
+      '원본 사진·라벨은 앱에 없어요. KIST가 이 앱을 보증하지 않아요.\n\n' +
       'Seker, A. C., & Ahn, S. C. (2022). A generalized framework for recognition of expiration dates on product ' +
       'packages using fully convolutional networks. Expert Systems with Applications, 203, 117310.',
     links: [
@@ -39,26 +62,25 @@ const SOURCES: Source[] = [
     ],
   },
   {
-    title: '요리 추천 — 식품안전나라 조리식품 레시피',
-    body: '요리 이름, 재료, 조리 순서, 사진은 식품의약품안전처 식품안전나라의 “조리식품의 레시피 DB” 공공데이터를 사용해요.',
+    title: '요리 추천 — 식품안전나라 레시피',
+    body: '자료: 식약처 식품안전나라 「조리식품의 레시피 DB」 (요리 이름·재료·순서·사진)',
     links: [{ label: '식품안전나라 공공데이터', url: 'https://www.foodsafetykorea.go.kr/api/main.do' }],
   },
   {
-    title: '재료 가격 — 참가격 생필품 가격 정보',
+    title: '재료 가격 — 참가격',
     body:
-      '장보기 가격은 한국소비자원 참가격의 생필품 가격 정보(공공데이터포털, 이용 제한 없음)를 사용해요. ' +
-      '재료마다 해당 상품들의 전국 매장 가격 중간값을 구해, 가장 싼 상품 ~ 비싼 상품 범위로 보여줘요. ' +
-      '실제 가격은 매장과 시기에 따라 달라요.',
+      '자료: 한국소비자원 참가격 생필품 가격 (공공데이터포털, 이용 제한 없음)\n' +
+      '계산: 상품별 전국 매장 가격 중간값 → 가장 싼 상품 ~ 비싼 상품 범위',
     links: [{ label: '공공데이터포털', url: 'https://www.data.go.kr/data/15083256/fileData.do' }],
   },
   {
     title: '이웃 나눔 — 팀원 프로젝트 “이웃냉장고”',
-    body: '이웃 나눔 기능은 팀원 minu2246 의 프로젝트 “이웃냉장고”를 밥경찰 서버와 앱으로 다시 만들어 합친 것이에요.',
+    body: '팀원 minu2246 의 “이웃냉장고”를 밥경찰 서버·앱으로 다시 만들어 합쳤어요.',
     links: [],
   },
   {
     title: '유튜브 영상 보기',
-    body: '요리 카드의 영상 버튼은 유튜브 검색 결과(조회수 순)를 열어요. 유튜브 데이터를 앱에 저장하지 않아요.',
+    body: '영상 버튼은 유튜브 검색 결과(조회수 순)를 열어요. 유튜브 데이터는 저장하지 않아요.',
     links: [],
   },
   {
@@ -88,6 +110,7 @@ interface Props {
 }
 
 export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [reminders, setReminders] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   // 복구 코드: 원문은 만든 직후에만 보인다 (서버는 해시만 저장)
@@ -146,19 +169,19 @@ export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
     }
     const on = await enableReminders(token).catch(() => false);
     setReminders(on);
-    if (!on) setNote('알림 권한이 없어서 켜지 못했어요. 폰 설정에서 알림을 허용해 주세요.');
+    if (!on) setNote('알림 권한이 필요해요. 폰 설정에서 허용해 주세요.');
   }
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, frame(WIDTH.reading, wide, tablet)]}>
         <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
         <Text style={styles.title}>정보</Text>
         <View style={{ width: 32 }} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.reading, wide, tablet)]}>
         {IS_DEMO && (
           <>
             <Text style={styles.heading}>공개 체험판</Text>
@@ -185,7 +208,7 @@ export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
           <View style={styles.switchRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>매일 아침 {REMINDER_HOUR}시 알림</Text>
-              <Text style={styles.body}>그날·다음 날까지 먹어야 하는 음식이 있을 때만 하루 한 번 알려줘요.</Text>
+              <Text style={styles.body}>기한이 오늘·내일인 음식이 있을 때만 알려요.</Text>
             </View>
             <Switch
               accessibilityLabel="매일 아침 알림"
@@ -263,7 +286,7 @@ export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
           ) : (
             <View style={styles.confirmCol}>
               <Text style={styles.note}>
-                가져오면 이 기기에 지금 있는 냉장고 목록은 보이지 않게 되고, 예전 기기에서는 가져온 냉장고가 보이지 않아요.
+                이 기기의 지금 냉장고는 안 보이게 되고, 예전 기기에서는 가져온 냉장고가 안 보여요.
               </Text>
               <View style={styles.confirmRow}>
                 <Pressable accessibilityRole="button" disabled={moveBusy} onPress={moveHere} style={styles.primary}>
@@ -277,6 +300,9 @@ export function InfoScreen({ token, onClose, onRecovered, onLicenses }: Props) {
           )}
           {codeNote && <Text style={styles.error}>{codeNote}</Text>}
         </View>
+
+        <Text style={styles.heading}>연구용 자료</Text>
+        <GrowthResearch />
 
         <Text style={styles.heading}>데이터 출처와 라이선스</Text>
         {SOURCES.map((s) => (

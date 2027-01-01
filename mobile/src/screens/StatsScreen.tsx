@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { ApiError, MonthSummary, api } from '../api';
 import { colors, ink, paper, pillBase, radius, space, stroke } from '../theme';
+import { WIDTH, frame, useLayout } from '../layout';
 
 interface Props {
   token: string;
@@ -26,6 +27,7 @@ function won(n: number): string {
 }
 
 export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [month, setMonth] = useState<string | null>(null); // null = 이번 달 (서버 기준)
   const [thisMonth, setThisMonth] = useState<string | null>(null);
   const [current, setCurrent] = useState<MonthSummary | null>(null);
@@ -60,7 +62,7 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, frame(WIDTH.reading, wide, tablet)]}>
         <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
@@ -70,7 +72,7 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
       {!current ? (
         error ? <Text style={styles.error}>{error}</Text> : <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.reading, wide, tablet)]}>
           <View style={styles.monthRow}>
             <Pressable accessibilityRole="button" accessibilityLabel="지난달" onPress={() => setMonth(shiftMonth(current.month, -1))} hitSlop={12}>
               <Text style={styles.arrow}>‹</Text>
@@ -94,12 +96,21 @@ export function StatsScreen({ token, onClose, onUnauthorized }: Props) {
               <Text style={styles.cardLabel}>다 먹은 비율</Text>
             </View>
             {rate == null ? (
-              <Text style={styles.empty}>아직 기록이 없어요. 다 먹음·버림을 누르면 여기에 쌓여요.</Text>
+              <Text style={styles.empty}>
+                {current.partial > 0
+                  ? `아직 끝낸 기록(다 먹음·버림·기한 지남)이 없어 비율을 계산하지 않아요. 일부 먹음 ${current.partial}건은 아직 끝나지 않은 기록이에요.`
+                  : '아직 기록이 없어요. 다 먹음·버림을 누르면 여기에 쌓여요.'}
+              </Text>
             ) : (
               <>
                 <View style={styles.stamp}>
                   <Text style={styles.big}>{Math.round(rate * 100)}%</Text>
                 </View>
+                {/* QA-01: 계산 기준을 화면에서 바로(식품 양이 아니라 기록 건수, 일부 먹음·되돌린 기록 제외) */}
+                <Text style={styles.sub}>
+                  끝낸 기록 중 다 먹은 비율: 다 먹음 {current.eaten}건 ÷ (다 먹음 {current.eaten} + 버림 {current.discarded} + 기한 지남 {current.expired})건.
+                  {current.partial > 0 ? ` 일부 먹음 ${current.partial}건은 아직 끝나지 않은 기록이라 빼요.` : ''} 식품 양이 아니라 이번 달 기록 건수 기준이에요.
+                </Text>
                 {diff !== null && (
                   <Text style={styles.sub}>
                     {monthLabel(previous!.month)}보다 {diff === 0 ? '그대로예요' : `${Math.abs(diff)}%p ${diff > 0 ? '올랐어요' : '내려갔어요'}`}
@@ -170,7 +181,7 @@ const styles = StyleSheet.create({
   arrow: { fontSize: 24, lineHeight: 26, color: colors.text, width: 40, height: 40, textAlign: 'center', textAlignVertical: 'center', paddingTop: 5, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.surface, ...ink },
   month: { fontSize: 19, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
   card: { ...paper, padding: space.lg, gap: space.sm },
-  report: { paddingTop: 0, overflow: 'hidden', backgroundColor: '#FFFDF6' },
+  report: { paddingTop: 0, overflow: 'hidden', backgroundColor: colors.diaryBg },
   reportHead: {
     marginHorizontal: -space.lg,
     paddingHorizontal: space.lg,

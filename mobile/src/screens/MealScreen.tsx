@@ -4,13 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ApiError, DiningType, FoodWarning, Meal, MealFeature, api } from '../api';
+import { PostMealCheck } from '../components/PostMealCheck';
+import { SHARED_MEAL_ENABLED } from '../features';
+import { SharedMealPanel } from '../components/SharedMealPanel';
+import { QuickMeals } from '../components/QuickMeals';
 import { formatMonthDayTime } from '../dates';
 import { colors, font, pillBase, pop, radius, space, stroke } from '../theme';
+import { WIDTH, frame, useLayout } from '../layout';
 
 interface Props {
   token: string;
   onClose: () => void;
   onUnauthorized: () => void;
+  onSymptom?: () => void; // M1.4: 식후 '불편했어요' → 배 아파요로 이어 기록
 }
 
 const WHEN = [
@@ -55,7 +61,8 @@ function when(iso: string): string {
   return formatMonthDayTime(iso);
 }
 
-export function MealScreen({ token, onClose, onUnauthorized }: Props) {
+export function MealScreen({ token, onClose, onUnauthorized, onSymptom }: Props) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [name, setName] = useState('');
   const [hoursAgo, setHoursAgo] = useState(0);
   const [dining, setDining] = useState<DiningType>('UNKNOWN');
@@ -122,7 +129,7 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
         features,
         main_ingredients: ingredientList.length ? ingredientList : null,
       });
-      setSaved(`${result.meal.name}을(를) 기록했어요`);
+      setSaved(`기록했어요: ${result.meal.name}`);
       setName('');
       setIngredients('');
       setFeatures([]);
@@ -147,7 +154,7 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, frame(WIDTH.medium, wide, tablet)]}>
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
@@ -156,14 +163,21 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
         </Text>
         <View style={{ width: 44 }} />
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.medium, wide, tablet)]} keyboardShouldPersistTaps="handled">
         {saved && (
           <View style={styles.toast} accessibilityLiveRegion="polite">
             <Text style={styles.toastText}>{saved}</Text>
           </View>
         )}
 
-        <Text style={styles.label}>무엇을 먹었나요?</Text>
+        {/* PC: 왼쪽 = 기록 입력, 오른쪽 = 식후 상태·최근 기록 (FINAL-1). 모바일은 기존 순서 그대로 */}
+        <View style={wide ? styles.wideRow : styles.stack}>
+        <View style={wide ? styles.wideLeft : styles.stack}>
+        <QuickMeals token={token} onSaved={(m) => { setSaved(m); loadMeals(); }} />
+        {!wide && <PostMealCheck token={token} onSaved={setSaved} onSymptom={onSymptom} />}
+        {!wide && <SharedMealEntry token={token} />}
+
+        <Text style={styles.label}>직접 입력: 무엇을 먹었나요?</Text>
         <TextInput
           value={name}
           onChangeText={(t) => {
@@ -240,16 +254,23 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
         >
           {busy ? <ActivityIndicator color={colors.primaryText} accessibilityLabel="저장 중" /> : <Text style={styles.saveText}>기록하기</Text>}
         </Pressable>
+        </View>
 
+        <View style={wide ? styles.wideRight : styles.stack}>
+        {wide && <PostMealCheck token={token} onSaved={setSaved} onSymptom={onSymptom} />}
+        {wide && <SharedMealEntry token={token} />}
         {meals.length > 0 && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>최근 7일 기록</Text>
-            {meals.map((m) => (
-              <View key={m.id} style={styles.row}>
+            {/* FINAL-2: 먹은 시각을 모르는 기록은 날짜 흐름에 섞지 않고 맨 아래 '먹은 시각 모름'으로 (기록한 시각을 먹은 시각처럼 보이지 않게) */}
+            {[...meals.filter((m) => m.eaten_precision !== 'UNKNOWN'), ...meals.filter((m) => m.eaten_precision === 'UNKNOWN')].map((m, i, arr) => (
+              <View key={m.id}>
+              {(i === 0 || headOf(arr[i - 1]) !== headOf(m)) && <Text style={styles.dayHead}>{headOf(m)}</Text>}
+              <View style={styles.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.mealName}>{m.name}</Text>
                   <Text style={styles.meta}>
-                    {when(m.eaten_at)}, {DINING_LABEL[m.dining_type]}
+                    {m.eaten_precision === 'UNKNOWN' ? `먹은 시각 모름 (기록 ${when(m.recorded_at ?? m.eaten_at)})` : when(m.eaten_at)}, {DINING_LABEL[m.dining_type]}
                     {m.features.length ? `, ${m.features.map((f) => FEATURES.find((x) => x.value === f)?.label).join('·')}` : ''}
                   </Text>
                 </View>
@@ -257,17 +278,34 @@ export function MealScreen({ token, onClose, onUnauthorized }: Props) {
                   <Text style={styles.delText}>지우기</Text>
                 </Pressable>
               </View>
+              </View>
             ))}
           </View>
         )}
+        </View>
+        </View>
         <View style={{ height: space.xxl }} />
       </ScrollView>
     </View>
   );
 }
 
+function headOf(m: { eaten_at: string; eaten_precision?: string | null }): string {
+  return m.eaten_precision === 'UNKNOWN' ? '먹은 시각 모름' : dayKey(m.eaten_at);
+}
+
+function dayKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
+  stack: { gap: space.sm },
+  wideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
+  wideLeft: { width: 520, gap: space.sm },
+  wideRight: { flex: 1, minWidth: 0, gap: space.md },
+  dayHead: { fontSize: font.sm, fontWeight: '700', color: colors.text, marginTop: space.sm },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -327,7 +365,7 @@ const styles = StyleSheet.create({
   toastText: { fontSize: font.sm, color: colors.primary },
   card: {
     marginTop: space.lg,
-    backgroundColor: '#FFFDF6', // 일기장 종이
+    backgroundColor: colors.diaryBg, // 일기장 종이
     borderRadius: radius.lg,
     borderWidth: stroke.thin,
     borderColor: colors.outline,
@@ -343,3 +381,18 @@ const styles = StyleSheet.create({
   del: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
   delText: { fontSize: font.sm, color: colors.sub },
 });
+
+
+// M2: 먹은 것 화면 — 함께 먹은 식사(접힘, 원할 때만)
+function SharedMealEntry({ token }: { token: string }) {
+  const [open, setOpen] = useState(false);
+  if (!SHARED_MEAL_ENABLED) return null; // M6: 공동 섭취자 기능 제외(코드 보존)
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Text style={{ fontSize: 16, fontWeight: '800' }}>함께 먹은 식사 · 초대 코드 {open ? '▲' : '▼'}</Text>
+      </Pressable>
+      {open && <SharedMealPanel token={token} ask={false} />}
+    </View>
+  );
+}

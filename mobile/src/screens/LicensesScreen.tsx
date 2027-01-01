@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 
 import licenses from '../licenses.json';
 import { colors, font, pillBase, radius, space, stroke } from '../theme';
+import { WIDTH, frame, useLayout } from '../layout';
 
 interface AppRow {
   name: string;
@@ -51,19 +52,20 @@ interface Props {
 }
 
 export function LicensesScreen({ onClose }: Props) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   // 라이선스 전문은 길어서 누른 패키지만 펼친다
   const [open, setOpen] = useState<string | null>(null);
 
   return (
     <View style={styles.screen}>
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, frame(WIDTH.reading, wide, tablet)]}>
         <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12} style={styles.closeButton}>
           <Text style={styles.close}>닫기</Text>
         </Pressable>
         <Text style={styles.title}>오픈소스 고지</Text>
         <View style={{ width: 32 }} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.reading, wide, tablet)]}>
         <Text style={styles.note}>
           밥경찰은 아래 오픈소스를 사용해요. 각 저작권자와 라이선스 조건을 따릅니다. 목록 기준일 {licenses.generated}.
         </Text>

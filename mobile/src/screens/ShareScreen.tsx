@@ -37,6 +37,8 @@ import {
 import { DayTag } from '../components/ItemSheet';
 import { daysFromToday, formatMonthDayTime, isValidIsoDate } from '../dates';
 import { colors, font, pillBase, pop, radius, space, stroke } from '../theme';
+import { WIDTH, frame, useLayout } from '../layout';
+import { Grid } from '../components/Grid';
 
 interface Props {
   token: string;
@@ -113,6 +115,7 @@ function errorText(e: unknown, fallback: string): string {
 }
 
 export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [profile, setProfile] = useState<ShareProfile | null>(null);
   const [tab, setTab] = useState<Tab>('near');
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -300,7 +303,7 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
     return (
       <View style={styles.screen}>
         <TopBar title="누구에게 나눴나요?" left="취소" onLeft={() => setOverlay({ kind: 'detail', post })} />
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.wide, wide, tablet)]}>
           {partners.map((r) => (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => setStatus(post, 'COMPLETED', r.id)} style={styles.card}>
               <Text style={styles.rowName}>{r.other_nickname}</Text>
@@ -366,7 +369,7 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
     return (
       <View style={styles.screen}>
         <TopBar title="나눔 자세히" left="목록" onLeft={closeOverlay} />
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.wide, wide, tablet)]}>
           {photoUri(post) ? (
             <Image source={{ uri: photoUri(post)! }} style={styles.photo} accessibilityLabel={`${post.item_name} 사진`} />
           ) : null}
@@ -445,7 +448,7 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
   return (
     <View style={styles.screen}>
       <TopBar title="이웃 나눔" left="닫기" onLeft={onClose} right="설정" onRight={() => setOverlay({ kind: 'profile' })} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.wide, wide, tablet)]}>
         {profile?.ready && (
           <Text style={styles.help}>
             {profile.nickname} · {profile.neighborhood_name}
@@ -554,7 +557,7 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
           <ActivityIndicator color={colors.primary} style={{ marginVertical: space.xl }} accessibilityLabel="불러오는 중" />
         ) : tab === 'chats' ? (
           rooms.length === 0 ? (
-            <Text style={styles.empty}>아직 채팅이 없어요. 동네 나눔에서 마음에 드는 음식을 골라 물어보세요.</Text>
+            <Text style={styles.empty}>아직 채팅이 없어요.</Text>
           ) : (
             rooms.map((room) => (
               <Pressable
@@ -585,13 +588,14 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
         ) : list.length === 0 ? (
           <Text style={styles.empty}>
             {tab === 'near'
-              ? '지금 동네에 올라온 나눔이 없어요. 냉장고에서 남을 것 같은 음식을 먼저 올려 보세요.'
+              ? '동네에 올라온 나눔이 없어요.'
               : tab === 'liked'
-                ? '찜한 나눔이 없어요. 나눔을 열고 “찜하기”를 누르면 여기에 모여요.'
-                : '올린 나눔이 없어요. 냉장고 음식을 누르고 “이웃에게 나눔”을 고르거나 위 버튼으로 올려요.'}
+                ? '찜한 나눔이 없어요.'
+                : '올린 나눔이 없어요.'}
           </Text>
         ) : (
-          list.map((post) => (
+          <Grid cols={wide ? 3 : tablet ? 2 : 1}>
+          {list.map((post) => (
             <Pressable
               key={post.id}
               accessibilityRole="button"
@@ -620,7 +624,8 @@ export function ShareScreen({ token, fromItem, onClose, onUnauthorized }: Props)
                 </View>
               </View>
             </Pressable>
-          ))
+          ))}
+          </Grid>
         )}
       </ScrollView>
     </View>
@@ -642,8 +647,9 @@ function TopBar({
   right?: string;
   onRight?: () => void;
 }) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   return (
-    <View style={styles.topBar}>
+    <View style={[styles.topBar, frame(WIDTH.wide, wide, tablet)]}>
       <Pressable accessibilityRole="button" onPress={onLeft} style={styles.barButton}>
         <Text style={styles.barText}>{left}</Text>
       </Pressable>
@@ -738,6 +744,7 @@ function ProfileForm({
   onDeleted: (p: ShareProfile) => void;
   onUnauthorized: () => void;
 }) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [notify, setNotify] = useState(profile?.notify_reviews ?? true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [nickname, setNickname] = useState(profile?.nickname ?? '');
@@ -762,7 +769,7 @@ function ProfileForm({
         setLocating(false);
       },
       () => {
-        setError('위치를 확인하지 못했어요. 위치 없이도 같은 동네 이름으로 나눔을 찾을 수 있어요.');
+        setError('위치를 못 찾았어요. 동네 이름으로도 찾을 수 있어요.');
         setLocating(false);
       },
       { enableHighAccuracy: false, timeout: 10000 },
@@ -795,7 +802,7 @@ function ProfileForm({
   return (
     <View style={styles.screen}>
       <TopBar title="나눔 설정" left="취소" onLeft={onCancel} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.reading, wide, tablet)]} keyboardShouldPersistTaps="handled">
         <Text style={styles.body}>집 주소는 저장하지 않고, 이웃에게는 대략적인 거리만 보여요.</Text>
         <Field label="닉네임">
           <TextInput value={nickname} onChangeText={setNickname} maxLength={20} style={styles.input} placeholder="예: 망원동두부" />
@@ -893,6 +900,7 @@ function ComposeForm({
   onDone: (post: SharePost) => void;
   onUnauthorized: () => void;
 }) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [name, setName] = useState(item?.custom_name ?? '');
   const [expiry, setExpiry] = useState(item?.expiry_date ?? '');
   const [trade, setTrade] = useState<TradeType>('SHARE');
@@ -940,7 +948,7 @@ function ComposeForm({
         ? r.allergen_labels.length
           ? `알레르기 표시: ${r.allergen_labels.join(', ')}`
           : '알레르기 표시는 읽었지만 해당 성분을 찾지 못했어요'
-        : '알레르기 표시를 찾지 못했어요 (없다는 뜻은 아니에요)';
+        : '알레르기 표시를 못 찾았어요. 포장을 확인해 주세요.';
       setLabelNote(
         `${filled.length ? `채운 칸: ${filled.join(', ')}.` : '읽어 낸 값이 없어요.'} ${allergenText}. 올리기 전에 꼭 확인해 주세요.`,
       );
@@ -1013,7 +1021,7 @@ function ComposeForm({
   return (
     <View style={styles.screen}>
       <TopBar title="나눔 올리기" left="취소" onLeft={onCancel} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.reading, wide, tablet)]} keyboardShouldPersistTaps="handled">
         {item ? <Text style={styles.help}>냉장고의 “{item.custom_name}”{objectParticle(item.custom_name)} 이웃에게 올려요.</Text> : null}
         <Pressable accessibilityRole="button" onPress={readLabel} disabled={reading} style={[styles.secondary, reading && { opacity: 0.85 }]}>
           <Text style={styles.secondaryText}>{reading ? '포장지 읽는 중…' : '포장지 사진으로 채우기'}</Text>
@@ -1136,6 +1144,7 @@ function ReviewForm({
   onDone: (p: PendingReview) => void;
   onUnauthorized: () => void;
 }) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [options, setOptions] = useState<ReviewOptions | null>(null);
   const [rating, setRating] = useState<number | null>(null);
   const [praises, setPraises] = useState<string[]>([]);
@@ -1165,7 +1174,7 @@ function ReviewForm({
   return (
     <View style={styles.screen}>
       <TopBar title="거래 후기" left="취소" onLeft={onCancel} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.reading, wide, tablet)]}>
         <Text style={styles.help}>
           {pending.partner_nickname}님과의 “{pending.item_name}” 거래는 어땠나요?
         </Text>
@@ -1228,6 +1237,7 @@ function NeighborView({
   onBack: () => void;
   onUnauthorized: () => void;
 }) {
+  const { wide, tablet } = useLayout(); // PC 웹 폭 단계 (FINAL-1)
   const [profile, setProfile] = useState<NeighborProfile | null>(null);
   const [reviews, setReviews] = useState<ReceivedReview[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -1249,7 +1259,7 @@ function NeighborView({
   return (
     <View style={styles.screen}>
       <TopBar title={profile ? (profile.is_me ? '내 매너 온도' : `${profile.nickname}님`) : '이웃'} left="뒤로" onLeft={onBack} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, frame(WIDTH.wide, wide, tablet)]}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {!profile && !error ? <ActivityIndicator color={colors.primary} accessibilityLabel="불러오는 중" /> : null}
         {profile && (
